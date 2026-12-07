@@ -1,0 +1,375 @@
+// Generated from exercises/exercises.json by totem-tools/build_assets.py
+export const LIBRARY = [
+ {
+  "id": "weighted-dip",
+  "name": "Weighted dip",
+  "equipment": "Dip bars, +20 kg dip belt",
+  "gif": "loops/weighted-dip.gif",
+  "cues": [
+   "Lock out at the top with shoulders packed down, not shrugged.",
+   "Lower until the shoulders are at or just below the elbows and the chest is stretched.",
+   "Slight forward lean, chest up; don't let the hips sag."
+  ],
+  "feel": "Chest and triceps — stretch at the bottom, squeeze on the lockout."
+ },
+ {
+  "id": "pull-up",
+  "name": "Pull-up",
+  "equipment": "Pull-up bar",
+  "gif": "loops/pull-up.gif",
+  "cues": [
+   "Start from a true dead hang, arms fully straight.",
+   "Pull until the chin clearly clears the bar, no kipping or swing.",
+   "Drive the elbows down toward the ribs."
+  ],
+  "feel": "Lats — think 'elbows to hips', not 'hands to chin'."
+ },
+ {
+  "id": "chin-up",
+  "name": "Chin-up",
+  "equipment": "Pull-up bar, underhand grip",
+  "gif": "loops/chin-up.gif",
+  "cues": [
+   "Start from a dead hang, underhand grip about shoulder width.",
+   "Pull until the chin is clearly over the bar.",
+   "Stop one rep short of failure on the first two sets."
+  ],
+  "feel": "Lats and biceps — keep the chest proud as the chin comes over."
+ },
+ {
+  "id": "incline-db-press",
+  "name": "Incline DB press",
+  "equipment": "Incline bench, 2 x 22.5 kg dumbbells",
+  "gif": "loops/incline-db-press.gif",
+  "cues": [
+   "Lower the dumbbells to the sides of the upper chest with control.",
+   "Press to a full lockout, wrists stacked over elbows.",
+   "Shoulder blades set on the bench, feet planted."
+  ],
+  "feel": "Upper chest — keep the press path over the upper chest, not the eyes."
+ },
+ {
+  "id": "barbell-squat",
+  "name": "Squat",
+  "equipment": "Barbell",
+  "gif": "loops/barbell-squat.gif",
+  "cues": [
+   "Break parallel with control, hips clearly below the knees.",
+   "Pause for 1 second in the hole, then drive up.",
+   "Heels stay flat, knees track over the toes."
+  ],
+  "feel": "Quads and glutes — sit between the hips, not just forward onto the knees."
+ },
+ {
+  "id": "rfess",
+  "name": "Rear-foot-elevated split squat",
+  "equipment": "Bench, dumbbell",
+  "gif": "loops/rfess.gif",
+  "cues": [
+   "Front foot flat, rear foot on the bench.",
+   "Front knee travels over the toes; the back knee kisses the floor.",
+   "Lower for 2 seconds; keep the torso fairly upright."
+  ],
+  "feel": "The front-leg quad and glute — the back leg is just a kickstand."
+ },
+ {
+  "id": "single-leg-rdl",
+  "name": "Single-leg dumbbell RDL",
+  "equipment": "Dumbbell",
+  "gif": "loops/single-leg-rdl.gif",
+  "cues": [
+   "Hinge at the hips, back flat, standing leg softly bent.",
+   "Lower until the torso is nearly parallel and you feel a hamstring stretch.",
+   "Stand tall and squeeze the glute at the top; don't let the hips twist."
+  ],
+  "feel": "Hamstring and glute of the standing leg — reach the hips back, not the chest down."
+ },
+ {
+  "id": "goblet-squat",
+  "name": "Heels-elevated goblet squat",
+  "equipment": "Dumbbell, heel plates",
+  "gif": "loops/goblet-squat.gif",
+  "cues": [
+   "Heels on a plank or plates, dumbbell held at the chest.",
+   "Sit as deep as you can control, knees travelling forward.",
+   "Pause for 1 second at the bottom, torso upright."
+  ],
+  "feel": "Quads — let the knees travel forward and sit into the hole."
+ },
+ {
+  "id": "walking-lunge",
+  "name": "Walking lunge",
+  "equipment": "Dumbbells",
+  "gif": "loops/walking-lunge.gif",
+  "cues": [
+   "Long stride, front foot flat, torso upright.",
+   "Back knee lowers to the floor; front knee tracks over the toes.",
+   "Drive through the front leg to stand, then step through."
+  ],
+  "feel": "Front-leg quad and glute — push the floor away, don't push off the back toe."
+ },
+ {
+  "id": "romanian-deadlift",
+  "name": "Romanian deadlift",
+  "equipment": "Barbell",
+  "gif": "loops/romanian-deadlift.gif",
+  "cues": [
+   "Hips back, bar close to the legs, slight knee bend.",
+   "Lower until you feel a strong hamstring stretch, back flat.",
+   "Stand tall and squeeze the glutes; don't shrug the bar."
+  ],
+  "feel": "Hamstrings — push the hips back and keep the bar brushing the legs."
+ },
+ {
+  "id": "dumbbell-curl",
+  "name": "Dumbbell curl",
+  "equipment": "Dumbbells",
+  "gif": "loops/dumbbell-curl.gif",
+  "cues": [
+   "Start with a full stretch at the bottom, arms straight.",
+   "Curl without swinging, elbows close to the sides.",
+   "Last set to failure, form still clean."
+  ],
+  "feel": "Biceps — squeeze at the top, then lower slowly into the stretch."
+ },
+ {
+  "id": "hammer-curl",
+  "name": "Hammer curl",
+  "equipment": "Dumbbells",
+  "gif": "loops/hammer-curl.gif",
+  "cues": [
+   "Neutral grip, thumbs forward, no swinging.",
+   "Curl to the shoulder and lower under control.",
+   "Final set to failure, form still clean."
+  ],
+  "feel": "Brachialis and forearms — keep the thumbs up the whole way."
+ },
+ {
+  "id": "overhead-press",
+  "name": "Dumbbell overhead press",
+  "equipment": "Dumbbells",
+  "gif": "loops/overhead-press.gif",
+  "cues": [
+   "Ribs down, glutes tight, no big back arch.",
+   "Start at the shoulders and press to a full lockout.",
+   "Don't shrug the weights at the top."
+  ],
+  "feel": "Shoulders — press the bells up, not out, and keep the ribs down."
+ },
+ {
+  "id": "lateral-raise",
+  "name": "Lateral raise",
+  "equipment": "Dumbbells",
+  "gif": "loops/lateral-raise.gif",
+  "cues": [
+   "Lead with the elbows, slight bend in the arms.",
+   "Raise to shoulder height, no higher.",
+   "Lower slowly; final set to failure."
+  ],
+  "feel": "Side delts — think of pouring from a jug, not swinging the hands up."
+ },
+ {
+  "id": "overhead-extension",
+  "name": "Overhead dumbbell triceps extension",
+  "equipment": "Dumbbell, bench",
+  "gif": "loops/overhead-extension.gif",
+  "cues": [
+   "Lower the dumbbell behind the head for a deep stretch.",
+   "Keep the elbows pointed up, not flared wide.",
+   "Press to a full lockout above the head."
+  ],
+  "feel": "Triceps — feel the stretch behind the head, then squeeze the lockout."
+ },
+ {
+  "id": "calf-raise",
+  "name": "Calf raise off a step",
+  "equipment": "Step, dumbbell",
+  "gif": "loops/calf-raise.gif",
+  "cues": [
+   "Balls of the feet on the edge of a step.",
+   "Drop the heels for a 2-second stretch at the bottom.",
+   "Rise into a full squeeze at the top."
+  ],
+  "feel": "Calves — pause in the stretch, then push the floor away with the big toe."
+ },
+ {
+  "id": "one-arm-row",
+  "name": "One-arm dumbbell row",
+  "equipment": "Bench, dumbbell",
+  "gif": "loops/one-arm-row.gif",
+  "cues": [
+   "Back flat, one hand and knee on the bench.",
+   "Start with a full stretch at the bottom, arm long.",
+   "Pull the elbow to the hip and squeeze, don't shrug."
+  ],
+  "feel": "Lat — pull the elbow back to the hip, not the hand to the shoulder."
+ },
+ {
+  "id": "barbell-row",
+  "name": "Barbell row",
+  "equipment": "Barbell",
+  "gif": "loops/barbell-row.gif",
+  "cues": [
+   "Hinge until the torso is nearly parallel, back flat.",
+   "Start with arms long, then pull the bar to the lower ribs.",
+   "Squeeze, then lower to a full stretch."
+  ],
+  "feel": "Mid-back and lats — pull the bar into the ribs, not up toward the neck."
+ },
+ {
+  "id": "lat-pulldown",
+  "name": "Lat pulldown",
+  "equipment": "Lat pulldown machine",
+  "gif": "loops/lat-pulldown.gif",
+  "cues": [
+   "Start with a full stretch, arms long overhead.",
+   "Pull the bar to the upper chest, chest up.",
+   "Control the way back up; don't swing."
+  ],
+  "feel": "Lats — think of pulling the elbows down into the back pockets."
+ },
+ {
+  "id": "face-pull",
+  "name": "Face pull",
+  "equipment": "Cable, rope",
+  "gif": "loops/face-pull.gif",
+  "cues": [
+   "Start with the arms reaching toward a high cable.",
+   "Pull the rope to the face, elbows high and wide.",
+   "Keep it light and strict, no lower-back sway."
+  ],
+  "feel": "Rear delts and upper back — lead with the elbows, not the hands."
+ },
+ {
+  "id": "hanging-knee-raise",
+  "name": "Hanging knee raise",
+  "equipment": "Pull-up bar",
+  "gif": "loops/hanging-knee-raise.gif",
+  "cues": [
+   "Hang still, arms straight, no swing.",
+   "Raise the knees until the thighs are at least hip height.",
+   "Lower under control; don't drop the legs."
+  ],
+  "feel": "Lower abs — curl the pelvis up, don't just swing the knees."
+ },
+ {
+  "id": "dead-bug",
+  "name": "Dead bug",
+  "equipment": "Mat",
+  "gif": "loops/dead-bug.gif",
+  "cues": [
+   "Start in tabletop, feet off the mat, arms straight up.",
+   "Reach the opposite arm and leg long without letting the lower back peel up.",
+   "Move slowly and keep the unused arm and leg still."
+  ],
+  "feel": "Lower abs — press the lower back into the mat as the limbs travel."
+ },
+ {
+  "id": "bird-dog",
+  "name": "Bird dog",
+  "equipment": "Mat",
+  "gif": "loops/bird-dog.gif",
+  "cues": [
+   "Start on all fours, hands under shoulders, knees under hips, back flat.",
+   "Reach opposite arm and leg until the body is one long line.",
+   "Keep the hips level; do not twist or sag."
+  ],
+  "feel": "A long line from the reaching hand to the reaching heel — mid-back and glute working together."
+ },
+ {
+  "id": "glute-bridge",
+  "name": "Glute bridge",
+  "equipment": "Mat",
+  "gif": "loops/glute-bridge.gif",
+  "cues": [
+   "Start with the hips on the mat, feet flat, arms by the sides.",
+   "Drive the hips up until there is a straight line from shoulders to knees.",
+   "Squeeze the glutes at the top; do not flare the ribs."
+  ],
+  "feel": "Glutes — push the floor away with the heels and squeeze at the top."
+ },
+ {
+  "id": "side-plank",
+  "name": "Side plank",
+  "equipment": "Mat",
+  "gif": "loops/side-plank.gif",
+  "cues": [
+   "Start on the forearm with the hip low, legs stacked.",
+   "Lift the hips until the body is a straight line from feet to head.",
+   "Elbow under the shoulder; do not let the hips sag or pike."
+  ],
+  "feel": "The underside of the waist and the glute — keep the hips high and stacked."
+ },
+ {
+  "id": "plank",
+  "name": "Plank",
+  "equipment": "Mat",
+  "gif": "loops/plank.gif",
+  "cues": [
+   "Start on the forearms and knees if you need the setup.",
+   "Extend into a full forearm plank, toes down, body long.",
+   "Ribs down, glutes tight, do not let the hips sag or pike."
+  ],
+  "feel": "A long, tight core — think of pulling the elbows toward the toes without moving."
+ },
+ {
+  "id": "hollow-hold",
+  "name": "Hollow hold",
+  "equipment": "Mat",
+  "gif": "loops/hollow-hold.gif",
+  "cues": [
+   "Start lying flat, legs straight, arms by the sides.",
+   "Lift the shoulders and the straight legs into a shallow dish, lower back pressed down.",
+   "Reach the arms toward the knees; do not let the back arch."
+  ],
+  "feel": "Lower abs and deep core — keep the lower back heavy on the mat as the limbs float."
+ },
+ {
+  "id": "wall-angels",
+  "name": "Wall angels",
+  "equipment": "Wall",
+  "gif": "loops/wall-angels.gif",
+  "cues": [
+   "Stand with your back, head and arms against the wall, elbows bent to a W.",
+   "Slide the arms up the wall until they are overhead, keeping contact.",
+   "Lower back to the W without the ribs flaring or the low back leaving the wall."
+  ],
+  "feel": "Mid-back and the backs of the shoulders — think of pinning the ribs down as the arms travel."
+ },
+ {
+  "id": "banded-side-walk",
+  "name": "Banded side walk",
+  "equipment": "Mini-band",
+  "gif": "loops/banded-side-walk.gif",
+  "cues": [
+   "Mini-band above the knees, sit into a quarter squat, hands free.",
+   "Step sideways to a wider stance, keeping tension on the band.",
+   "Follow with the trail leg; stay in the quarter squat the whole time."
+  ],
+  "feel": "Glute medius on the outside of the hip — do not let the knees cave in."
+ },
+ {
+  "id": "push-up",
+  "name": "Push-up",
+  "equipment": "Mat",
+  "gif": "loops/push-up.gif",
+  "cues": [
+   "Start at the top of a plank, hands under the shoulders, body in a straight line.",
+   "Lower until the chest is about an inch off the mat, elbows roughly 90 degrees.",
+   "Press back to a full lockout without letting the hips sag or pike."
+  ],
+  "feel": "Chest, shoulders and triceps — keep the core tight so the body moves as one piece."
+ },
+ {
+  "id": "bodyweight-squat",
+  "name": "Bodyweight squat",
+  "equipment": "None",
+  "gif": "loops/bodyweight-squat.gif",
+  "cues": [
+   "Stand tall, feet about shoulder-width, arms out for balance.",
+   "Sit the hips back and down until the thighs are at or just below parallel.",
+   "Drive through the mid-foot to stand, knees tracking over the toes."
+  ],
+  "feel": "Quads and glutes — keep the chest up and the heels heavy."
+ }
+];
