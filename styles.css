@@ -3,6 +3,7 @@
   --text: #F2F5F7; --muted: #8A94A0; --accent: #00E8C4; --on-accent: #04110E;
   --danger: #FF6B6B; --warn: #FFB547;
   --radius: 20px;
+  --fig-body: #0F1318; --fig-edge: #262D37; --fig-m: #1F2833; --fig-ms: #303B48; --fig-mini: #4B5766;
   font-family: Inter, "Inter var", system-ui, -apple-system, Roboto, "Segoe UI", sans-serif;
   color-scheme: dark;
 }
@@ -125,3 +126,26 @@ select.sel { width: 100%; padding: 12px; border-radius: 12px; background: var(--
 .frow .chip { flex: none; min-height: 40px; white-space: nowrap; }
 .libsec { margin: 18px 0 8px; font-size: 15px; font-weight: 700; color: var(--accent); letter-spacing: .02em; }
 .chip .tag { margin-left: 8px; font-size: 11px; color: var(--muted); text-transform: capitalize; }
+
+/* body-map figure (js/bodymap.js): theme-aware, accent follows the chosen colour */
+.mq { display: block; width: 100%; height: 100%; overflow: visible; }
+.mq .bo path { fill: var(--fig-edge); stroke: var(--fig-edge); stroke-width: 3; stroke-linejoin: round; }
+.mq .bf path { fill: var(--fig-body); }
+.mq .m { fill: var(--fig-m); stroke: var(--fig-ms); stroke-width: .8; transition: fill .18s, opacity .18s; }
+.mq .m[data-act] { cursor: pointer; }
+.mq .ln { fill: none; stroke: var(--fig-ms); stroke-width: .8; pointer-events: none; }
+.mq .hair { fill: var(--fig-edge); pointer-events: none; }
+.mq .ab { fill: var(--fig-body); stroke: var(--fig-edge); stroke-width: 1.6; pointer-events: none; }
+.mq.has .m { opacity: .5; }
+.mq .m.main { fill: var(--accent); stroke: color-mix(in srgb, var(--accent) 60%, #fff); opacity: 1; filter: drop-shadow(0 0 3px color-mix(in srgb, var(--accent) 75%, transparent)); }
+.mq .m.help { fill: color-mix(in srgb, var(--accent) 34%, var(--fig-m)); stroke: color-mix(in srgb, var(--accent) 55%, var(--fig-ms)); opacity: 1; }
+.mq .m[data-l="1"] { fill: color-mix(in srgb, var(--accent) 24%, var(--fig-m)); }
+.mq .m[data-l="2"] { fill: color-mix(in srgb, var(--accent) 46%, var(--fig-m)); }
+.mq .m[data-l="3"] { fill: color-mix(in srgb, var(--accent) 72%, var(--fig-m)); }
+.mq .m[data-l="4"] { fill: var(--accent); }
+.stage { position: relative; }
+.stage .v { position: absolute; inset: 0; transform-origin: 50% 50%; will-change: transform; }
+.stage.tt { touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.stage .floor { position: absolute; left: 12%; right: 12%; bottom: -2px; height: 10px; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 22%, transparent), transparent); pointer-events: none; }
+.mini { width: 18px; height: 34px; }
+.mini .bo path { fill: var(--fig-mini); stroke: var(--fig-mini); stroke-width: 3; stroke-linejoin: round; }

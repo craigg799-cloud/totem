@@ -4,7 +4,7 @@ The cache version is a hash of the app shell only. data/plan.json is precached f
 but NOT part of the hash: it is served network-first, so plan edits never need a version bump."""
 import os, hashlib, json
 APP = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-shell = ['index.html', 'styles.css', 'manifest.webmanifest', 'js/app.js', 'js/plan.js', 'js/library.js', 'js/muscles.js',
+shell = ['index.html', 'styles.css', 'manifest.webmanifest', 'js/app.js', 'js/plan.js', 'js/library.js', 'js/muscles.js', 'js/bodymap.js',
          'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png']
 shell += sorted(f'loops/{f}' for f in os.listdir(f'{APP}/loops'))
 h = hashlib.sha1()
