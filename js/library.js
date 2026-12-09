@@ -447,5 +447,17 @@ export const LIBRARY = [
    "Go as deep as you control, then drive the knees back to stand."
   ],
   "feel": "Front of the thighs and the knee tendons. Build range slowly."
+ },
+ {
+  "id": "leg-swing",
+  "name": "Leg swing",
+  "equipment": "None, a wall to hold is optional",
+  "gif": "loops/leg-swing.gif",
+  "cues": [
+   "Stand tall on one leg, ribs down, a hand on a wall if you need it.",
+   "Swing the other leg forward and back like a pendulum, knee straight, torso still.",
+   "Start small and let the range grow over 10 swings each leg."
+  ],
+  "feel": "Hamstrings and hip flexors loosening, glutes switching on."
  }
 ];
