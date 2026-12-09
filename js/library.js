@@ -459,5 +459,29 @@ export const LIBRARY = [
    "Start small and let the range grow over 10 swings each leg."
   ],
   "feel": "Hamstrings and hip flexors loosening, glutes switching on."
+ },
+ {
+  "id": "band-pull-apart",
+  "name": "Band pull-apart",
+  "equipment": "Light resistance band",
+  "gif": "loops/band-pull-apart.gif",
+  "cues": [
+   "Stand tall, arms straight out at shoulder height, hands shoulder-width apart on the band.",
+   "Pull the band apart until your arms make a T, squeezing the shoulder blades together.",
+   "Ribs down, neck long. Return slowly with the arms still straight."
+  ],
+  "feel": "Rear delts and the muscles between the shoulder blades."
+ },
+ {
+  "id": "shoulder-dislocate",
+  "name": "Shoulder dislocate",
+  "equipment": "Broomstick or long light band",
+  "gif": "loops/shoulder-dislocate.gif",
+  "cues": [
+   "Wide grip on the stick, arms straight, ribs down. Start with it in front of your thighs.",
+   "Lift it overhead and keep going back behind you, elbows locked. Widen the grip if it bites.",
+   "Slow and smooth, no arching the lower back. Reverse the same path."
+  ],
+  "feel": "Front of the shoulders and chest opening up."
  }
 ];
