@@ -208,3 +208,31 @@ select.sel { width: 100%; padding: 12px; border-radius: 12px; background: var(--
 .minis .stage { height: 138px; background: var(--fig-body); border-radius: 12px; padding: 6px 0; border: 1px solid var(--line); }
 .minis .stage .v { inset: 6px 0; }
 .cues li::marker { color: var(--accent); font-weight: 700; }
+
+/* ---------- rest timer bar ---------- */
+.restbar { position: fixed; left: 0; right: 0; bottom: calc(62px + env(safe-area-inset-bottom)); z-index: 7; display: flex; justify-content: center; pointer-events: none; }
+.restbar[hidden] { display: none; }
+.rb { pointer-events: auto; width: calc(100% - 20px); max-width: 500px; background: var(--card); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 8px 28px rgba(0,0,0,.45); overflow: hidden; }
+.rb-prog { height: 4px; background: var(--line); }
+.rb-prog i { display: block; height: 100%; width: 100%; background: var(--accent); transform-origin: left center; transition: transform .25s linear; }
+.rb-top { display: flex; align-items: baseline; gap: 12px; padding: 8px 16px 2px; }
+.rb-btns { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 6px 10px 10px; }
+.rb.go .rb-btns { grid-template-columns: 1fr; }
+.rb-time { font-size: 40px; font-weight: 700; line-height: 1.05; font-variant-numeric: tabular-nums; letter-spacing: -1px; }
+.rb-sub { flex: 1; min-width: 0; font-size: 15px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rb-btn { min-width: 0; height: 54px; padding: 0 8px; border-radius: 14px; border: 1px solid var(--line); background: var(--card2); color: var(--text); font-size: 17px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; touch-action: manipulation; }
+.rb-btn:active { transform: scale(.96); }
+.rb-btn.pri { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.rb.paused .rb-time { color: var(--warn); }
+.rb.go { border-color: var(--accent); }
+.rb.go .rb-time { color: var(--accent); font-size: 44px; }
+.rb.go .rb-prog i { background: var(--accent); }
+.rb-ask { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+.rb-ask span { flex: 1; }
+.rb-ask button { border: 1px solid var(--line); background: var(--card2); color: var(--text); border-radius: 10px; padding: 8px 12px; font-size: 13px; }
+.rb-ask button.yes { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+body.has-restbar main { padding-bottom: 260px; }
+body.has-restbar-ask main { padding-bottom: 300px; }
+body.has-restbar .toast { bottom: 240px; }
+.restinfo { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 0 4px; }
+.restinfo .ri-val { font-weight: 700; font-size: 18px; font-variant-numeric: tabular-nums; }

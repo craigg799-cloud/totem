@@ -145,13 +145,13 @@ function logSet(fb) {
   save();
   const doneAll = it.log.length >= it.sets;
   const lastEx = S.active.idx === S.active.items.length - 1;
-  if (!(doneAll && lastEx)) startRest(e.rest || 90, doneAll ? nextLabel(S.active.idx + 1) : `Set ${it.log.length + 1} · ${describe(it, next)}`);
+  if (!(doneAll && lastEx)) startRest(it.exId, doneAll ? nextLabel(S.active.idx + 1) : `Set ${it.log.length + 1} · ${describe(it, next)}`); else stopRest();
   render();
 }
 function describe(it, s) { const e = EX[it.exId]; const l = fmtLoad(e, s.w); return `${s.reps} ${unit(e)}${l ? " @ " + l : ""}`; }
 function nextLabel(i) { const it = S.active.items[i]; return it ? `Next: ${EX[it.exId].name}` : "Last set done"; }
 
-function undoSet() { const it = cur(); it.log.pop(); const l = it.log[it.log.length - 1]; it.next = l ? { w: l.w, reps: l.reps } : suggest(it); save(); render(); }
+function undoSet() { const it = cur(); it.log.pop(); stopRest(); const l = it.log[it.log.length - 1]; it.next = l ? { w: l.w, reps: l.reps } : suggest(it); save(); render(); }
 
 function swapTo(newId) {
   const A = S.active, it = cur();
@@ -207,43 +207,130 @@ function finishSession() {
   S.lastSummary = { name: `${A.name} · ${A.sub}`, date: A.date, changes };
   S.active = null; save(); closeRest(); render();
 }
-function abandonSession() { if (confirm("Discard this session? Nothing will be logged.")) { S.active = null; save(); render(); } }
+function abandonSession() { if (confirm("Discard this session? Nothing will be logged.")) { S.active = null; save(); stopRest(); render(); } }
 
 // ---------- rest timer ----------
-let restT = null, wakeLock = null;
-const rest = { end: 0, total: 0, label: "", quote: "" };
-async function startRest(sec, label) {
-  rest.total = sec; rest.end = Date.now() + sec * 1000; rest.label = label; rest.quote = QUOTES[Math.floor(Math.random() * QUOTES.length)];
-  rest.buzzed = false; overlay = "rest";
-  try { wakeLock = await navigator.wakeLock?.request("screen"); } catch (e) {}
-  clearInterval(restT); restT = setInterval(tickRest, 250);
-}
-function tickRest() {
-  const left = Math.max(0, Math.ceil((rest.end - Date.now()) / 1000));
-  const big = document.getElementById("restBig");
-  if (big) {
-    big.textContent = left > 0 ? `${Math.floor(left / 60)}:${pad(left % 60)}` : "GO";
-    big.classList.toggle("go", left === 0);
-    const arc = document.getElementById("restArc");
-    if (arc) arc.style.strokeDashoffset = String(816 * (1 - left / rest.total));
-  }
-  if (left === 0 && !rest.buzzed) {
-    rest.buzzed = true;
-    try { navigator.vibrate?.([400, 150, 400, 150, 600]); } catch (e) {}
-    beep();
-    setTimeout(() => { if (overlay === "rest" && Date.now() >= rest.end) closeRest(); }, 2500);
-  }
-}
-function closeRest() { clearInterval(restT); restT = null; try { wakeLock?.release(); } catch (e) {} wakeLock = null; if (overlay === "rest") { overlay = null; renderOverlay(); } }
+// Countdown by timestamp (end = epoch ms), so a reload, a hidden tab or a locked screen never loses time.
+// Prefs live under their own key: { mute, asked, byEx: { exerciseId: seconds } }. The running timer is persisted under totem.rest.run.
+const REST_KEY = "totem.rest", REST_RUN_KEY = "totem.rest.run";
+const REST_BY_SECTION = { compound: 120, isolation: 75, warmup: 30, stretch: 30 };
+// Heavy low-rep compounds rest longer than the 2:00 compound default.
+const REST_HEAVY = { "weighted-dip": 150, "barbell-squat": 180, "romanian-deadlift": 150, "barbell-row": 150, "pull-up": 150, "wide-grip-pull-up": 150 };
+let RP = { mute: false, asked: false, byEx: {} };
+try { const r = JSON.parse(localStorage.getItem(REST_KEY)); if (r && typeof r === "object") RP = { mute: !!r.mute, asked: !!r.asked, byEx: r.byEx && typeof r.byEx === "object" ? r.byEx : {} }; } catch (e) {}
+let restAsk = false;   // the one-time notification question (in memory only)
+const saveRestPrefs = () => localStorage.setItem(REST_KEY, JSON.stringify({ mute: RP.mute, asked: RP.asked, byEx: RP.byEx }));
+function restDefault(id) { const e = EX[id] || {}; return REST_HEAVY[id] ?? REST_BY_SECTION[e.section] ?? 90; }
+function restFor(id) { const u = RP.byEx[id]; return typeof u === "number" && u >= 0 ? u : restDefault(id); }
+const restUserSet = (id) => typeof RP.byEx[id] === "number";
+const mmss = (sec) => `${Math.floor(sec / 60)}:${pad(sec % 60)}`;
+
+let restT = null, wakeLock = null, actx = null, restSig = "";
+let RT = null; // { exId, total, end, paused, left, label, ended }
+try { const r = JSON.parse(localStorage.getItem(REST_RUN_KEY)); if (r && typeof r.end === "number" && r.exId) RT = r; } catch (e) {}
+const saveRun = () => { if (RT) localStorage.setItem(REST_RUN_KEY, JSON.stringify(RT)); else localStorage.removeItem(REST_RUN_KEY); };
+const restLeft = () => !RT ? 0 : RT.paused ? Math.max(0, RT.left) : Math.max(0, Math.ceil((RT.end - Date.now()) / 1000));
+
+// audio: one context, unlocked by the first tap (mobile needs a gesture)
+function unlockAudio() { try { actx ||= new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === "suspended") actx.resume(); } catch (e) {} }
+document.addEventListener("pointerdown", unlockAudio, { passive: true });
 function beep() {
+  if (RP.mute) return;
   try {
-    const ctx = new (window.AudioContext || window.webkitAudioContext)();
-    [0, 0.35].forEach((t) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = 880; o.connect(g); g.connect(ctx.destination);
-      g.gain.setValueAtTime(0.25, ctx.currentTime + t); g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + t + 0.3); o.start(ctx.currentTime + t); o.stop(ctx.currentTime + t + 0.3); });
+    unlockAudio(); if (!actx) return;
+    [0, 0.32, 0.64].forEach((t, i) => { const o = actx.createOscillator(), g = actx.createGain(); o.type = "sine"; o.frequency.value = i === 2 ? 1320 : 880; o.connect(g); g.connect(actx.destination);
+      g.gain.setValueAtTime(0.0001, actx.currentTime + t); g.gain.exponentialRampToValueAtTime(0.35, actx.currentTime + t + 0.02); g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + t + 0.26); o.start(actx.currentTime + t); o.stop(actx.currentTime + t + 0.28); });
   } catch (e) {}
 }
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && overlay === "rest") { navigator.wakeLock?.request("screen").then((w) => (wakeLock = w)).catch(() => {}); tickRest(); } });
+async function holdWake(on) {
+  try {
+    if (on && !wakeLock && navigator.wakeLock && document.visibilityState === "visible") { wakeLock = await navigator.wakeLock.request("screen"); wakeLock.addEventListener?.("release", () => (wakeLock = null)); }
+    else if (!on && wakeLock) { const w = wakeLock; wakeLock = null; await w.release(); }
+  } catch (e) {}
+}
+function swMsg(msg) { try { navigator.serviceWorker?.controller?.postMessage(msg); } catch (e) {} }
+function scheduleNotify() {
+  if (!RT || RT.paused || !("Notification" in window) || Notification.permission !== "granted") return;
+  swMsg({ type: "rest-schedule", end: RT.end, title: "GO · rest over", body: RT.label });
+}
 
+function startRest(id, label) {
+  const sec = restFor(id);
+  if (!sec) { stopRest(); return; }             // 0 = no timer for this exercise
+  RT = { exId: id, total: sec, end: Date.now() + sec * 1000, paused: false, left: sec, label, ended: false };
+  saveRun(); restSig = "";
+  clearInterval(restT); restT = setInterval(tickRest, 250);
+  holdWake(true); scheduleNotify(); maybeAskNotify(); renderRestBar();
+}
+function stopRest() {
+  RT = null; saveRun(); restSig = ""; clearInterval(restT); restT = null;
+  holdWake(false); swMsg({ type: "rest-cancel" }); renderRestBar();
+}
+function closeRest() { stopRest(); }
+function restEnded() {
+  RT.ended = true; saveRun();
+  const late = Date.now() - RT.end;
+  if (late < 90000) { try { navigator.vibrate?.([400, 150, 400, 150, 600]); } catch (e) {} beep(); }
+  holdWake(false); renderRestBar();
+}
+function tickRest() {
+  if (!RT) return;
+  if (!RT.ended && !RT.paused && Date.now() >= RT.end) restEnded();
+  renderRestBar();
+}
+function adjustRest(d) {
+  if (!RT || RT.ended) return;
+  const now = Date.now();
+  if (RT.paused) { RT.left = Math.max(0, RT.left + d); RT.total = Math.max(1, RT.total + d); }
+  else { RT.end = Math.max(now, RT.end + d * 1000); RT.total = Math.max(1, RT.total + d); }
+  RT.left = restLeft();
+  // remember the new length for this exercise
+  RP.byEx[RT.exId] = Math.max(0, Math.round(RT.total)); saveRestPrefs();
+  saveRun(); scheduleNotify(); renderRestBar();
+}
+function togglePause() {
+  if (!RT || RT.ended) return;
+  if (RT.paused) { RT.end = Date.now() + RT.left * 1000; RT.paused = false; holdWake(true); scheduleNotify(); }
+  else { RT.left = restLeft(); RT.paused = true; holdWake(false); swMsg({ type: "rest-cancel" }); }
+  saveRun(); renderRestBar();
+}
+function maybeAskNotify() {
+  if (RP.asked || !("Notification" in window) || Notification.permission !== "default") { if (!RP.asked && "Notification" in window && Notification.permission !== "default") { RP.asked = true; saveRestPrefs(); } return; }
+  restAsk = true;
+}
+function answerAsk(yes) {
+  restAsk = false; RP.asked = true; saveRestPrefs();
+  if (yes) { try { Notification.requestPermission().then(() => scheduleNotify()).catch(() => {}); } catch (e) {} }
+  renderRestBar();
+}
+
+function renderRestBar() {
+  const el = document.getElementById("restbar"); if (!el) return;
+  document.body.classList.toggle("has-restbar", !!RT);
+  document.body.classList.toggle("has-restbar-ask", !!(RT && restAsk));
+  if (!RT) { if (el.innerHTML) el.innerHTML = ""; el.hidden = true; return; }
+  el.hidden = false;
+  const left = restLeft(), go = !!RT.ended || (!RT.paused && left === 0);
+  const sig = [go ? "go" : RT.paused ? "p" : "r", !!restAsk].join();
+  if (sig !== restSig) {
+    restSig = sig;
+    const ask = restAsk ? `<div class="rb-ask"><span>Show a notification when rest is over, even if the screen is off?</span><button data-act="rask" data-v="no">No thanks</button><button class="yes" data-act="rask" data-v="yes">Allow</button></div>` : "";
+    el.innerHTML = `<div class="rb ${go ? "go" : ""} ${RT.paused ? "paused" : ""}"><div class="rb-prog"><i id="rbProg"></i></div>
+      <div class="rb-top"><span class="rb-time" id="rbTime"></span><span class="rb-sub" id="rbSub"></span></div>
+      <div class="rb-btns">${go
+        ? `<button class="rb-btn pri" data-act="rdone">Done</button>`
+        : `<button class="rb-btn" data-act="radj" data-v="-15" aria-label="15 seconds less">−15s</button><button class="rb-btn" data-act="rpause" aria-label="${RT.paused ? "Resume" : "Pause"}">${RT.paused ? "▶" : "❚❚"}</button><button class="rb-btn" data-act="radj" data-v="15" aria-label="15 seconds more">+15s</button><button class="rb-btn" data-act="rskip">Skip</button>`}</div>
+      ${ask}</div>`;
+  }
+  const t = document.getElementById("rbTime"), sub = document.getElementById("rbSub"), prog = document.getElementById("rbProg");
+  if (go) { t.textContent = "GO"; sub.textContent = RT.label; prog.style.transform = "scaleX(1)"; }
+  else { t.textContent = mmss(left); sub.textContent = (RT.paused ? "Paused · " : "Rest · ") + RT.label; prog.style.transform = `scaleX(${Math.max(0, Math.min(1, left / RT.total))})`; }
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") { if (RT && !RT.ended && !RT.paused) holdWake(true); tickRest(); }
+});
+addEventListener("pageshow", () => tickRest());
 // ---------- views ----------
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const ICONS = {
@@ -460,6 +547,7 @@ function viewTrain() {
     <p class="muted small">Change the numbers to what you actually did, then tap how it felt. That logs the set.</p>
     <div class="fb"><button class="light" data-act="fb" data-v="light">Too light</button><button class="spot" data-act="fb" data-v="spot">Spot on</button><button class="heavy" data-act="fb" data-v="heavy">Too heavy</button></div>
   </div>`;
+  h += `<div class="restinfo"><span class="muted small">Rest after each set</span><span class="ri-val">${restFor(it.exId) ? mmss(restFor(it.exId)) : "No timer"}</span><span class="muted small">${restUserSet(it.exId) ? `· your setting (default ${restDefault(it.exId) ? mmss(restDefault(it.exId)) : "none"})` : `· ${esc(LIB_SECTIONS.find((x) => x[0] === e.section)?.[1] ?? "")} default`}</span>${restUserSet(it.exId) ? `<button class="chip" data-act="rreset" data-v="${it.exId}">Reset</button>` : ""}</div>`;
   const alts = Object.values(EX).filter((x) => x.id !== it.exId).sort((a, b) => (b.group === e.group) - (a.group === e.group) || a.name.localeCompare(b.name));
   h += `<div class="card"><h3>Swap exercise</h3><select class="sel" id="swapSel" data-act="swap"><option value="">Choose a replacement…</option>
     ${alts.map((x) => `<option value="${x.id}">${esc(x.name)}${x.group === e.group ? "" : " (other)"}</option>`).join("")}</select></div>`;
@@ -631,18 +719,6 @@ function renderOverlay() {
   const o = document.getElementById("overlay");
   document.documentElement.classList.toggle("noscroll", !!overlay && overlay.startsWith("lib:"));
   if (!overlay) { o.innerHTML = ""; return; }
-  if (overlay === "rest") {
-    o.innerHTML = `<div class="overlay rest">
-      <p class="muted">Rest</p>
-      <svg class="ring" viewBox="0 0 280 280"><circle cx="140" cy="140" r="130" fill="none" stroke="var(--line)" stroke-width="10"/>
-        <circle id="restArc" cx="140" cy="140" r="130" fill="none" stroke="var(--accent)" stroke-width="10" stroke-linecap="round" stroke-dasharray="816" stroke-dashoffset="0" transform="rotate(-90 140 140)"/>
-        <foreignObject x="0" y="70" width="280" height="140"><div xmlns="http://www.w3.org/1999/xhtml" style="text-align:center"><div id="restBig" class="big" style="font-size:96px"></div></div></foreignObject></svg>
-      <p class="quote">“${esc(rest.quote)}”</p>
-      <p class="muted">${esc(rest.label)}</p>
-      <div class="row" style="justify-content:center"><button class="btn ghost" data-act="rest" data-v="-15">−15s</button><button class="btn primary" data-act="rest" data-v="skip">Skip rest</button><button class="btn ghost" data-act="rest" data-v="15">+15s</button></div>
-    </div>`;
-    tickRest(); return;
-  }
   if (overlay.startsWith("lib:")) {
     const e = EX[overlay.slice(4)], m = mOf(e), sec = LIB_SECTIONS.find((x) => x[0] === e.section)?.[1] ?? "";
     o.innerHTML = `<div class="backdrop" data-act="close"></div><div class="sheet" role="dialog" aria-label="${esc(e.name)} how-to"><div class="grab"></div><div class="sc">
@@ -664,6 +740,9 @@ function renderOverlay() {
       <div class="card"><div class="row between"><div><h3>Deload week</h3><p class="muted small">Swap training days for the knees-over-toes deload.</p></div><button class="toggle ${st.deload ? "on" : ""}" data-act="deload" aria-label="Deload week"></button></div></div>
       <div class="card"><div class="row between"><h3>Light mode</h3><button class="toggle ${st.light ? "on" : ""}" data-act="light" aria-label="Light mode"></button></div>
         <h3>Accent</h3><div class="swatches">${ACCENTS.map(([n, c]) => `<button class="sw ${st.accent === c ? "on" : ""}" style="background:${c}" data-act="accent" data-v="${c}" aria-label="${n}" title="${n}"></button>`).join("")}</div></div>
+      <div class="card"><div class="row between"><div><h3>Rest timer sound</h3><p class="muted small">A short beep when rest is over. Vibration is separate.</p></div><button class="toggle ${RP.mute ? "" : "on"}" data-act="rmute" aria-label="Rest timer sound"></button></div>
+        <p class="muted small">Defaults: Compound 2:00 (heavy lifts 2:30–3:00) · Isolation 1:15 · Warm-up and stretch 0:30. Change a rest with −15s / +15s while it runs and TOTEM remembers it for that exercise.</p>
+        ${Object.keys(RP.byEx).length ? `<div class="list small">${Object.entries(RP.byEx).map(([id, sec]) => `<div class="li"><span>${esc(EX[id]?.name ?? id)}</span><span class="row" style="gap:8px"><span>${sec ? mmss(sec) : "No timer"}</span><button class="chip" data-act="rreset" data-v="${id}">Reset</button></span></div>`).join("")}</div>` : ""}</div>
       <div class="card"><h3>Backup</h3><p class="muted small">Everything lives on this phone. Export a backup file now and then, and import it on a new phone or after a reset.</p>
         <div class="row"><button class="btn primary" data-act="export">Export backup</button><button class="btn ghost" data-act="import">Import backup</button></div></div>
       <div class="card"><h3>Start again</h3><p class="muted small">Wipes sessions and weights on this phone and restarts the calibration week.</p><button class="btn ghost" style="color:var(--danger)" data-act="reset">Reset all data</button></div>
@@ -708,7 +787,12 @@ document.addEventListener("click", (ev) => {
   else if (a === "prev") { S.active.idx--; save(); render(); scrollTo(0, 0); }
   else if (a === "finish") finishSession();
   else if (a === "abandon") abandonSession();
-  else if (a === "rest") { if (v === "skip") closeRest(); else { rest.end += Number(v) * 1000; rest.total = Math.max(1, rest.total + Number(v)); rest.buzzed = false; tickRest(); } }
+  else if (a === "radj") adjustRest(Number(v));
+  else if (a === "rpause") togglePause();
+  else if (a === "rskip" || a === "rdone") stopRest();
+  else if (a === "rask") answerAsk(v === "yes");
+  else if (a === "rmute") { RP.mute = !RP.mute; saveRestPrefs(); renderOverlay(); }
+  else if (a === "rreset") { delete RP.byEx[v]; saveRestPrefs(); render(); }
   else if (a === "settings") { overlay = "settings"; renderOverlay(); }
   else if (a === "xmuscle") { Object.assign(X, { muscle: v, area: "", ex: "", secf: "", help: false, angle: MUS[v].view === "back" ? 180 : 0 }); render(); }
   else if (a === "xarea") { Object.assign(X, { area: v, muscle: "", ex: "", secf: "", help: false, angle: 0 }); render(); }
@@ -756,6 +840,9 @@ if ("serviceWorker" in navigator) {
 addEventListener("online", syncPlan);
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") syncPlan(); });
 
+if (RT) { restSig = ""; restT = setInterval(tickRest, 250); if (!RT.ended && !RT.paused && Date.now() < RT.end) { holdWake(true); scheduleNotify(); } }
 render();
+renderRestBar();
+tickRest();
 syncPlan();
 window.__totem = { get state() { return S; }, get plan() { return PLAN; }, EX, dayPlan, weekShop };

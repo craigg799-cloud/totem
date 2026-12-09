@@ -93,3 +93,9 @@ Every exercise lists them as `"muscles": {"main": [...], "helpers": [...]}` (on 
 1. Look at `art/<id>-start.jpg` and `-end.jpg` at full size. Check limbs (two arms, two legs, two shoes), one of each piece of equipment, and that the end pose really is the exercise.
 2. Redo the bad frame with the image generator, giving the good frame (or the old one) as the reference, and ask for the same style and exact limb counts. Put the form cues in the prompt too (see above), and check the result against them. Fix any labels in Pillow rather than trusting generated text.
 3. Overwrite the file in `art/`, run `python3 tools/make_loop.py <id>`, open `loops/<id>.gif` and check both ends, then `python3 tools/build_sw.py`, commit and push.
+
+## Rest timer
+Logging a set (tapping Too light / Spot on / Too heavy) starts a rest countdown in a compact bar above the tab bar, so the next set can still be logged early. The bar has −15s, pause/resume, +15s and Skip; when rest is over it shows **GO** with the next set's target and a Done button.
+Defaults by library section: Compound 2:00, Isolation 1:15, Warm-up and stretch 0:30. Heavy low-rep compounds are longer: barbell squat 3:00; weighted dip, romanian deadlift, barbell row, pull-up and wide-grip pull-up 2:30 (`REST_HEAVY` in `js/app.js`).
+Using −15s / +15s remembers the new length for that exercise in `localStorage` key `totem.rest` (`{ mute, asked, byEx }`). The session screen shows the rest for the current exercise with a Reset chip, and Settings → Rest timer sound lists and resets remembered rests and mutes the beep.
+The running timer is stored under `totem.rest.run` as an end timestamp, so a reload or a hidden tab shows the right remaining time (or GO). While it runs the app asks for a screen wake lock, and, if notification permission is granted, asks the service worker to show a notification at the end. The first time a timer runs, a small question in the bar asks once whether to allow notifications.
