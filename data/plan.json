@@ -5,7 +5,7 @@
   "kcal": 3000,
   "proteinMin": 180,
   "proteinMax": 200,
-  "supplementsNote": "Egg white, clear whey, dextrose and MCT are counted inside the meals (about 45g protein and 500 kcal a day)."
+  "supplementsNote": "Recomp targets: training days about 2,900–3,000 kcal, rest days about 2,600–2,700 kcal (rest days skip the two dextrose drinks). Protein 190–200g and fibre 35g+ every day. Egg white, dextrose and MCT are counted inside the meals."
  },
  "shop": {
   "default": "Aldi Greenock or Morrisons Dunoon",
@@ -44,7 +44,7 @@
   ],
   "wed": [
    "chicken",
-   "tuna_rice"
+   "@mince"
   ],
   "thu": [
    "chicken",
@@ -65,28 +65,30 @@
  },
  "evening": {
   "chickenDay": "shake_toast1",
-  "otherDay": "shake_toast2"
+  "otherDay": "shake_toast1"
  },
  "meals": {
   "oats": {
-   "name": "Ninja oats",
-   "kcal": 570,
-   "protein": 20,
-   "desc": "60g oats, 300ml whole milk, 10g chia and MCT blended. MCT: 1 tsp, building to 1 tbsp over 2 weeks. Fish oil 5ml with it from 23 Dec.",
+   "name": "Ninja oats + berries",
+   "kcal": 665,
+   "protein": 23,
+   "desc": "90g oats, 300ml semi-skimmed milk, 10g chia, 100g frozen berries and MCT blended. MCT: 1 tsp, building to 1 tbsp over 2 weeks. Fish oil 5ml with it from 23 Dec. The chia can go in the oats or in your water.",
    "uses": {
-    "oats": 60,
+    "oats": 90,
     "milk": 300,
-    "chia": 10
+    "chia": 10,
+    "berries": 100
    }
   },
   "yog_apple": {
-   "name": "0% Greek yoghurt + Pink Lady apple",
-   "kcal": 205,
-   "protein": 20,
+   "name": "0% Greek yoghurt + berries + Pink Lady apple",
+   "kcal": 240,
+   "protein": 22,
    "pack": true,
-   "desc": "200g yoghurt in a tub, apple whole.",
+   "desc": "200g yoghurt with 100g frozen berries (thawed) in a tub, apple whole.",
    "uses": {
     "greek_yoghurt": 200,
+    "berries": 100,
     "apples": 1
    }
   },
@@ -100,104 +102,99 @@
    }
   },
   "chicken": {
-   "name": "Chicken thigh pockets ({rub}), rice + veg",
-   "kcal": 985,
-   "protein": 65,
+   "name": "Chicken thigh pockets ({rub}), skin off, rice + veg",
+   "kcal": 660,
+   "protein": 66,
    "pack": true,
-   "desc": "500g bone-in thighs (half a 1kg pack, about 3 thighs, ~325g meat). 75g dry rice, 100g frozen veg. Reheats well in the galley.",
+   "desc": "425g bone-in thighs (about 2–3 thighs). Pull the skin off before cooking (~275g meat). 60g dry rice, 250g frozen veg. Reheats well in the galley.",
    "uses": {
-    "chicken_thighs": 500,
-    "rice": 75,
-    "frozen_veg": 100,
+    "chicken_thighs": 425,
+    "rice": 60,
+    "frozen_veg": 250,
     "garlic": 0.25
    }
   },
   "mince_beef_rice": {
-   "name": "Beef mince, rice + veg",
-   "kcal": 840,
+   "name": "Beef mince, rice, beans + veg",
+   "kcal": 845,
    "protein": 60,
    "pack": true,
-   "desc": "250g beef mince with onion, half a tin of tomatoes and stock. 75g dry rice, 100g veg.",
+   "desc": "200g beef mince with onion, half a tin of tomatoes and stock, 120g kidney beans stirred in. 60g dry rice, 200g veg.",
    "uses": {
-    "beef_mince": 250,
-    "rice": 75,
+    "beef_mince": 200,
+    "rice": 60,
     "onions": 80,
     "chopped_tomatoes": 0.5,
-    "frozen_veg": 100,
+    "frozen_veg": 200,
     "stock_cubes": 0.5,
-    "garlic": 0.05
+    "garlic": 0.05,
+    "kidney_beans": 120
    }
   },
   "mince_beef_potato": {
-   "name": "Beef mince, oven potatoes + veg",
-   "kcal": 840,
+   "name": "Beef mince, oven potatoes, beans + veg",
+   "kcal": 855,
    "protein": 62,
    "pack": true,
-   "desc": "250g beef mince with onion, tomatoes and stock. 350g potatoes cubed and roasted in the Pyrex. 100g veg.",
+   "desc": "200g beef mince with onion, tomatoes, stock and 120g kidney beans. 300g potatoes cubed and roasted in the Pyrex. 200g veg.",
    "uses": {
-    "beef_mince": 250,
-    "potatoes": 350,
+    "beef_mince": 200,
+    "potatoes": 300,
     "onions": 80,
     "chopped_tomatoes": 0.5,
-    "frozen_veg": 100,
+    "frozen_veg": 200,
     "stock_cubes": 0.5,
-    "garlic": 0.05
+    "garlic": 0.05,
+    "kidney_beans": 120
    }
   },
   "mince_venison_potato": {
-   "name": "Venison mince (lean), oven potatoes + veg",
-   "kcal": 750,
-   "protein": 67,
+   "name": "Venison mince (lean), oven potatoes, beans + veg",
+   "kcal": 875,
+   "protein": 66,
    "pack": true,
-   "desc": "250g venison mince with onion, tomatoes and stock. 350g roast potato cubes, 100g veg. Leaner week.",
+   "desc": "175g venison mince with onion, tomatoes, stock and 120g kidney beans. 550g roast potato cubes, 200g veg. Leaner week, so a bigger potato portion keeps it level with the beef weeks.",
    "uses": {
-    "venison_mince": 250,
-    "potatoes": 350,
+    "venison_mince": 175,
+    "potatoes": 550,
     "onions": 80,
     "chopped_tomatoes": 0.5,
-    "frozen_veg": 100,
+    "frozen_veg": 200,
     "stock_cubes": 0.5,
-    "garlic": 0.05
+    "garlic": 0.05,
+    "kidney_beans": 120
    }
   },
   "tuna_rice": {
    "name": "Tuna rice bowl, cheddar + veg",
-   "kcal": 655,
-   "protein": 65,
+   "kcal": 725,
+   "protein": 71,
    "pack": true,
-   "desc": "2 tins of tuna stirred through 75g rice cooked in the rice cooker with veg, 30g cheddar grated over. Cold or reheated.",
+   "desc": "2 tins of tuna stirred through 75g rice cooked in the rice cooker with 250g veg, 30g cheddar grated over. Cold or reheated. Sunday lunch (a rest day).",
    "uses": {
     "tuna": 2,
     "rice": 75,
     "cheddar": 30,
-    "frozen_veg": 100
+    "frozen_veg": 250
    }
   },
   "train_drink": {
-   "name": "Clear whey + dextrose",
-   "kcal": 245,
-   "protein": 20,
-   "desc": "1 scoop clear whey and 30–50g dextrose in 400–500ml water. Sip through the session."
+   "name": "Dextrose drink (during training)",
+   "kcal": 150,
+   "protein": 0,
+   "desc": "40g dextrose in 400–500ml water. Sip through the session. Training days only. The carbs go around training; rest days skip both dextrose drinks."
   },
-  "shake_toast2": {
-   "name": "Egg white shake + 2 toast & jam",
-   "kcal": 355,
-   "protein": 34,
-   "desc": "30g egg white scoop (~25g protein, 113 kcal) and 2 slices of toast with jam.",
-   "uses": {
-    "bread": 2,
-    "jam": 20
-   }
+  "pre_carb": {
+   "name": "Pre-training dextrose drink",
+   "kcal": 150,
+   "protein": 0,
+   "desc": "40g dextrose in 400–500ml water, about 60–90 minutes before you train. Training days only."
   },
   "shake_toast1": {
-   "name": "Egg white shake + 1 toast & jam",
-   "kcal": 235,
-   "protein": 30,
-   "desc": "30g egg white scoop and 1 slice of toast with jam. One slice on chicken days.",
-   "uses": {
-    "bread": 1,
-    "jam": 10
-   }
+   "name": "Egg white shake",
+   "kcal": 115,
+   "protein": 25,
+   "desc": "30g egg white scoop (~25g protein, 113 kcal) in water. No toast, and the same every day."
   },
   "bicarb": {
    "name": "Bicarb",
@@ -254,6 +251,13 @@
      "label": "Apple",
      "meal": "apple",
      "where": "Boat"
+    },
+    {
+     "id": "pre_carb",
+     "time": "14:30",
+     "label": "Pre-training carbs",
+     "meal": "pre_carb",
+     "when": "train"
     },
     {
      "id": "train",
@@ -326,6 +330,13 @@
      "label": "Bicarb with breakfast",
      "meal": "bicarb",
      "when": "legs"
+    },
+    {
+     "id": "pre_carb",
+     "time": "09:15",
+     "label": "Pre-training carbs",
+     "meal": "pre_carb",
+     "when": "train"
     },
     {
      "id": "train",
@@ -422,6 +433,13 @@
      "when": "legs"
     },
     {
+     "id": "pre_carb",
+     "time": "14:15",
+     "label": "Pre-training carbs",
+     "meal": "pre_carb",
+     "when": "train"
+    },
+    {
      "id": "train",
      "time": "15:30",
      "label": "Train at Toro Gym, Sandbank",
@@ -455,20 +473,20 @@
   "sun": {
    "title": "Batch cook 1 · covers Sun–Tue",
    "steps": [
-    "Oven to 200°C. 1.5kg bone-in thighs out of the fridge 20 minutes first.",
-    "Debone each thigh, keep the skin on. Open it into a pocket and season the inside with garlic and this week's rub ({rub}).",
-    "Fold shut, skin side up in the Pyrex. Salt on the skin only, nothing else, so it crisps.",
-    "Bake about 35–40 minutes until the skin is crisp and the inside hits 75°C.",
-    "Meanwhile: rice cooker on, and brown 750g mince with onion, garlic, tomatoes and stock (or roast the potato cubes in a second dish on potato weeks).",
-    "Box 3 chicken and 3 mince portions. Cool fast, fridge within an hour."
+    "Oven to 200°C. About 0.9kg bone-in thighs (enough for 2 portions, 425g each) out of the fridge 20 minutes first.",
+    "Debone each thigh and pull the skin off (skin off keeps fat down for the recomp). Open it into a pocket and season the inside with garlic and this week's rub ({rub}).",
+    "Fold shut in the Pyrex. Season the outside with the rub and a little salt.",
+    "Bake about 30–35 minutes until the inside hits 75°C.",
+    "Meanwhile: rice cooker on, and brown the mince for 3 portions (600g beef, or about 550g venison on venison weeks) with onion, garlic, tomatoes and stock, then stir in the drained kidney beans (or roast the potato cubes in a second dish on potato weeks and add the beans to the mince).",
+    "Box 2 chicken and 3 mince portions. Cool fast, fridge within an hour."
    ]
   },
   "wed": {
    "title": "Batch cook 2 · covers Thu–Sat",
    "steps": [
-    "Same again: 1.5kg thighs as pockets with {rub}, salt on the skin, Pyrex, 200°C for 35–40 minutes.",
-    "Rice cooker plus 750g mince (or potato cubes in the oven).",
-    "Box 3 chicken and 3 mince portions. Freeze any you won't eat within 3 days."
+    "Wednesday batch, same method but bigger: about 1.7kg thighs (enough for 4 portions, ~425g each), skin off, as pockets with {rub}, Pyrex, 200°C for 30–35 minutes.",
+    "Rice cooker plus the mince for 4 portions (800g beef, or 700g venison) with the kidney beans (or potato cubes in the oven).",
+    "Box 4 chicken and 4 mince portions. Freeze any you won't eat within 3 days."
    ]
   }
  },
@@ -481,7 +499,7 @@
    "pack": 1000,
    "packLabel": "1kg pack",
    "protein": 0.114,
-   "note": "About 1kg bone-in per 2 meals"
+   "note": "About 1kg bone-in per 2–3 meals. Skin off before cooking."
   },
   "beef_mince": {
    "name": "Beef mince 10–12%",
@@ -516,7 +534,7 @@
    "packLabel": "500g tub"
   },
   "milk": {
-   "name": "Whole milk",
+   "name": "Semi-skimmed milk",
    "aisle": "Dairy & eggs",
    "unit": "ml",
    "pack": 3408,
@@ -579,6 +597,13 @@
    "pack": 1000,
    "packLabel": "1kg bag"
   },
+  "berries": {
+   "name": "Frozen mixed berries",
+   "aisle": "Frozen",
+   "unit": "g",
+   "pack": 1000,
+   "packLabel": "1kg bag"
+  },
   "rice": {
    "name": "Long grain rice",
    "aisle": "Cupboard",
@@ -606,6 +631,13 @@
    "unit": "tin",
    "pack": 4,
    "packLabel": "4-pack"
+  },
+  "kidney_beans": {
+   "name": "Red kidney beans in water",
+   "aisle": "Cupboard",
+   "unit": "g",
+   "pack": 240,
+   "packLabel": "400g tin (240g drained)"
   },
   "chia": {
    "name": "Chia seeds",
@@ -648,15 +680,14 @@
  },
  "tips": {
   "eat": [
+   "Protein and fibre first, carbs around training. Fat doesn't turn into muscle: this is a recomp.",
    "Prep tomorrow's box before bed.",
    "Thighs out of the fridge 20 minutes before the oven.",
-   "Seasoning in the pocket, salt on the skin. Crispy every time.",
    "Weigh the bicarb. Never guess the dose.",
    "Cool rice fast and fridge it within an hour. Reheat once, piping hot.",
    "Blend the oats the night before an early and grab them from the fridge.",
    "Two apples a day: one packed, one after the shift.",
    "Cooked chicken and mince keep 3 days in the fridge. Freeze anything for day 4.",
-   "Protein first at every meal.",
    "Sip the training drink through the session, not all at once.",
    "Went off plan? Note it, then hit the next meal. Never miss twice."
   ],
