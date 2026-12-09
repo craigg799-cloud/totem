@@ -39,6 +39,7 @@ export const META = {
   "band-pull-apart": { group: "posture", type: "reps", seed: 15, rest: 30 },
   "shoulder-dislocate": { group: "posture", type: "reps", seed: 10, rest: 30 },
   "cat-cow": { group: "mobility", type: "reps", seed: 8, rest: 20 },
+  "couch-stretch": { group: "mobility", type: "time", seed: 60, rest: 20 },
 };
 
 // Exercises without their own loop yet. "ref" points at the closest existing loop.
@@ -75,10 +76,6 @@ export const EXTRAS = [
     group: "hinge", type: "load", step: 1, seed: 6, rest: 60,
     cues: ["Stand on a step, weight held in front.", "Roll down one vertebra at a time, chin first.", "Roll back up just as slowly. Keep it light."],
     feel: "A long stretch down the hamstrings and spine." },
-  { id: "couch-stretch", name: "Couch stretch", equipment: "Wall or sofa", section: "stretch", area: "legs", ref: null,
-    group: "mobility", type: "time", seed: 60, rest: 20,
-    cues: ["Back knee in the corner, shin up the wall.", "Front foot planted, squeeze the back glute.", "Stay tall and breathe. Do each side."],
-    feel: "Front of the back hip and the quad opening up." },
   { id: "counter-push-up", name: "Counter push-up", equipment: "Galley counter or mess table", section: "compound", area: "chest", ref: "push-up",
     group: "push", type: "reps", seed: 15, rest: 60,
     kit: "Harder: feet on a step, or a backpack on.",

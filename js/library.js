@@ -503,5 +503,19 @@ export const LIBRARY = [
    "Cat: push the floor away, round the whole spine up and tuck the chin."
   ],
   "feel": "The spine moving segment by segment, abs and back taking turns."
+ },
+ {
+  "id": "couch-stretch",
+  "name": "Couch stretch",
+  "equipment": "Wall or sofa",
+  "section": "stretch",
+  "area": "legs",
+  "gif": "loops/couch-stretch.gif",
+  "cues": [
+   "Back knee in the corner where the wall meets the floor, back shin up the wall, front foot planted.",
+   "Squeeze the back glute and tuck the pelvis under so you don't arch the lower back.",
+   "Stay tall and breathe. Hold, then do the other side."
+  ],
+  "feel": "Front of the back hip and the quad opening up."
  }
 ];
