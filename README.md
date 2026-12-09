@@ -11,7 +11,9 @@ Craig's offline-first training PWA. Plain static files, no build step, no server
 - `data/plan.json`: **the synced plan**: meals, phase timings, shop items, tips, sessions, week plan, quotes
 - `js/plan.js`: exercise metadata and calibration seeds, plus a bundled fallback copy of sessions, week plan and quotes
 - `js/library.js`: the 31 exercise loops (generated from `exercises/exercises.json`)
-- `loops/`: compressed loop GIFs
+- `loops/`: compressed loop GIFs (what the app shows)
+- `art/`: the source drawings: `<id>-start.jpg` and `<id>-end.jpg` (864×1152) for every loop. Not cached by the phone
+- `tools/`: `build_sw.py` (cache version), `make_loop.py` (drawings → GIF), `add_exercise.py` (new exercise in one command)
 - `sw.js`: offline cache (relative paths, so it works under `https://<user>.github.io/<repo>/`)
 - `manifest.webmanifest`: install to the Android home screen, with Today and Train shortcuts
 
@@ -55,3 +57,30 @@ the rota anchor, week swaps, day-type overrides and shop ticks (`localStorage` k
 
 The shift rota itself is set on the phone: Settings → Shift rotation sets the anchor week, and it rolls each Monday
 Earlies → Lates → Week off. "This week is" on the Eat tab swaps a single week.
+
+## Exercise drawings: fix one or add one
+
+Each loop is two line-art drawings (start and end position, 864×1152 portrait, dark background, teal muscle glow, white labels) that
+`tools/make_loop.py` holds, cross-fades, holds and fades back into a small GIF (same timings and compression for every loop).
+The drawings were made with the image generator from a text brief plus the previous frame as the reference, then labels were patched with Pillow.
+
+### Add a new exercise (one command)
+1. Make the two drawings in the same style (see below) and save them somewhere as JPG/PNG.
+2. Run, from the repo root (needs Pillow and gifsicle):
+
+       python3 tools/add_exercise.py --id cable-row --name "Seated cable row" --equipment "Cable machine, V-handle" \
+         --cue "Sit tall, chest proud." --cue "Pull the handle to your belly button." --cue "Pause, then control the return." \
+         --feel "Mid-back and lats." --group pull --type load --step 2.5 --seed 40 --rest 90 \
+         --start cable-row-start.jpg --end cable-row-end.jpg
+
+   That saves the art to `art/`, builds `loops/cable-row.gif`, adds the entry to `js/library.js` (name, equipment, cues, feel) and
+   `js/plan.js` META (group, `type` = load/reps/time, `step`, `seed`, `rest`; add `--per-hand` for dumbbell pairs), and re-runs `build_sw.py`.
+3. To put it in a workout, add `{"id": "cable-row", "sets": 3, "lo": 8, "hi": 12}` to a session in `data/plan.json` (same shape as the other items there).
+4. `git add -A && git commit -m "add cable row" && git push`. Phones get it next time TOTEM opens with signal (close and reopen once).
+
+By hand it is the same three things: image pair in `art/`, `python3 tools/make_loop.py <id>`, one entry in `js/library.js` and one line in `js/plan.js` META, then `python3 tools/build_sw.py`.
+
+### Fix a drawing that has a mistake
+1. Look at `art/<id>-start.jpg` and `-end.jpg` at full size. Check limbs (two arms, two legs, two shoes), one of each piece of equipment, and that the end pose really is the exercise.
+2. Redo the bad frame with the image generator, giving the good frame (or the old one) as the reference, and ask for the same style and exact limb counts. Fix any labels in Pillow rather than trusting generated text.
+3. Overwrite the file in `art/`, run `python3 tools/make_loop.py <id>`, open `loops/<id>.gif` and check both ends, then `python3 tools/build_sw.py`, commit and push.
