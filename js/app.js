@@ -260,23 +260,23 @@ function startRest(id, label) {
   RT = { exId: id, total: sec, end: Date.now() + sec * 1000, paused: false, left: sec, label, ended: false };
   saveRun(); restSig = "";
   clearInterval(restT); restT = setInterval(tickRest, 250);
-  holdWake(true); scheduleNotify(); maybeAskNotify(); renderRestBar();
+  holdWake(true); scheduleNotify(); maybeAskNotify(); restScrollPending = true; renderRestUI();
 }
 function stopRest() {
   RT = null; saveRun(); restSig = ""; clearInterval(restT); restT = null;
-  holdWake(false); swMsg({ type: "rest-cancel" }); renderRestBar();
+  holdWake(false); swMsg({ type: "rest-cancel" }); renderRestUI();
 }
 function closeRest() { stopRest(); }
 function restEnded() {
   RT.ended = true; saveRun();
   const late = Date.now() - RT.end;
   if (late < 90000) { try { navigator.vibrate?.([400, 150, 400, 150, 600]); } catch (e) {} beep(); }
-  holdWake(false); renderRestBar();
+  holdWake(false); renderRestUI();
 }
 function tickRest() {
   if (!RT) return;
   if (!RT.ended && !RT.paused && Date.now() >= RT.end) restEnded();
-  renderRestBar();
+  renderRestUI();
 }
 function adjustRest(d) {
   if (!RT || RT.ended) return;
@@ -286,13 +286,13 @@ function adjustRest(d) {
   RT.left = restLeft();
   // remember the new length for this exercise
   RP.byEx[RT.exId] = Math.max(0, Math.round(RT.total)); saveRestPrefs();
-  saveRun(); scheduleNotify(); renderRestBar();
+  saveRun(); scheduleNotify(); renderRestUI();
 }
 function togglePause() {
   if (!RT || RT.ended) return;
   if (RT.paused) { RT.end = Date.now() + RT.left * 1000; RT.paused = false; holdWake(true); scheduleNotify(); }
   else { RT.left = restLeft(); RT.paused = true; holdWake(false); swMsg({ type: "rest-cancel" }); }
-  saveRun(); renderRestBar();
+  saveRun(); renderRestUI();
 }
 function maybeAskNotify() {
   if (RP.asked || !("Notification" in window) || Notification.permission !== "default") { if (!RP.asked && "Notification" in window && Notification.permission !== "default") { RP.asked = true; saveRestPrefs(); } return; }
@@ -301,32 +301,66 @@ function maybeAskNotify() {
 function answerAsk(yes) {
   restAsk = false; RP.asked = true; saveRestPrefs();
   if (yes) { try { Notification.requestPermission().then(() => scheduleNotify()).catch(() => {}); } catch (e) {} }
-  renderRestBar();
+  renderRestUI();
 }
 
-function renderRestBar() {
-  const el = document.getElementById("restbar"); if (!el) return;
-  document.body.classList.toggle("has-restbar", !!RT);
-  document.body.classList.toggle("has-restbar-ask", !!(RT && restAsk));
-  if (!RT) { if (el.innerHTML) el.innerHTML = ""; el.hidden = true; return; }
-  el.hidden = false;
-  const left = restLeft(), go = !!RT.ended || (!RT.paused && left === 0);
-  const sig = [go ? "go" : RT.paused ? "p" : "r", !!restAsk].join();
-  if (sig !== restSig) {
-    restSig = sig;
-    const ask = restAsk ? `<div class="rb-ask"><span>Show a notification when rest is over, even if the screen is off?</span><button data-act="rask" data-v="no">No thanks</button><button class="yes" data-act="rask" data-v="yes">Allow</button></div>` : "";
-    el.innerHTML = `<div class="rb ${go ? "go" : ""} ${RT.paused ? "paused" : ""}"><div class="rb-prog"><i id="rbProg"></i></div>
-      <div class="rb-top"><span class="rb-time" id="rbTime"></span><span class="rb-sub" id="rbSub"></span></div>
-      <div class="rb-btns">${go
-        ? `<button class="rb-btn pri" data-act="rdone">Done</button>`
-        : `<button class="rb-btn" data-act="radj" data-v="-15" aria-label="15 seconds less">−15s</button><button class="rb-btn" data-act="rpause" aria-label="${RT.paused ? "Resume" : "Pause"}">${RT.paused ? "▶" : "❚❚"}</button><button class="rb-btn" data-act="radj" data-v="15" aria-label="15 seconds more">+15s</button><button class="rb-btn" data-act="rskip">Skip</button>`}</div>
-      ${ask}</div>`;
+const RING_C = 2 * Math.PI * 104;   // ring radius 104 in a 240 viewBox
+let restScrollPending = false;
+function restNextLine() {
+  const l = RT.label || "";
+  return l.startsWith("Next:") ? l : "Next: " + l;
+}
+function renderRestUI() {
+  const slot = document.getElementById("restslot");
+  const pill = document.getElementById("restpill");
+  if (!RT) {
+    if (slot && slot.innerHTML) slot.innerHTML = "";
+    if (pill) pill.hidden = true;
+    restSig = ""; return;
   }
-  const t = document.getElementById("rbTime"), sub = document.getElementById("rbSub"), prog = document.getElementById("rbProg");
-  if (go) { t.textContent = "GO"; sub.textContent = RT.label; prog.style.transform = "scaleX(1)"; }
-  else { t.textContent = mmss(left); sub.textContent = (RT.paused ? "Paused · " : "Rest · ") + RT.label; prog.style.transform = `scaleX(${Math.max(0, Math.min(1, left / RT.total))})`; }
+  const left = restLeft(), go = !!RT.ended || (!RT.paused && left === 0);
+  const sig = [go ? "go" : RT.paused ? "p" : "r", !!restAsk, RT.exId].join();
+  if (slot && (sig !== restSig || !slot.firstChild)) {
+    const ask = restAsk ? `<div class="rc-ask"><p>Get a notification when rest is over, even if the screen is off?</p><div class="rc-ask-btns"><button class="rb-btn" data-act="rask" data-v="no">No thanks</button><button class="rb-btn pri" data-act="rask" data-v="yes">Allow</button></div></div>` : "";
+    slot.innerHTML = `<section class="card restcard ${go ? "go" : ""} ${RT.paused ? "paused" : ""}" id="restcard" aria-label="Rest timer">
+      <div class="ring-wrap"><svg class="ring2" viewBox="0 0 240 240" aria-hidden="true">
+          <circle class="trk" cx="120" cy="120" r="104"/>
+          <circle class="prg" id="rcProg" cx="120" cy="120" r="104" stroke-dasharray="${RING_C.toFixed(2)}" transform="rotate(-90 120 120)"/></svg>
+        <div class="ring-mid"><div class="rc-eye" id="rcEye"></div><div class="rc-time" id="rcTime"></div></div></div>
+      <div class="rc-next"><div class="rc-target" id="rcTarget"></div><div class="rc-ex">${esc(EX[RT.exId]?.name ?? "")}</div></div>
+      ${go ? `<button class="rb-btn pri rc-wide" data-act="rdone">Done</button>`
+        : `<div class="rc-ctl"><button class="rb-btn" data-act="radj" data-v="-15" aria-label="15 seconds less">−15s</button><button class="rb-btn" data-act="rpause" aria-label="${RT.paused ? "Resume" : "Pause"}">${RT.paused ? "▶" : "❚❚"}</button><button class="rb-btn" data-act="radj" data-v="15" aria-label="15 seconds more">+15s</button></div>
+           <button class="rb-btn rc-wide" data-act="rskip">Skip rest</button>`}
+      ${ask}</section>`;
+  }
+  restSig = slot ? sig : "";
+  const frac = go ? 0 : Math.max(0, Math.min(1, left / RT.total));
+  const eye = go ? "" : RT.paused ? "PAUSED" : "REST";
+  const big = go ? "GO" : mmss(left);
+  const prog = document.getElementById("rcProg");
+  if (prog) prog.style.strokeDashoffset = (RING_C * (go ? 0 : 1 - frac)).toFixed(2);
+  const e1 = document.getElementById("rcEye"); if (e1) e1.textContent = eye;
+  const t1 = document.getElementById("rcTime"); if (t1) t1.textContent = big;
+  const tg = document.getElementById("rcTarget"); if (tg) tg.textContent = restNextLine();
+  // floating pill when the card is not on screen (or we are on another tab)
+  if (pill) {
+    const card = document.getElementById("restcard");
+    let visible = false;
+    if (card && tab === "train" && S.active) { const r = card.getBoundingClientRect(); visible = r.bottom > 70 && r.top < innerHeight - 80; }
+    pill.hidden = visible;
+    const ps = (go ? "go" : RT.paused ? "p" : "r");
+    if (pill.dataset.s !== ps) { pill.dataset.s = ps; pill.className = "restpill " + (go ? "go" : RT.paused ? "paused" : ""); }
+    pill.innerHTML = `<span class="rp-ico" aria-hidden="true">⏱</span><span class="rp-t">${go ? "GO" : mmss(left)}</span>`;
+    pill.setAttribute("aria-label", go ? "Rest over, jump to the rest card" : "Rest timer, jump to the rest card");
+  }
 }
-
+function jumpToRest() {
+  if (!RT) return;
+  if (tab !== "train") { tab = "train"; render(); }
+  const card = document.getElementById("restcard");
+  if (card) card.scrollIntoView({ behavior: "smooth", block: "center" });
+}
+addEventListener("scroll", () => { if (RT) renderRestUI(); }, { passive: true });
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") { if (RT && !RT.ended && !RT.paused) holdWake(true); tickRest(); }
 });
@@ -539,6 +573,7 @@ function viewTrain() {
       ${e.kit ? `<p class="muted small">Kit later: ${esc(e.kit)}</p>` : ""}
     </div>`;
   if (it.log.length) h += `<div class="sets">${it.log.map((s, i) => `<div class="set"><span class="muted">Set ${i + 1}</span><span>${s.reps} ${unit(e)}</span><span>${e.type === "load" ? fmtLoad(e, s.w) : ""}</span><span class="fb-${s.fb} small">${word[s.fb]}</span></div>`).join("")}</div>`;
+  h += `<div id="restslot"></div>`;   // the Rest card is drawn here by renderRestCard()
   h += `<div class="card"><div class="row between"><h3>${done ? "Extra set?" : `Set ${it.log.length + 1} of ${it.sets}`}</h3>${it.log.length ? `<button class="chip" data-act="undo">Undo last</button>` : ""}</div>
     <div class="steppers ${e.type === "load" ? "" : "one"}">
       ${e.type === "load" ? `<div class="stepper"><label>${e.plus ? "Added kg" : e.perHand ? "kg each hand" : "kg"}</label><div class="ctl"><button data-act="step" data-f="inW" data-d="-${e.step}">−</button><input id="inW" type="number" inputmode="decimal" step="${e.step}" value="${nx.w}"><button data-act="step" data-f="inW" data-d="${e.step}">+</button></div></div>` : ""}
@@ -584,6 +619,8 @@ function render() {
   if (tab === "train") setAngle(X.angle);
   paintAll();
   renderOverlay();
+  renderRestUI();
+  if (restScrollPending) { restScrollPending = false; const c = document.getElementById("restcard"); if (c) requestAnimationFrame(() => c.scrollIntoView({ behavior: "smooth", block: "center" })); }
 }
 
 // ---------- eat & shop (driven by data/plan.json) ----------
@@ -790,6 +827,7 @@ document.addEventListener("click", (ev) => {
   else if (a === "radj") adjustRest(Number(v));
   else if (a === "rpause") togglePause();
   else if (a === "rskip" || a === "rdone") stopRest();
+  else if (a === "rjump") jumpToRest();
   else if (a === "rask") answerAsk(v === "yes");
   else if (a === "rmute") { RP.mute = !RP.mute; saveRestPrefs(); renderOverlay(); }
   else if (a === "rreset") { delete RP.byEx[v]; saveRestPrefs(); render(); }
@@ -842,7 +880,7 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 
 if (RT) { restSig = ""; restT = setInterval(tickRest, 250); if (!RT.ended && !RT.paused && Date.now() < RT.end) { holdWake(true); scheduleNotify(); } }
 render();
-renderRestBar();
+renderRestUI();
 tickRest();
 syncPlan();
 window.__totem = { get state() { return S; }, get plan() { return PLAN; }, EX, dayPlan, weekShop };
