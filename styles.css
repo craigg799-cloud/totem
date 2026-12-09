@@ -117,3 +117,12 @@ select.sel { width: 100%; padding: 12px; border-radius: 12px; background: var(--
 .tickrow .q { font-weight: 650; font-size: 14px; white-space: nowrap; }
 .tickrow.on .box { background: var(--accent); border-color: var(--accent); }
 .tickrow.on .nm, .tickrow.on .q { color: var(--muted); text-decoration: line-through; }
+
+/* library filters */
+.filter { display: flex; align-items: center; gap: 10px; margin: 8px 0; }
+.flabel { flex: none; width: 60px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.frow { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 4px; scrollbar-width: none; flex: 1; }
+.frow::-webkit-scrollbar { display: none; }
+.frow .chip { flex: none; min-height: 40px; white-space: nowrap; }
+.libsec { margin: 18px 0 8px; font-size: 15px; font-weight: 700; color: var(--accent); letter-spacing: .02em; }
+.chip .tag { margin-left: 8px; font-size: 11px; color: var(--muted); text-transform: capitalize; }

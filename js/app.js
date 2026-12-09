@@ -300,14 +300,35 @@ function loopBlock(e) {
   if (r) return `<img class="loop" src="${r.gif}" alt="${esc(r.name)} loop"><div class="ref">No loop yet. Closest movement shown: ${esc(r.name)}.</div>`;
   return `<div class="noloop">No loop for this one yet.<br>Follow the three cues below.</div>`;
 }
+// ---------- exercise library (sections + filters; filter choice is not saved) ----------
+const LIB_SECTIONS = [["warmup", "Warm-up"], ["compound", "Compound"], ["isolation", "Isolation"], ["stretch", "Stretch / mobility"]];
+const LIB_AREAS = ["legs", "chest", "back", "shoulders", "arms", "core", "calves"];
+const libFilter = { section: "", area: "" };
+function libraryCard() {
+  const all = Object.values(EX);
+  const shown = all.filter((e) => (!libFilter.section || e.section === libFilter.section) && (!libFilter.area || e.area === libFilter.area));
+  const chip = (kind, v, label) => `<button class="chip ${libFilter[kind] === v ? "on" : ""}" data-act="libfilter" data-k="${kind}" data-v="${v}">${esc(label)}</button>`;
+  const label = (a) => a[0].toUpperCase() + a.slice(1);
+  let h = `<div class="card"><h3>Exercise library</h3>
+    <p class="muted small">${shown.length} of ${all.length} exercises. ${LIBRARY.length} have loops, the rest are cue cards.</p>
+    <div class="filter"><span class="flabel">Section</span><div class="frow">${chip("section", "", "All")}${LIB_SECTIONS.map(([k, n]) => chip("section", k, n)).join("")}</div></div>
+    <div class="filter"><span class="flabel">Area</span><div class="frow">${chip("area", "", "All")}${LIB_AREAS.map((a) => chip("area", a, label(a))).join("")}</div></div>`;
+  for (const [k, n] of LIB_SECTIONS) {
+    const rows = shown.filter((e) => e.section === k).sort((a, b) => LIB_AREAS.indexOf(a.area) - LIB_AREAS.indexOf(b.area) || a.name.localeCompare(b.name));
+    if (!rows.length) continue;
+    h += `<h4 class="libsec">${n} <span class="muted small">· ${rows.length}</span></h4><div class="chips">${rows.map((e) =>
+      `<button class="chip" data-act="lib" data-v="${e.id}">${esc(e.name)}<span class="tag">${esc(e.area)}</span></button>`).join("")}</div>`;
+  }
+  if (!shown.length) h += `<p class="muted">Nothing matches that mix. Set one filter back to All.</p>`;
+  return h + `</div>`;
+}
 function viewTrain() {
   if (!S.active) {
     let h = `<h1>Train</h1>`;
     if (S.lastSummary) h += summaryCard(S.lastSummary);
     h += `<div class="card"><h3>Start a session</h3><div class="list">${Object.entries(SESSIONS).map(([k, t]) =>
       `<div class="li"><span><strong>${t.name}</strong> <span class="muted small">· ${t.sub}</span></span><button class="chip" data-act="start" data-v="${k}">Start</button></div>`).join("")}</div></div>`;
-    h += `<div class="card"><h3>Exercise library</h3><p class="muted small">${LIBRARY.length} loops, plus ${EXTRAS.length} cue cards.</p><div class="chips">${Object.values(EX).map((e) =>
-      `<button class="chip" data-act="lib" data-v="${e.id}">${esc(e.name)}</button>`).join("")}</div></div>`;
+    h += libraryCard();
     return h;
   }
   const A = S.active, it = cur(), e = EX[it.exId], st = exState(it.exId), nx = it.next || suggest(it);
@@ -573,6 +594,7 @@ document.addEventListener("click", (ev) => {
   else if (a === "abandon") abandonSession();
   else if (a === "rest") { if (v === "skip") closeRest(); else { rest.end += Number(v) * 1000; rest.total = Math.max(1, rest.total + Number(v)); rest.buzzed = false; tickRest(); } }
   else if (a === "settings") { overlay = "settings"; renderOverlay(); }
+  else if (a === "libfilter") { libFilter[b.dataset.k] = libFilter[b.dataset.k] === v ? "" : v; render(); }
   else if (a === "lib") { overlay = "lib:" + v; renderOverlay(); }
   else if (a === "close") { overlay = null; render(); }
   else if (a === "deload") { S.settings.deload = !S.settings.deload; save(); render(); }
