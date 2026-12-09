@@ -42,6 +42,8 @@ export const META = {
   "couch-stretch": { group: "mobility", type: "time", seed: 60, rest: 20 },
   "hamstring-stretch": { group: "mobility", type: "time", seed: 30, rest: 15 },
   "pec-doorway-stretch": { group: "mobility", type: "time", seed: 30, rest: 15 },
+  "wide-grip-pull-up": { group: "pull", type: "reps", seed: 4, rest: 120 },
+  "neutral-grip-pull-up": { group: "pull", type: "reps", seed: 5, rest: 120 },
 };
 
 // Exercises without their own loop yet. "ref" points at the closest existing loop.

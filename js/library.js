@@ -930,5 +930,61 @@ export const LIBRARY = [
    "Keep the ribs down and don't arch the lower back. Hold, then swap sides."
   ],
   "feel": "Stretch across the chest and the front of the shoulder."
+ },
+ {
+  "id": "wide-grip-pull-up",
+  "name": "Wide-grip pull-up",
+  "equipment": "Pull-up bar, overhand grip, hands well outside shoulder width",
+  "section": "compound",
+  "area": "back",
+  "muscles": {
+   "main": [
+    "lats",
+    "upper_back"
+   ],
+   "helpers": [
+    "biceps",
+    "forearms",
+    "rear_delts",
+    "abs"
+   ]
+  },
+  "gif": "loops/wide-grip-pull-up.gif",
+  "cues": [
+   "Hang from the stretch: arms fully straight, shoulders long, then pull your shoulder blades down before you bend the elbows.",
+   "Think elbows out and down to your sides, as if tucking them into your back pockets. Drive the lats, not the hands.",
+   "Chin clear over the bar, then squeeze the lats hard for a full second at the top.",
+   "Hands about 1.5 times shoulder width, thumbs wrapped: the wider grip shifts load from the biceps onto the outer lats and mid-back, but cuts the range, so use less depth and no kipping.",
+   "Progression: build to 3×6 strict, lower slowly over 3 seconds, then add 2.5 kg on a belt or try a pause at the top. Easier: pull-up with a band or negatives."
+  ],
+  "feel": "Outer lats and mid-back, with less biceps than a chin-up. Think width."
+ },
+ {
+  "id": "neutral-grip-pull-up",
+  "name": "Neutral-grip pull-up",
+  "equipment": "Parallel-handle pull-up bar, palms facing each other",
+  "section": "compound",
+  "area": "back",
+  "muscles": {
+   "main": [
+    "lats",
+    "biceps"
+   ],
+   "helpers": [
+    "upper_back",
+    "forearms",
+    "rear_delts",
+    "abs"
+   ]
+  },
+  "gif": "loops/neutral-grip-pull-up.gif",
+  "cues": [
+   "Dead hang first, arms straight, shoulders long and blades relaxed up: that is your stretch under load.",
+   "Start the pull by sending the shoulder blades down and back, then pull the elbows down and slightly forward toward your ribs.",
+   "Chin over the handles, chest tall, then squeeze lats and biceps hard for a full second.",
+   "Palms facing is the shoulder-friendly grip: the elbows stay tucked, so the lats work with the biceps and brachialis and the shoulders stay happy.",
+   "Progression: reach 3×8 strict, slow 3-second lowers, then add 2.5 kg on a belt. Easier: band-assisted or negatives; harder: wide-grip or add a pause."
+  ],
+  "feel": "Lats and biceps together, with less strain on the shoulders. Feel the lats pull the elbows down."
  }
 ];
