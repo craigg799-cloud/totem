@@ -3,7 +3,8 @@
 
     python3 tools/add_exercise.py --id cable-row --name "Seated cable row" --equipment "Cable machine, V-handle" \\
         --cue "Sit tall, chest proud." --cue "Pull the handle to the belly button." --cue "Pause, then control the return." \\
-        --feel "Mid-back and lats." --section compound --area back --group pull --type load --step 2.5 --seed 40 --rest 90 \\
+        --feel "Mid-back and lats." --section compound --area back --main lats,upper_back --helpers biceps,rear_delts,forearms \\
+        --group pull --type load --step 2.5 --seed 40 --rest 90 \\
         --start ~/cable-row-start.jpg --end ~/cable-row-end.jpg
 
 Form cues for the drawings: write the key form cues into the image prompt for both frames (joint angles, spine,
@@ -13,11 +14,13 @@ the fully stretched position and the squeeze. Check both frames against those cu
 What it does:
   1. copies the two drawings to art/<id>-start.jpg and art/<id>-end.jpg (864x1152, 3:4 portrait)
   2. builds loops/<id>.gif with tools/make_loop.py
-  3. appends the entry to js/library.js (name, equipment, section, area, cues, feel) and js/plan.js META (group, type, step, seed, rest);
+  3. appends the entry to js/library.js (name, equipment, section, area, muscles, cues, feel) and js/plan.js META (group, type, step, seed, rest);
      if a cue card with the same id is in EXTRAS it is removed, so the new loop replaces it
   4. runs tools/build_sw.py so phones pick up the new files
   --section is warmup, compound, isolation or stretch; --area is legs, chest, back, shoulders, arms, core or calves.
   The library screen groups by section and filters by section and area; library.js is the one place they live.
+  --main and --helpers are comma-separated muscle ids from js/muscles.js (e.g. quads,glutes). Main muscles light bright on the
+  body map, helpers light dim. They are stored as "muscles": {"main": [...], "helpers": [...]} on the library entry.
 Then: add the id to a session in data/plan.json if you want it in a workout, commit and push.
 --type is load (kg), reps (bodyweight reps) or time (seconds). Add --per-hand for dumbbell pairs and --plus for
 bodyweight-plus-weight lifts. Use --replace to overwrite an exercise that already exists."""
@@ -37,6 +40,8 @@ p.add_argument('--cue', action='append', required=True, help='repeat for each cu
 p.add_argument('--feel', required=True, help='"feel it in..." line')
 p.add_argument('--section', required=True, choices=SECTIONS, help='library section: ' + ', '.join(SECTIONS))
 p.add_argument('--area', required=True, choices=AREAS, help='body area: ' + ', '.join(AREAS))
+p.add_argument('--main', required=True, help='main muscle ids, comma-separated (see js/muscles.js), e.g. quads,glutes')
+p.add_argument('--helpers', default='', help='helper muscle ids, comma-separated (optional), e.g. hamstrings,abs')
 p.add_argument('--group', required=True, help='push, pull, quads, hinge, arms, shoulders, core, calves, posture, mobility')
 p.add_argument('--type', choices=['load', 'reps', 'time'], required=True)
 p.add_argument('--seed', type=float, required=True, help='first-session starting kg / reps / seconds')
@@ -51,6 +56,13 @@ a = p.parse_args()
 if not re.fullmatch(r'[a-z0-9]+(-[a-z0-9]+)*', a.id):
     sys.exit('--id must be lowercase letters, digits and dashes')
 
+mus_src = open(f'{ROOT}/js/muscles.js').read()
+MUSCLE_IDS = [m['id'] for m in json.loads(mus_src.split('export const MUSCLES = ', 1)[1].rsplit(';', 1)[0])]
+ids = lambda v: [x.strip() for x in v.split(',') if x.strip()]
+a.main, a.helpers = ids(a.main), ids(a.helpers)
+bad = [x for x in a.main + a.helpers if x not in MUSCLE_IDS]
+if bad or not a.main:
+    sys.exit(f'unknown or missing muscle ids {bad}. Valid ids: ' + ', '.join(MUSCLE_IDS))
 num = lambda v: int(v) if float(v).is_integer() else v
 lib_path, plan_path = f'{ROOT}/js/library.js', f'{ROOT}/js/plan.js'
 src = open(lib_path).read()
@@ -68,7 +80,7 @@ for src_img, tag in ((a.start, 'start'), (a.end, 'end')):
         f'{ROOT}/art/{a.id}-{tag}.jpg', quality=92)
 make_loop.build(f'{ROOT}/art/{a.id}-start.jpg', f'{ROOT}/art/{a.id}-end.jpg', f'{ROOT}/loops/{a.id}.gif')
 
-entry = {'id': a.id, 'name': a.name, 'equipment': a.equipment, 'section': a.section, 'area': a.area, 'gif': f'loops/{a.id}.gif', 'cues': a.cue, 'feel': a.feel}
+entry = {'id': a.id, 'name': a.name, 'equipment': a.equipment, 'section': a.section, 'area': a.area, 'muscles': {'main': a.main, 'helpers': a.helpers}, 'gif': f'loops/{a.id}.gif', 'cues': a.cue, 'feel': a.feel}
 lib = [e for e in lib if e['id'] != a.id] + [entry]
 open(lib_path, 'w').write(head + 'export const LIBRARY = ' + json.dumps(lib, indent=1, ensure_ascii=False) + ';\n')
 

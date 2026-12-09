@@ -73,15 +73,21 @@ Before drawing (new or fixed), write the key form cues into the image prompt for
 
        python3 tools/add_exercise.py --id cable-row --name "Seated cable row" --equipment "Cable machine, V-handle" \
          --cue "Sit tall, chest proud." --cue "Pull the handle to your belly button." --cue "Pause, then control the return." \
-         --feel "Mid-back and lats." --section compound --area back --group pull --type load --step 2.5 --seed 40 --rest 90 \
+         --feel "Mid-back and lats." --section compound --area back --main lats,upper_back --helpers biceps,rear_delts,forearms \
+         --group pull --type load --step 2.5 --seed 40 --rest 90 \
          --start cable-row-start.jpg --end cable-row-end.jpg
 
-   That saves the art to `art/`, builds `loops/cable-row.gif`, adds the entry to `js/library.js` (name, equipment, `section`, `area`, cues, feel; `--section` is warmup/compound/isolation/stretch, `--area` is legs/chest/back/shoulders/arms/core/calves; a cue card with the same id in EXTRAS is removed) and
+   That saves the art to `art/`, builds `loops/cable-row.gif`, adds the entry to `js/library.js` (name, equipment, `section`, `area`, `muscles`, cues, feel; `--section` is warmup/compound/isolation/stretch, `--area` is legs/chest/back/shoulders/arms/core/calves; `--main` and `--helpers` are comma-separated muscle ids, see below; a cue card with the same id in EXTRAS is removed) and
    `js/plan.js` META (group, `type` = load/reps/time, `step`, `seed`, `rest`; add `--per-hand` for dumbbell pairs), and re-runs `build_sw.py`.
 3. To put it in a workout, add `{"id": "cable-row", "sets": 3, "lo": 8, "hi": 12}` to a session in `data/plan.json` (same shape as the other items there).
 4. `git add -A && git commit -m "add cable row" && git push`. Phones get it next time TOTEM opens with signal (close and reopen once).
 
 By hand it is the same three things: image pair in `art/`, `python3 tools/make_loop.py <id>`, one entry in `js/library.js` and one line in `js/plan.js` META, then `python3 tools/build_sw.py`.
+
+### Muscle ids for the body map
+`js/muscles.js` is the muscle catalogue: `chest, front_delts, side_delts, rear_delts, biceps, triceps, forearms, abs, obliques, traps, upper_back, lats, lower_back, glutes, quads, hamstrings, adductors, hip_flexors, calves, shins`.
+Every exercise lists them as `"muscles": {"main": [...], "helpers": [...]}` (on the entry in `js/library.js`, or inline in `EXTRAS` in `js/plan.js` for cue cards). Main muscles light bright on the Train tab body map, helpers light dim, and tapping a muscle lists every exercise that has it as main (or helper).
+`--main` is required (at least one id); `--helpers` is optional. The ids are data only: the drawing lives in `js/bodymap.js`, so a 3D model can replace it later without touching the exercise data. Run `python3 tools/check_muscles.py` to check every exercise has valid ids.
 
 ### Fix a drawing that has a mistake
 1. Look at `art/<id>-start.jpg` and `-end.jpg` at full size. Check limbs (two arms, two legs, two shoes), one of each piece of equipment, and that the end pose really is the exercise.

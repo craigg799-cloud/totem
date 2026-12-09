@@ -6,6 +6,15 @@ export const LIBRARY = [
   "equipment": "Dip bars, +20 kg dip belt",
   "section": "compound",
   "area": "chest",
+  "muscles": {
+   "main": [
+    "chest",
+    "triceps"
+   ],
+   "helpers": [
+    "front_delts"
+   ]
+  },
   "gif": "loops/weighted-dip.gif",
   "cues": [
    "Lock out at the top with shoulders packed down, not shrugged.",
@@ -20,6 +29,18 @@ export const LIBRARY = [
   "equipment": "Pull-up bar",
   "section": "compound",
   "area": "back",
+  "muscles": {
+   "main": [
+    "lats",
+    "upper_back"
+   ],
+   "helpers": [
+    "biceps",
+    "forearms",
+    "rear_delts",
+    "abs"
+   ]
+  },
   "gif": "loops/pull-up.gif",
   "cues": [
    "Start from a true dead hang, arms fully straight.",
@@ -34,6 +55,16 @@ export const LIBRARY = [
   "equipment": "Pull-up bar, underhand grip",
   "section": "compound",
   "area": "back",
+  "muscles": {
+   "main": [
+    "lats",
+    "biceps"
+   ],
+   "helpers": [
+    "upper_back",
+    "forearms"
+   ]
+  },
   "gif": "loops/chin-up.gif",
   "cues": [
    "Start from a dead hang, underhand grip about shoulder width.",
@@ -48,6 +79,15 @@ export const LIBRARY = [
   "equipment": "Incline bench, 2 x 22.5 kg dumbbells",
   "section": "compound",
   "area": "chest",
+  "muscles": {
+   "main": [
+    "chest",
+    "front_delts"
+   ],
+   "helpers": [
+    "triceps"
+   ]
+  },
   "gif": "loops/incline-db-press.gif",
   "cues": [
    "Lower the dumbbells to the sides of the upper chest with control.",
@@ -62,6 +102,18 @@ export const LIBRARY = [
   "equipment": "Barbell",
   "section": "compound",
   "area": "legs",
+  "muscles": {
+   "main": [
+    "quads",
+    "glutes"
+   ],
+   "helpers": [
+    "adductors",
+    "hamstrings",
+    "lower_back",
+    "abs"
+   ]
+  },
   "gif": "loops/barbell-squat.gif",
   "cues": [
    "Break parallel with control, hips clearly below the knees.",
@@ -76,6 +128,18 @@ export const LIBRARY = [
   "equipment": "Bench, dumbbell",
   "section": "compound",
   "area": "legs",
+  "muscles": {
+   "main": [
+    "quads",
+    "glutes"
+   ],
+   "helpers": [
+    "adductors",
+    "hamstrings",
+    "hip_flexors",
+    "abs"
+   ]
+  },
   "gif": "loops/rfess.gif",
   "cues": [
    "Front foot flat, rear foot on the bench.",
@@ -90,6 +154,17 @@ export const LIBRARY = [
   "equipment": "Dumbbell",
   "section": "compound",
   "area": "legs",
+  "muscles": {
+   "main": [
+    "hamstrings",
+    "glutes"
+   ],
+   "helpers": [
+    "lower_back",
+    "adductors",
+    "abs"
+   ]
+  },
   "gif": "loops/single-leg-rdl.gif",
   "cues": [
    "Hinge at the hips, back flat, standing leg softly bent.",
@@ -104,6 +179,16 @@ export const LIBRARY = [
   "equipment": "Dumbbell, heel plates",
   "section": "compound",
   "area": "legs",
+  "muscles": {
+   "main": [
+    "quads"
+   ],
+   "helpers": [
+    "glutes",
+    "adductors",
+    "abs"
+   ]
+  },
   "gif": "loops/goblet-squat.gif",
   "cues": [
    "Heels on a plank or plates, dumbbell held at the chest.",
@@ -118,6 +203,17 @@ export const LIBRARY = [
   "equipment": "Dumbbells",
   "section": "compound",
   "area": "legs",
+  "muscles": {
+   "main": [
+    "quads",
+    "glutes"
+   ],
+   "helpers": [
+    "hamstrings",
+    "adductors",
+    "calves"
+   ]
+  },
   "gif": "loops/walking-lunge.gif",
   "cues": [
    "Long stride, front foot flat, torso upright.",
@@ -132,6 +228,18 @@ export const LIBRARY = [
   "equipment": "Barbell",
   "section": "compound",
   "area": "legs",
+  "muscles": {
+   "main": [
+    "hamstrings",
+    "glutes"
+   ],
+   "helpers": [
+    "lower_back",
+    "upper_back",
+    "traps",
+    "forearms"
+   ]
+  },
   "gif": "loops/romanian-deadlift.gif",
   "cues": [
    "Hips back, bar close to the legs, slight knee bend.",
@@ -146,6 +254,15 @@ export const LIBRARY = [
   "equipment": "Dumbbells",
   "section": "isolation",
   "area": "arms",
+  "muscles": {
+   "main": [
+    "biceps"
+   ],
+   "helpers": [
+    "forearms",
+    "front_delts"
+   ]
+  },
   "gif": "loops/dumbbell-curl.gif",
   "cues": [
    "Start with a full stretch at the bottom, arms straight.",
@@ -160,6 +277,13 @@ export const LIBRARY = [
   "equipment": "Dumbbells",
   "section": "isolation",
   "area": "arms",
+  "muscles": {
+   "main": [
+    "biceps",
+    "forearms"
+   ],
+   "helpers": []
+  },
   "gif": "loops/hammer-curl.gif",
   "cues": [
    "Neutral grip, thumbs forward, no swinging.",
@@ -174,6 +298,17 @@ export const LIBRARY = [
   "equipment": "Dumbbells",
   "section": "compound",
   "area": "shoulders",
+  "muscles": {
+   "main": [
+    "front_delts",
+    "side_delts"
+   ],
+   "helpers": [
+    "triceps",
+    "traps",
+    "abs"
+   ]
+  },
   "gif": "loops/overhead-press.gif",
   "cues": [
    "Ribs down, glutes tight, no big back arch.",
@@ -188,6 +323,14 @@ export const LIBRARY = [
   "equipment": "Dumbbells",
   "section": "isolation",
   "area": "shoulders",
+  "muscles": {
+   "main": [
+    "side_delts"
+   ],
+   "helpers": [
+    "traps"
+   ]
+  },
   "gif": "loops/lateral-raise.gif",
   "cues": [
    "Lead with the elbows, slight bend in the arms.",
@@ -202,6 +345,12 @@ export const LIBRARY = [
   "equipment": "Dumbbell, bench",
   "section": "isolation",
   "area": "arms",
+  "muscles": {
+   "main": [
+    "triceps"
+   ],
+   "helpers": []
+  },
   "gif": "loops/overhead-extension.gif",
   "cues": [
    "Lower the dumbbell behind the head for a deep stretch.",
@@ -216,6 +365,12 @@ export const LIBRARY = [
   "equipment": "Step, dumbbell",
   "section": "isolation",
   "area": "calves",
+  "muscles": {
+   "main": [
+    "calves"
+   ],
+   "helpers": []
+  },
   "gif": "loops/calf-raise.gif",
   "cues": [
    "Balls of the feet on the edge of a step.",
@@ -230,6 +385,18 @@ export const LIBRARY = [
   "equipment": "Bench, dumbbell",
   "section": "compound",
   "area": "back",
+  "muscles": {
+   "main": [
+    "lats",
+    "upper_back"
+   ],
+   "helpers": [
+    "biceps",
+    "rear_delts",
+    "forearms",
+    "obliques"
+   ]
+  },
   "gif": "loops/one-arm-row.gif",
   "cues": [
    "Back flat, one hand and knee on the bench.",
@@ -244,6 +411,19 @@ export const LIBRARY = [
   "equipment": "Barbell",
   "section": "compound",
   "area": "back",
+  "muscles": {
+   "main": [
+    "lats",
+    "upper_back"
+   ],
+   "helpers": [
+    "rear_delts",
+    "biceps",
+    "lower_back",
+    "hamstrings",
+    "forearms"
+   ]
+  },
   "gif": "loops/barbell-row.gif",
   "cues": [
    "Hinge until the torso is nearly parallel, back flat.",
@@ -258,6 +438,16 @@ export const LIBRARY = [
   "equipment": "Lat pulldown machine",
   "section": "compound",
   "area": "back",
+  "muscles": {
+   "main": [
+    "lats"
+   ],
+   "helpers": [
+    "biceps",
+    "upper_back",
+    "rear_delts"
+   ]
+  },
   "gif": "loops/lat-pulldown.gif",
   "cues": [
    "Start with a full stretch, arms long overhead.",
@@ -272,6 +462,15 @@ export const LIBRARY = [
   "equipment": "Cable, rope",
   "section": "isolation",
   "area": "shoulders",
+  "muscles": {
+   "main": [
+    "rear_delts",
+    "upper_back"
+   ],
+   "helpers": [
+    "traps"
+   ]
+  },
   "gif": "loops/face-pull.gif",
   "cues": [
    "Start with the arms reaching toward a high cable.",
@@ -286,6 +485,16 @@ export const LIBRARY = [
   "equipment": "Pull-up bar",
   "section": "isolation",
   "area": "core",
+  "muscles": {
+   "main": [
+    "abs",
+    "hip_flexors"
+   ],
+   "helpers": [
+    "forearms",
+    "obliques"
+   ]
+  },
   "gif": "loops/hanging-knee-raise.gif",
   "cues": [
    "Hang still, arms straight, no swing.",
@@ -300,6 +509,15 @@ export const LIBRARY = [
   "equipment": "Mat",
   "section": "isolation",
   "area": "core",
+  "muscles": {
+   "main": [
+    "abs"
+   ],
+   "helpers": [
+    "hip_flexors",
+    "obliques"
+   ]
+  },
   "gif": "loops/dead-bug.gif",
   "cues": [
    "Start in tabletop, feet off the mat, arms straight up.",
@@ -314,6 +532,17 @@ export const LIBRARY = [
   "equipment": "Mat",
   "section": "warmup",
   "area": "core",
+  "muscles": {
+   "main": [
+    "lower_back",
+    "glutes"
+   ],
+   "helpers": [
+    "abs",
+    "rear_delts",
+    "hamstrings"
+   ]
+  },
   "gif": "loops/bird-dog.gif",
   "cues": [
    "Start on all fours, hands under shoulders, knees under hips, back flat.",
@@ -328,6 +557,16 @@ export const LIBRARY = [
   "equipment": "Mat",
   "section": "isolation",
   "area": "legs",
+  "muscles": {
+   "main": [
+    "glutes"
+   ],
+   "helpers": [
+    "hamstrings",
+    "lower_back",
+    "abs"
+   ]
+  },
   "gif": "loops/glute-bridge.gif",
   "cues": [
    "Start with the hips on the mat, feet flat, arms by the sides.",
@@ -342,6 +581,16 @@ export const LIBRARY = [
   "equipment": "Mat",
   "section": "isolation",
   "area": "core",
+  "muscles": {
+   "main": [
+    "obliques"
+   ],
+   "helpers": [
+    "abs",
+    "side_delts",
+    "glutes"
+   ]
+  },
   "gif": "loops/side-plank.gif",
   "cues": [
    "Start on the forearm with the hip low, legs stacked.",
@@ -356,6 +605,17 @@ export const LIBRARY = [
   "equipment": "Mat",
   "section": "isolation",
   "area": "core",
+  "muscles": {
+   "main": [
+    "abs"
+   ],
+   "helpers": [
+    "obliques",
+    "front_delts",
+    "glutes",
+    "quads"
+   ]
+  },
   "gif": "loops/plank.gif",
   "cues": [
    "Start on the forearms and knees if you need the setup.",
@@ -370,6 +630,15 @@ export const LIBRARY = [
   "equipment": "Mat",
   "section": "isolation",
   "area": "core",
+  "muscles": {
+   "main": [
+    "abs"
+   ],
+   "helpers": [
+    "hip_flexors",
+    "quads"
+   ]
+  },
   "gif": "loops/hollow-hold.gif",
   "cues": [
    "Start lying flat, legs straight, arms by the sides.",
@@ -384,6 +653,16 @@ export const LIBRARY = [
   "equipment": "Wall",
   "section": "warmup",
   "area": "shoulders",
+  "muscles": {
+   "main": [
+    "upper_back",
+    "rear_delts"
+   ],
+   "helpers": [
+    "traps",
+    "side_delts"
+   ]
+  },
   "gif": "loops/wall-angels.gif",
   "cues": [
    "Stand with your back, head and arms against the wall, elbows bent to a W.",
@@ -398,6 +677,15 @@ export const LIBRARY = [
   "equipment": "Mini-band",
   "section": "warmup",
   "area": "legs",
+  "muscles": {
+   "main": [
+    "glutes"
+   ],
+   "helpers": [
+    "quads",
+    "adductors"
+   ]
+  },
   "gif": "loops/banded-side-walk.gif",
   "cues": [
    "Mini-band above the knees, sit into a quarter squat, hands free.",
@@ -412,6 +700,16 @@ export const LIBRARY = [
   "equipment": "Mat",
   "section": "compound",
   "area": "chest",
+  "muscles": {
+   "main": [
+    "chest",
+    "triceps"
+   ],
+   "helpers": [
+    "front_delts",
+    "abs"
+   ]
+  },
   "gif": "loops/push-up.gif",
   "cues": [
    "Start at the top of a plank, hands under the shoulders, body in a straight line.",
@@ -426,6 +724,17 @@ export const LIBRARY = [
   "equipment": "None",
   "section": "warmup",
   "area": "legs",
+  "muscles": {
+   "main": [
+    "quads",
+    "glutes"
+   ],
+   "helpers": [
+    "hamstrings",
+    "adductors",
+    "abs"
+   ]
+  },
   "gif": "loops/bodyweight-squat.gif",
   "cues": [
    "Stand tall, feet about shoulder-width, arms out for balance.",
@@ -440,6 +749,15 @@ export const LIBRARY = [
   "equipment": "Pull-up bar or door frame to hold",
   "section": "isolation",
   "area": "legs",
+  "muscles": {
+   "main": [
+    "quads"
+   ],
+   "helpers": [
+    "hip_flexors",
+    "abs"
+   ]
+  },
   "gif": "loops/sissy-squat.gif",
   "cues": [
    "Hold something for balance, rise onto the balls of the feet.",
@@ -454,6 +772,16 @@ export const LIBRARY = [
   "equipment": "None, a wall to hold is optional",
   "section": "warmup",
   "area": "legs",
+  "muscles": {
+   "main": [
+    "hip_flexors",
+    "hamstrings"
+   ],
+   "helpers": [
+    "glutes",
+    "abs"
+   ]
+  },
   "gif": "loops/leg-swing.gif",
   "cues": [
    "Stand tall on one leg, ribs down, a hand on a wall if you need it.",
@@ -468,6 +796,16 @@ export const LIBRARY = [
   "equipment": "Light resistance band",
   "section": "warmup",
   "area": "shoulders",
+  "muscles": {
+   "main": [
+    "rear_delts",
+    "upper_back"
+   ],
+   "helpers": [
+    "traps",
+    "side_delts"
+   ]
+  },
   "gif": "loops/band-pull-apart.gif",
   "cues": [
    "Stand tall, arms straight out at shoulder height, hands shoulder-width apart on the band.",
@@ -482,6 +820,16 @@ export const LIBRARY = [
   "equipment": "Broomstick or long light band",
   "section": "warmup",
   "area": "shoulders",
+  "muscles": {
+   "main": [
+    "front_delts",
+    "chest"
+   ],
+   "helpers": [
+    "rear_delts",
+    "traps"
+   ]
+  },
   "gif": "loops/shoulder-dislocate.gif",
   "cues": [
    "Wide grip on the stick, arms straight, ribs down. Start with it in front of your thighs.",
@@ -496,6 +844,16 @@ export const LIBRARY = [
   "equipment": "None, a mat is nice",
   "section": "warmup",
   "area": "back",
+  "muscles": {
+   "main": [
+    "lower_back",
+    "abs"
+   ],
+   "helpers": [
+    "upper_back",
+    "glutes"
+   ]
+  },
   "gif": "loops/cat-cow.gif",
   "cues": [
    "On all fours, hands under the shoulders, knees under the hips.",
@@ -510,6 +868,15 @@ export const LIBRARY = [
   "equipment": "Wall or sofa",
   "section": "stretch",
   "area": "legs",
+  "muscles": {
+   "main": [
+    "hip_flexors",
+    "quads"
+   ],
+   "helpers": [
+    "glutes"
+   ]
+  },
   "gif": "loops/couch-stretch.gif",
   "cues": [
    "Back knee in the corner where the wall meets the floor, back shin up the wall, front foot planted.",
@@ -524,6 +891,15 @@ export const LIBRARY = [
   "equipment": "Floor",
   "section": "stretch",
   "area": "legs",
+  "muscles": {
+   "main": [
+    "hamstrings"
+   ],
+   "helpers": [
+    "calves",
+    "lower_back"
+   ]
+  },
   "gif": "loops/hamstring-stretch.gif",
   "cues": [
    "Sit tall on the floor, both legs straight out in front, knees straight, toes pulled up.",
@@ -538,6 +914,15 @@ export const LIBRARY = [
   "equipment": "Doorway",
   "section": "stretch",
   "area": "chest",
+  "muscles": {
+   "main": [
+    "chest"
+   ],
+   "helpers": [
+    "front_delts",
+    "biceps"
+   ]
+  },
   "gif": "loops/pec-doorway-stretch.gif",
   "cues": [
    "Stand side-on in a doorway, straight arm out to the side, hand flat on the door frame at shoulder height.",
