@@ -311,7 +311,7 @@ function libraryCard() {
   const shown = all.filter((e) => (!libFilter.section || e.section === libFilter.section) && (!libFilter.area || e.area === libFilter.area));
   const chip = (kind, v, label) => `<button class="chip ${libFilter[kind] === v ? "on" : ""}" data-act="libfilter" data-k="${kind}" data-v="${v}">${esc(label)}</button>`;
   const label = (a) => a[0].toUpperCase() + a.slice(1);
-  let h = `<div class="card"><h3>Exercise library</h3>
+  let h = `<div class="card"><div class="row between"><h3>Exercise library</h3><button class="chip" data-act="totop">Map ↑</button></div>
     <p class="muted small">${shown.length} of ${all.length} exercises. ${LIBRARY.length} have loops, the rest are cue cards.</p>
     <div class="filter"><span class="flabel">Section</span><div class="frow">${chip("section", "", "All")}${LIB_SECTIONS.map(([k, n]) => chip("section", k, n)).join("")}</div></div>
     <div class="filter"><span class="flabel">Area</span><div class="frow">${chip("area", "", "All")}${LIB_AREAS.map((a) => chip("area", a, label(a))).join("")}</div></div>`;
@@ -402,7 +402,7 @@ function paintAll() {
   document.querySelectorAll(".mq").forEach((svg) => {
     const c = svg.dataset.ctx;
     if (c === "map") paint(svg, { main: litIds() });
-    else if (c === "ex" || c === "sheet") { const e = EX[c === "ex" ? X.ex : overlay.slice(4)]; if (e) paint(svg, { main: mOf(e).main, helpers: mOf(e).helpers }); }
+    else if (c === "ex" || c === "sheet") { const e = EX[c === "ex" ? X.ex : (overlay || "").slice(4)]; if (e) paint(svg, { main: mOf(e).main, helpers: mOf(e).helpers }); }
   });
 }
 let spinRaf = 0;
@@ -425,6 +425,7 @@ document.addEventListener("pointermove", (ev) => {
   if (dragged) { X.angle = (((drag.a - dx * 0.9) % 360) + 360) % 360; setAngle(X.angle); }
 });
 const endDrag = () => { if (drag && dragged) spinTo(Math.round(X.angle / 90) * 90); drag = null; };
+document.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && overlay && overlay.startsWith("lib:")) { overlay = null; render(); } });
 document.addEventListener("pointerup", endDrag); document.addEventListener("pointercancel", endDrag);
 function viewTrain() {
   if (!S.active) {
@@ -628,6 +629,7 @@ function nextMealCard() {
 // ---------- overlays ----------
 function renderOverlay() {
   const o = document.getElementById("overlay");
+  document.documentElement.classList.toggle("noscroll", !!overlay && overlay.startsWith("lib:"));
   if (!overlay) { o.innerHTML = ""; return; }
   if (overlay === "rest") {
     o.innerHTML = `<div class="overlay rest">
@@ -642,10 +644,16 @@ function renderOverlay() {
     tickRest(); return;
   }
   if (overlay.startsWith("lib:")) {
-    const e = EX[overlay.slice(4)];
-    o.innerHTML = `<div class="overlay"><div class="wrap"><div class="row between"><h2>${esc(e.name)}</h2><button class="btn ghost" data-act="close">Close</button></div>
-      <div class="card">${loopBlock(e)}<p class="muted small">${esc(e.equipment)}</p><ol class="cues">${e.cues.map((c) => `<li>${esc(c)}</li>`).join("")}</ol><p class="feel small"><strong>Feel it:</strong> ${esc(e.feel)}</p></div></div></div>`;
-    return;
+    const e = EX[overlay.slice(4)], m = mOf(e), sec = LIB_SECTIONS.find((x) => x[0] === e.section)?.[1] ?? "";
+    o.innerHTML = `<div class="backdrop" data-act="close"></div><div class="sheet" role="dialog" aria-label="${esc(e.name)} how-to"><div class="grab"></div><div class="sc">
+      <div class="head"><div><span class="eyebrow">${esc(sec)} · ${esc(cap(e.area))}</span><h2>${esc(e.name)}</h2><p class="muted small">${esc(e.equipment)}</p></div>
+        <button class="xbtn" data-act="close" aria-label="Close">✕</button></div>
+      <div class="howrow"><div>${loopBlock(e)}</div>
+        <div class="minis"><div class="stage"><div class="v">${figure("front", "sheet")}</div></div><div class="stage"><div class="v">${figure("back", "sheet")}</div></div></div></div>
+      <div class="row" style="gap:6px">${chipsRow(e)}</div>
+      <div class="feel"><div class="eyebrow">You should feel it in</div><p>${esc(e.feel)}</p></div>
+      <div><h3 style="margin-bottom:8px">Form tips</h3><ol class="cues">${e.cues.map((c) => `<li>${esc(c)}</li>`).join("")}</ol></div></div></div>`;
+    paintAll(); return;
   }
   if (overlay === "settings") {
     const st = S.settings;
@@ -710,6 +718,7 @@ document.addEventListener("click", (ev) => {
   else if (a === "xsheet") { overlay = "lib:" + X.ex; renderOverlay(); }
   else if (a === "xsecf") { X.secf = X.secf === v ? "" : v; render(); }
   else if (a === "xhelp") { X.help = true; render(); }
+  else if (a === "totop") scrollTo({ top: 0, behavior: "smooth" });
   else if (a === "xspin") spinTo(Number(b.dataset.turn));
   else if (a === "xstep") spinTo(Math.round(X.angle / 90) * 90 + Number(b.dataset.d));
   else if (a === "libfilter") { libFilter[b.dataset.k] = libFilter[b.dataset.k] === v ? "" : v; render(); }
