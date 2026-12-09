@@ -517,5 +517,19 @@ export const LIBRARY = [
    "Stay tall and breathe. Hold, then do the other side."
   ],
   "feel": "Front of the back hip and the quad opening up."
+ },
+ {
+  "id": "hamstring-stretch",
+  "name": "Seated hamstring stretch",
+  "equipment": "Floor",
+  "section": "stretch",
+  "area": "legs",
+  "gif": "loops/hamstring-stretch.gif",
+  "cues": [
+   "Sit tall on the floor, both legs straight out in front, knees straight, toes pulled up.",
+   "Hinge forward from the hips with a long, flat back and chest proud. Don't round the spine.",
+   "Reach toward your shoes until you feel the stretch behind the thighs. Breathe and hold."
+  ],
+  "feel": "Stretch along the back of the thighs and behind the knees."
  }
 ];
