@@ -531,5 +531,19 @@ export const LIBRARY = [
    "Reach toward your shoes until you feel the stretch behind the thighs. Breathe and hold."
   ],
   "feel": "Stretch along the back of the thighs and behind the knees."
+ },
+ {
+  "id": "pec-doorway-stretch",
+  "name": "Pec doorway stretch",
+  "equipment": "Doorway",
+  "section": "stretch",
+  "area": "chest",
+  "gif": "loops/pec-doorway-stretch.gif",
+  "cues": [
+   "Stand side-on in a doorway, straight arm out to the side, hand flat on the door frame at shoulder height.",
+   "Step through the doorway and turn your chest away from the frame, shoulder blade pulled back.",
+   "Keep the ribs down and don't arch the lower back. Hold, then swap sides."
+  ],
+  "feel": "Stretch across the chest and the front of the shoulder."
  }
 ];
