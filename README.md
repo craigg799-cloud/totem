@@ -64,8 +64,11 @@ Each loop is two line-art drawings (start and end position, 864×1152 portrait, 
 `tools/make_loop.py` holds, cross-fades, holds and fades back into a small GIF (same timings and compression for every loop).
 The drawings were made with the image generator from a text brief plus the previous frame as the reference, then labels were patched with Pillow.
 
+### Form cues for every drawing
+Before drawing (new or fixed), write the key form cues into the image prompt for both frames: joint angles, spine position, feet, and where the elbows and knees go. Ask for one fixed camera for both frames. Put the teal highlight on the target muscle, and make the pair clearly show both the fully stretched position and the squeeze. Check both frames against those cues (and limb counts) before building the loop.
+
 ### Add a new exercise (one command)
-1. Make the two drawings in the same style (see below) and save them somewhere as JPG/PNG.
+1. Make the two drawings in the same style, following the form cues above, and save them somewhere as JPG/PNG.
 2. Run, from the repo root (needs Pillow and gifsicle):
 
        python3 tools/add_exercise.py --id cable-row --name "Seated cable row" --equipment "Cable machine, V-handle" \
@@ -82,5 +85,5 @@ By hand it is the same three things: image pair in `art/`, `python3 tools/make_l
 
 ### Fix a drawing that has a mistake
 1. Look at `art/<id>-start.jpg` and `-end.jpg` at full size. Check limbs (two arms, two legs, two shoes), one of each piece of equipment, and that the end pose really is the exercise.
-2. Redo the bad frame with the image generator, giving the good frame (or the old one) as the reference, and ask for the same style and exact limb counts. Fix any labels in Pillow rather than trusting generated text.
+2. Redo the bad frame with the image generator, giving the good frame (or the old one) as the reference, and ask for the same style and exact limb counts. Put the form cues in the prompt too (see above), and check the result against them. Fix any labels in Pillow rather than trusting generated text.
 3. Overwrite the file in `art/`, run `python3 tools/make_loop.py <id>`, open `loops/<id>.gif` and check both ends, then `python3 tools/build_sw.py`, commit and push.

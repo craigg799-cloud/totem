@@ -6,6 +6,10 @@
         --feel "Mid-back and lats." --group pull --type load --step 2.5 --seed 40 --rest 90 \\
         --start ~/cable-row-start.jpg --end ~/cable-row-end.jpg
 
+Form cues for the drawings: write the key form cues into the image prompt for both frames (joint angles, spine,
+feet, where elbows and knees go), from one fixed camera. Put the teal highlight on the target muscle, and show both
+the fully stretched position and the squeeze. Check both frames against those cues before building the loop.
+
 What it does:
   1. copies the two drawings to art/<id>-start.jpg and art/<id>-end.jpg (864x1152, 3:4 portrait)
   2. builds loops/<id>.gif with tools/make_loop.py
