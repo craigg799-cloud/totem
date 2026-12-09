@@ -1064,5 +1064,32 @@ export const LIBRARY = [
    "Progression: get 3×12 on a low step, then a bench; then slow lowers or a pause at the bottom. Easier: flat push-ups. Harder: weighted vest or feet higher."
   ],
   "feel": "Upper chest and front of the shoulders, with the triceps finishing the lockout."
+ },
+ {
+  "id": "pike-push-up",
+  "name": "Pike push-up",
+  "equipment": "Floor or mat, hips piked high",
+  "section": "compound",
+  "area": "shoulders",
+  "muscles": {
+   "main": [
+    "front_delts"
+   ],
+   "helpers": [
+    "triceps",
+    "side_delts",
+    "chest",
+    "upper_back"
+   ]
+  },
+  "gif": "loops/pike-push-up.gif",
+  "cues": [
+   "Start in an inverted V: hands shoulder width, hips high, legs as straight as you can, back long. Look through your feet, not out in front.",
+   "Bend the elbows and lower the top of your head toward the floor just ahead of your hands, over 2–3 seconds: feel the front delts stretch under load.",
+   "Press the floor away and push straight up, finishing with a hard squeeze through the shoulders at the top. Keep the hips high and don't turn it into a flat push-up.",
+   "The piked, hips-high angle turns the push into a vertical press: the front delts and triceps take over from the chest, a bodyweight overhead press. Moving the feet closer makes it harder.",
+   "Progression: get 3×10 with feet flat, then raise the feet on a low step, then add a pause at the bottom; the next step is a wall handstand push-up. Easier: hands on a bench."
+  ],
+  "feel": "Front of the shoulders and triceps, with the upper chest and upper back helping."
  }
 ];

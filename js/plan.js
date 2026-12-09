@@ -47,6 +47,7 @@ export const META = {
   "wide-push-up": { group: "push", type: "reps", seed: 10, rest: 60 },
   "diamond-push-up": { group: "push", type: "reps", seed: 8, rest: 75 },
   "decline-push-up": { group: "push", type: "reps", seed: 8, rest: 75 },
+  "pike-push-up": { group: "push", type: "reps", seed: 8, rest: 75 },
 };
 
 // Exercises without their own loop yet. "ref" points at the closest existing loop.
