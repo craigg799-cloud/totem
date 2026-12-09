@@ -371,5 +371,17 @@ export const LIBRARY = [
    "Drive through the mid-foot to stand, knees tracking over the toes."
   ],
   "feel": "Quads and glutes — keep the chest up and the heels heavy."
+ },
+ {
+  "id": "sissy-squat",
+  "name": "Sissy squat",
+  "equipment": "Pull-up bar or door frame to hold",
+  "gif": "loops/sissy-squat.gif",
+  "cues": [
+   "Hold something for balance, rise onto the balls of the feet.",
+   "Lean back as the knees travel forward over the toes.",
+   "Go as deep as you control, then drive the knees back to stand."
+  ],
+  "feel": "Front of the thighs and the knee tendons. Build range slowly."
  }
 ];

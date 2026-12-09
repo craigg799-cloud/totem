@@ -34,14 +34,11 @@ export const META = {
   "banded-side-walk":    { group: "hinge",  type: "reps", seed: 12, rest: 45 },
   "push-up":             { group: "push",   type: "reps", seed: 12, rest: 60 },
   "bodyweight-squat":    { group: "quads",  type: "reps", seed: 15, rest: 60 },
+  "sissy-squat": { group: "quads", type: "reps", seed: 8, rest: 75 },
 };
 
 // Exercises without their own loop yet. "ref" points at the closest existing loop.
 export const EXTRAS = [
-  { id: "sissy-squat", name: "Sissy squat", equipment: "Pull-up bar or door frame to hold", ref: "bodyweight-squat",
-    group: "quads", type: "reps", seed: 8, rest: 75,
-    cues: ["Hold something for balance, rise onto the balls of the feet.", "Lean back as the knees travel forward over the toes.", "Go as deep as you control, then drive the knees back to stand."],
-    feel: "Front of the thighs and the knee tendons. Build range slowly." },
   { id: "leg-press", name: "Deep leg press", equipment: "Leg press machine", ref: "barbell-squat",
     group: "quads", type: "load", step: 5, seed: 80, rest: 120,
     cues: ["Feet mid-platform, lower back flat on the pad.", "Lower as deep as the lower back stays down.", "Press without locking the knees hard. No bouncing."],
