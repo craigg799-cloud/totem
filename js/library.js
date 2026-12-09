@@ -483,5 +483,17 @@ export const LIBRARY = [
    "Slow and smooth, no arching the lower back. Reverse the same path."
   ],
   "feel": "Front of the shoulders and chest opening up."
+ },
+ {
+  "id": "cat-cow",
+  "name": "Cat-cow",
+  "equipment": "None, a mat is nice",
+  "gif": "loops/cat-cow.gif",
+  "cues": [
+   "On all fours, hands under the shoulders, knees under the hips.",
+   "Cow: drop the belly, lift the chest and tailbone, look slightly up.",
+   "Cat: push the floor away, round the whole spine up and tuck the chin."
+  ],
+  "feel": "The spine moving segment by segment, abs and back taking turns."
  }
 ];
