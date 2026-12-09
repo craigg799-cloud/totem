@@ -92,3 +92,28 @@ select.sel { width: 100%; padding: 12px; border-radius: 12px; background: var(--
 .toggle.on { background: var(--accent); } .toggle.on::after { left: 25px; }
 .changes .li span:last-child { font-weight: 650; }
 .toast { position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); background: var(--card2); border: 1px solid var(--line); padding: 10px 16px; border-radius: 12px; z-index: 30; font-size: 14px; }
+/* eat & shop */
+.daychips { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.dchip { border: 1px solid var(--line); background: var(--card); border-radius: 14px; padding: 8px 0; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 12px; color: var(--muted); cursor: pointer; }
+.dchip strong { font-size: 16px; color: var(--text); }
+.dchip.today { border-color: color-mix(in srgb, var(--accent) 50%, var(--line)); }
+.dchip.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.dchip.on strong { color: var(--on-accent); }
+.meter { display: flex; flex-direction: column; gap: 6px; }
+.bar { height: 8px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.bar span { display: block; height: 100%; background: var(--accent); border-radius: 999px; }
+.slots { display: flex; flex-direction: column; }
+.slot { display: grid; grid-template-columns: 52px 1fr; gap: 10px; padding: 12px 0; border-top: 1px solid var(--line); }
+.slot:first-child { border-top: 0; }
+.slot .t { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--accent); padding-top: 1px; }
+.slot .b { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.slot.note .t, .slot.note strong { color: var(--warn); }
+.where { color: var(--accent); }
+.tip p { font-size: 16px; font-weight: 600; }
+.ticks { display: flex; flex-direction: column; }
+.tickrow { display: grid; grid-template-columns: 28px 1fr auto; gap: 10px; align-items: center; text-align: left; background: none; border: 0; border-top: 1px solid var(--line); padding: 11px 0; cursor: pointer; }
+.tickrow:first-child { border-top: 0; }
+.tickrow .box { width: 24px; height: 24px; border-radius: 7px; border: 2px solid var(--line); display: grid; place-items: center; font-size: 14px; font-weight: 800; color: var(--on-accent); }
+.tickrow .q { font-weight: 650; font-size: 14px; white-space: nowrap; }
+.tickrow.on .box { background: var(--accent); border-color: var(--accent); }
+.tickrow.on .nm, .tickrow.on .q { color: var(--muted); text-decoration: line-through; }

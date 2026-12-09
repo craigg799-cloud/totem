@@ -6,6 +6,35 @@ const EX = {};
 for (const e of LIBRARY) EX[e.id] = { ...e, ...META[e.id] };
 for (const e of EXTRAS) EX[e.id] = { ...e, gif: null };
 
+// ---------- synced plan (data/plan.json) ----------
+// Editable content (meals, shop items, tips, sessions, week plan, quotes) lives in data/plan.json.
+// It is fetched network-first on every open, and the last good copy is kept in localStorage for instant, offline start.
+const PLAN_KEY = "totem.plan";
+const DOW = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
+let PLAN = null;
+function applyPlan(p) {
+  if (!p || typeof p !== "object" || !p.meals || !p.phases || !p.items) return false;
+  PLAN = p;
+  if (p.sessions && typeof p.sessions === "object") {
+    const ok = {};
+    for (const [k, t] of Object.entries(p.sessions)) if (t && t.name && Array.isArray(t.items) && t.items.length && t.items.every((i) => EX[i.id])) ok[k] = t;
+    if (Object.keys(ok).length) { for (const k of Object.keys(SESSIONS)) if (!ok[k] && k !== "deload") delete SESSIONS[k]; Object.assign(SESSIONS, ok); }
+  }
+  if (p.weekPlan) for (const w of ["shift", "off"]) { const o = p.weekPlan[w]; if (o && typeof o === "object") WEEK_PLAN[w] = DOW.map((d) => o[d] ?? null); }
+  if (Array.isArray(p.quotes) && p.quotes.length) QUOTES.splice(0, QUOTES.length, ...p.quotes);
+  return true;
+}
+try { applyPlan(JSON.parse(localStorage.getItem(PLAN_KEY))); } catch (e) {}
+async function syncPlan() {
+  try {
+    const r = await fetch("data/plan.json", { cache: "no-store" });
+    if (!r.ok) return;
+    const txt = JSON.stringify(await r.json());
+    if (txt === localStorage.getItem(PLAN_KEY) && PLAN) return;
+    if (applyPlan(JSON.parse(txt))) { localStorage.setItem(PLAN_KEY, txt); if (!(S.active && tab === "train")) render(); }
+  } catch (e) {}
+}
+
 // ---------- dates ----------
 const pad = (n) => String(n).padStart(2, "0");
 const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -30,6 +59,7 @@ function load() {
   return null;
 }
 let S = load() || fresh();
+S.settings.weekOverride ||= {}; S.dayType ||= {}; S.shopTicks ||= {};
 const save = () => localStorage.setItem(KEY, JSON.stringify(S));
 save();
 
@@ -38,6 +68,10 @@ let overlay = null; // "settings" | "rest" | "library:<id>"
 
 // ---------- schedule ----------
 function phaseIndex(date = new Date()) {
+  const o = S.settings.weekOverride?.[iso(mondayOf(date))];
+  return o == null ? phaseAuto(date) : o;
+}
+function phaseAuto(date = new Date()) {
   const a = S.settings.anchor;
   const weeks = Math.floor(daysBetween(a.week, iso(mondayOf(date))) / 7);
   return (((a.phase + weeks) % 3) + 3) % 3;
@@ -45,7 +79,7 @@ function phaseIndex(date = new Date()) {
 function plannedSession(date = new Date()) {
   const p = phaseIndex(date);
   const key = (p === 2 ? WEEK_PLAN.off : WEEK_PLAN.shift)[date.getDay()];
-  if (!key) return null;
+  if (!key || !SESSIONS[key]) return null;
   if (S.settings.deload && key !== "core") return "deload";
   return key;
 }
@@ -248,6 +282,7 @@ function viewToday() {
     h += `<div class="card"><h2>Rest day</h2><p class="muted">Walk Fern, stretch, drink water. Or pick a short session below.</p></div>`;
   }
   if (S.lastSummary && !S.active) h += summaryCard(S.lastSummary);
+  h += nextMealCard();
   h += `<div class="card"><h3>Pick a different session</h3><div class="chips">${Object.entries(SESSIONS).map(([k, t]) =>
     `<button class="chip ${k === key ? "on" : ""}" data-act="start" data-v="${k}">${t.name}${k.startsWith("home") || k.startsWith("gym") ? " · " + t.sub : ""}</button>`).join("")}</div></div>`;
   h += `<p class="muted small" style="text-align:center">${esc(QUOTES[new Date().getDate() % QUOTES.length])}</p>`;
@@ -328,10 +363,138 @@ function render() {
   renderTabs();
   const m = document.getElementById("main");
   m.innerHTML = tab === "today" ? viewToday() : tab === "train" ? viewTrain()
-    : tab === "eat" ? viewPlaceholder("Eat", "Coming in phase 2", ["Batch-cook planner for the rice cooker", "Meals for shift blocks", "Small private water tracker"])
-    : tab === "shop" ? viewPlaceholder("Shop", "Coming later", ["Weekly list grouped by aisle", "Quantities only", "Tick off as you go"])
+    : tab === "eat" ? viewEat()
+    : tab === "shop" ? viewShop()
     : viewProgress();
   renderOverlay();
+}
+
+// ---------- eat & shop (driven by data/plan.json) ----------
+let viewWeek = 0;   // 0 = this week, 1 = next week (shared by Eat and Shop)
+let eatDay = null;  // 0 = Monday … 6 = Sunday; null = today
+const PH_KEYS = ["earlies", "lates", "off"];
+const addDays = (d, n) => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() + n); return x; };
+const weekStart = () => addDays(mondayOf(new Date()), viewWeek * 7);
+const selectedDay = () => addDays(weekStart(), eatDay == null ? (new Date().getDay() + 6) % 7 : eatDay);
+const weekNo = (mk) => Math.floor(daysBetween("2026-01-05", mk) / 7);
+const rot = (list, mk) => (Array.isArray(list) && list.length ? list[((weekNo(mk) % list.length) + list.length) % list.length] : null);
+const fill = (s, mk) => String(s ?? "").replace(/\{rub\}/g, rot(PLAN.rotation?.rub, mk) || "your rub");
+const slotMins = (t) => { const [h, m] = String(t).split(":").map(Number); return (h < 4 ? h + 24 : h) * 60 + (m || 0); };
+const phaseLabel = (i) => PLAN?.phases?.[PH_KEYS[i]]?.label || PHASES[i];
+const dayOfYear = (d = new Date()) => Math.floor((d - new Date(d.getFullYear(), 0, 1)) / DAY);
+const fmtQty = (n, unit) => unit === "g" ? (n >= 1000 ? `${+(n / 1000).toFixed(2)}kg` : `${Math.round(n)}g`) : unit === "ml" ? (n >= 1000 ? `${+(n / 1000).toFixed(1)}L` : `${Math.round(n)}ml`) : `${+n.toFixed(1)}`;
+
+function dayType(date) {
+  const d = iso(date), o = S.dayType[d];
+  if (o) return o;
+  const tr = PLAN.training || {}, legs = tr.legDays || [], train = tr.trainDays || [];
+  const done = S.sessions.find((s) => s.date === d && train.includes(s.tpl));
+  const key = done ? done.tpl : plannedSession(date);
+  return legs.includes(key) ? "legs" : train.includes(key) ? "train" : "rest";
+}
+function dayPlan(date) {
+  const mk = iso(mondayOf(date)), dow = DOW[date.getDay()], pi = phaseIndex(date), pk = PH_KEYS[pi], ph = PLAN.phases[pk] || {};
+  const type = dayType(date), session = plannedSession(date);
+  const mains = (PLAN.mains?.[dow] || []).map((m) => (String(m).startsWith("@") ? rot(PLAN.rotation?.[m.slice(1)], mk) : m));
+  const chickenDay = mains.some((m) => /chicken/.test(m || ""));
+  const patch = ph.byDay?.[dow] || {};
+  const slots = [];
+  for (const s0 of ph.slots || []) {
+    const s = { ...s0 }, p = patch[s.id];
+    if (p === null) continue;
+    if (typeof p === "string") s.time = p; else if (p && typeof p === "object") Object.assign(s, p);
+    if (s.when === "train" && type === "rest") continue;
+    if (s.when === "legs" && type !== "legs") continue;
+    let id = s.meal;
+    if (id === "$lunch") id = mains[0]; else if (id === "$dinner") id = mains[1];
+    else if (id === "$evening") id = chickenDay ? PLAN.evening?.chickenDay : PLAN.evening?.otherDay;
+    else if (String(id).startsWith("@")) id = rot(PLAN.rotation?.[id.slice(1)], mk);
+    const m = PLAN.meals[id];
+    if (!m) continue;
+    let label = s.label || "";
+    if (s.id === "train" && session && SESSIONS[session]) label += ` · ${SESSIONS[session].name} ${SESSIONS[session].sub}`;
+    slots.push({ ...s, label, mealId: id, m, name: fill(m.name, mk), desc: fill(m.desc, mk) });
+  }
+  slots.sort((a, b) => slotMins(a.time) - slotMins(b.time));
+  const kcal = slots.reduce((t, s) => t + (s.m.kcal || 0), 0), protein = slots.reduce((t, s) => t + (s.m.protein || 0), 0);
+  return { date, mk, dow, pi, pk, ph, type, session, slots, kcal, protein, shift: ph.shifts?.[dow] || null, batch: PLAN.batch?.[dow] || null };
+}
+function weekShop(monday) {
+  const mk = iso(monday), need = {}, meals = {};
+  for (let i = 0; i < 7; i++) for (const s of dayPlan(addDays(monday, i)).slots) {
+    for (const [it, q] of Object.entries(s.m.uses || {})) { need[it] = (need[it] || 0) + q; (meals[it] ||= new Set()).add(s.name); }
+  }
+  for (const [it, q] of Object.entries(PLAN.staples || {})) if (!it.startsWith("_")) need[it] = (need[it] || 0) + q;
+  const rows = [];
+  for (const [id, q] of Object.entries(need)) {
+    const it = PLAN.items[id]; if (!it || q <= 0) continue;
+    const packs = Math.ceil(q / (it.pack || 1) - 1e-9);
+    const qty = (it.pack || 1) === 1 ? `${packs}${it.packLabel ? " " + it.packLabel + (packs > 1 ? "s" : "") : ""}` : `${packs} × ${it.packLabel || it.pack + it.unit}`;
+    rows.push({ id, name: fill(it.name, mk), aisle: it.topup ? "Check the cupboard first" : it.aisle || "Other", qty, need: q, unit: it.unit, note: it.note || "", protein: (it.protein || 0) * q, topup: !!it.topup });
+  }
+  return rows;
+}
+function pruneTicks() { const keep = iso(addDays(mondayOf(new Date()), -42)); for (const k of Object.keys(S.shopTicks)) if (k < keep) delete S.shopTicks[k]; }
+
+function foodHeader(title) {
+  const ws = weekStart(), we = addDays(ws, 6), pi = phaseIndex(ws), swapped = S.settings.weekOverride[iso(ws)] != null;
+  const range = `${ws.getDate()} ${ws.toLocaleDateString("en-GB", { month: "short" })} – ${we.getDate()} ${we.toLocaleDateString("en-GB", { month: "short" })}`;
+  return `<div class="row between"><h1>${title}</h1><span class="pill">${esc(phaseLabel(pi))}${swapped ? " · swapped" : ""}</span></div>
+    <div class="row between"><div class="chips"><button class="chip ${viewWeek === 0 ? "on" : ""}" data-act="week" data-v="0">This week</button><button class="chip ${viewWeek === 1 ? "on" : ""}" data-act="week" data-v="1">Next week</button></div><span class="muted small">${range}</span></div>`;
+}
+const planFoot = () => `<p class="muted small" style="text-align:center">${PLAN?.updated ? `Plan updated ${fmtDate(PLAN.updated)}` : ""}</p>`;
+const tipCard = (kind) => { const t = PLAN.tips?.[kind] || []; return t.length ? `<div class="card tip"><span class="muted small">Tip of the day</span><p>${esc(t[dayOfYear() % t.length])}</p></div>` : ""; };
+const barRow = (label, val, target, txt) => `<div class="meter"><div class="row between small"><span>${label}</span><span>${txt}</span></div><div class="bar"><span style="width:${Math.min(100, Math.round((val / target) * 100))}%"></span></div></div>`;
+
+function viewEat() {
+  if (!PLAN) return `<h1>Eat</h1><div class="card"><p class="muted">Loading the plan… open TOTEM once with signal.</p></div>`;
+  const ws = weekStart(), sel = selectedDay(), dp = dayPlan(sel), today = iso(new Date()), T = PLAN.targets || {};
+  let h = foodHeader("Eat");
+  h += `<div class="card"><div class="row between"><h3>This week is</h3><span class="muted small">swap just this week</span></div><div class="chips">${[0, 1, 2].map((i) =>
+    `<button class="chip ${phaseIndex(ws) === i ? "on" : ""}" data-act="swapweek" data-v="${i}">${esc(phaseLabel(i))}</button>`).join("")}</div></div>`;
+  h += `<div class="daychips">${[0, 1, 2, 3, 4, 5, 6].map((i) => { const d = addDays(ws, i), on = iso(d) === iso(sel);
+    return `<button class="dchip ${on ? "on" : ""} ${iso(d) === today ? "today" : ""}" data-act="eatday" data-v="${i}"><span>${d.toLocaleDateString("en-GB", { weekday: "short" })}</span><strong>${d.getDate()}</strong></button>`; }).join("")}</div>`;
+  const typeWord = { train: "Training", legs: "Legs / hard", rest: "Rest" };
+  const over = S.dayType[iso(sel)];
+  h += `<div class="card"><div class="row between"><h2>${sel.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "short" })}</h2><span class="pill ${dp.type === "rest" ? "" : "solid"}">${typeWord[dp.type]}</span></div>
+    <p class="muted small">${dp.shift ? `Shift ${dp.shift}` : `No shift · ${esc(dp.ph.gym || "day off")}`}${dp.session && SESSIONS[dp.session] ? ` · ${esc(SESSIONS[dp.session].name)} ${esc(SESSIONS[dp.session].sub)}` : ""}</p>
+    <div class="chips">${["train", "legs", "rest"].map((k) => `<button class="chip ${dp.type === k ? "on" : ""}" data-act="daytype" data-v="${k}">${typeWord[k]}</button>`).join("")}${over ? `<button class="chip" data-act="daytype" data-v="auto">Back to plan</button>` : ""}</div>
+    ${barRow("Calories", dp.kcal, T.kcal || 3000, `${dp.kcal.toLocaleString("en-GB")} / ${(T.kcal || 3000).toLocaleString("en-GB")} kcal`)}
+    ${barRow("Protein", dp.protein, T.proteinMin || 180, `${dp.protein}g / ${T.proteinMin || 180}–${T.proteinMax || 200}g`)}
+    <div class="slots">${dp.slots.map((s) => `<div class="slot ${s.m.note ? "note" : ""}"><div class="t">${esc(s.time)}</div><div class="b">
+      <div class="row between"><span class="small muted">${esc(s.label)}${s.where ? ` · <span class="where">${esc(s.where)}</span>` : ""}</span>${s.m.note ? "" : `<span class="small muted">${s.m.kcal} kcal · ${s.m.protein}g</span>`}</div>
+      <strong>${esc(s.name)}</strong>${s.desc ? `<p class="small muted">${esc(s.desc)}</p>` : ""}</div></div>`).join("")}</div>
+    ${T.supplementsNote ? `<p class="muted small">${esc(T.supplementsNote)}</p>` : ""}</div>`;
+  if (dp.batch) h += `<div class="card"><div class="row between"><h3>${esc(fill(dp.batch.title, dp.mk))}</h3><span class="pill">Batch cook</span></div><ol class="cues">${(dp.batch.steps || []).map((x) => `<li>${esc(fill(x, dp.mk))}</li>`).join("")}</ol></div>`;
+  h += tipCard("eat") + planFoot();
+  return h;
+}
+function viewShop() {
+  if (!PLAN) return `<h1>Shop</h1><div class="card"><p class="muted">Loading the plan… open TOTEM once with signal.</p></div>`;
+  const ws = weekStart(), rows = weekShop(ws), ticks = S.shopTicks[iso(ws)] || {}, done = rows.filter((r) => ticks[r.id]).length;
+  let h = foodHeader("Shop");
+  const meat = rows.filter((r) => r.aisle === "Meat & fish" && r.unit === "g").reduce((t, r) => t + r.need, 0);
+  const prot = rows.reduce((t, r) => t + r.protein, 0);
+  h += `<div class="card"><div class="row between"><h3>${done} of ${rows.length} ticked</h3>${done ? `<button class="chip" data-act="clearticks">Clear ticks</button>` : ""}</div>
+    <p class="muted small">Default shop: ${esc(PLAN.shop?.default || "")}. Meat this week ${fmtQty(meat, "g")} as bought${prot ? `, about ${Math.round(prot)}g protein from meat and fish (${Math.round(prot / 7)}g a day)` : ""}.</p></div>`;
+  const order = ["Meat & fish", "Dairy & eggs", "Fruit & veg", "Frozen", "Cupboard", "Other", "Check the cupboard first"];
+  const groups = [...new Set([...order, ...rows.map((r) => r.aisle)])].filter((g) => rows.some((r) => r.aisle === g));
+  for (const g of groups) h += `<div class="card"><h3>${esc(g)}</h3><div class="ticks">${rows.filter((r) => r.aisle === g).map((r) =>
+    `<button class="tickrow ${ticks[r.id] ? "on" : ""}" data-act="tick" data-v="${r.id}"><span class="box">${ticks[r.id] ? "✓" : ""}</span><span class="nm">${esc(r.name)}${r.note ? `<span class="small muted"> · ${esc(r.note)}</span>` : ""}</span><span class="q">${esc(r.qty)}</span></button>`).join("")}</div></div>`;
+  if (PLAN.shop?.supplements?.length) h += `<div class="card"><h3>Ordered online</h3><p class="muted small">${PLAN.shop.supplements.map(esc).join(" · ")}</p></div>`;
+  h += tipCard("shop") + planFoot();
+  return h;
+}
+function nextMealCard() {
+  if (!PLAN) return "";
+  try {
+    const now = new Date(), mins = now.getHours() * 60 + now.getMinutes(), early = now.getHours() < 4;
+    // Before 04:00, finish yesterday's after-midnight slots first, then today's from the start.
+    let s = early ? dayPlan(addDays(now, -1)).slots.find((x) => slotMins(x.time) >= mins + 1440 - 15 && !x.m.note) : null;
+    if (!s) s = dayPlan(now).slots.find((x) => slotMins(x.time) >= (early ? 0 : mins - 15) && !x.m.note);
+    if (!s) return "";
+    return `<div class="card"><div class="row between"><h3>Next up · ${esc(s.time)}</h3><button class="chip" data-act="tab" data-v="eat">Eat</button></div><p><strong>${esc(s.name)}</strong></p><p class="muted small">${esc(s.label)}${s.where ? " · " + esc(s.where) : ""} · ${s.m.kcal} kcal · ${s.m.protein}g protein</p></div>`;
+  } catch (e) { return ""; }
 }
 
 // ---------- overlays ----------
@@ -360,7 +523,7 @@ function renderOverlay() {
     const st = S.settings;
     o.innerHTML = `<div class="overlay"><div class="wrap">
       <div class="row between"><h1>Settings</h1><button class="btn ghost" data-act="close">Done</button></div>
-      <div class="card"><h3>Shift rotation</h3><p class="muted small">Three-week cycle: earlies, lates, week off. Set which week this is and TOTEM works out the rest.</p>
+      <div class="card"><h3>Shift rotation</h3><p class="muted small">Three-week cycle: earlies, lates, week off. Set which week this is and TOTEM works out the rest. Eat and Shop follow it. To swap just one week, use "This week is" on the Eat tab.</p>
         <select class="sel" data-act="phase">${PHASES.map((p, i) => `<option value="${i}" ${phaseIndex() === i ? "selected" : ""}>This week is: ${p}</option>`).join("")}</select></div>
       <div class="card"><div class="row between"><div><h3>Deload week</h3><p class="muted small">Swap training days for the knees-over-toes deload.</p></div><button class="toggle ${st.deload ? "on" : ""}" data-act="deload" aria-label="Deload week"></button></div></div>
       <div class="card"><div class="row between"><h3>Light mode</h3><button class="toggle ${st.light ? "on" : ""}" data-act="light" aria-label="Light mode"></button></div>
@@ -368,7 +531,7 @@ function renderOverlay() {
       <div class="card"><h3>Backup</h3><p class="muted small">Everything lives on this phone. Export a backup file now and then, and import it on a new phone or after a reset.</p>
         <div class="row"><button class="btn primary" data-act="export">Export backup</button><button class="btn ghost" data-act="import">Import backup</button></div></div>
       <div class="card"><h3>Start again</h3><p class="muted small">Wipes sessions and weights on this phone and restarts the calibration week.</p><button class="btn ghost" style="color:var(--danger)" data-act="reset">Reset all data</button></div>
-      <p class="muted small" style="text-align:center">TOTEM MVP · v0.1 · started ${fmtDate(S.startDate)}</p>
+      <p class="muted small" style="text-align:center">TOTEM v0.2 · started ${fmtDate(S.startDate)}${PLAN?.updated ? ` · plan updated ${fmtDate(PLAN.updated)}` : ""}</p>
     </div></div>`;
   }
 }
@@ -416,19 +579,34 @@ document.addEventListener("click", (ev) => {
   else if (a === "light") { S.settings.light = !S.settings.light; save(); render(); }
   else if (a === "accent") { S.settings.accent = v; save(); render(); }
   else if (a === "export") exportBackup();
+  else if (a === "week") { viewWeek = Number(v); eatDay = viewWeek ? 0 : null; render(); }
+  else if (a === "eatday") { eatDay = Number(v); render(); }
+  else if (a === "swapweek") { const d = weekStart(), auto = phaseAuto(d), k = iso(d); if (Number(v) === auto) delete S.settings.weekOverride[k]; else S.settings.weekOverride[k] = Number(v); save(); render(); }
+  else if (a === "daytype") { const d = iso(selectedDay()); if (v === "auto") delete S.dayType[d]; else S.dayType[d] = v; save(); render(); }
+  else if (a === "tick") { const k = iso(weekStart()); const t = (S.shopTicks[k] ||= {}); if (t[v]) delete t[v]; else t[v] = 1; pruneTicks(); save(); render(); }
+  else if (a === "clearticks") { delete S.shopTicks[iso(weekStart())]; save(); render(); }
   else if (a === "import") document.getElementById("importFile").click();
   else if (a === "reset") { if (confirm("Wipe all TOTEM data on this phone?")) { S = fresh(); save(); overlay = null; tab = "today"; render(); } }
 });
 document.addEventListener("change", (ev) => {
   const t = ev.target;
   if (t.dataset.act === "swap") swapTo(t.value);
-  if (t.dataset.act === "phase") { S.settings.anchor = { week: iso(mondayOf(new Date())), phase: Number(t.value) }; save(); render(); }
+  if (t.dataset.act === "phase") { S.settings.anchor = { week: iso(mondayOf(new Date())), phase: Number(t.value) }; delete S.settings.weekOverride[iso(mondayOf(new Date()))]; save(); render(); }
 });
 
 // ---------- offline ----------
 const setOnline = () => (document.getElementById("offline").hidden = navigator.onLine);
 addEventListener("online", setOnline); addEventListener("offline", setOnline); setOnline();
-if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+if ("serviceWorker" in navigator) {
+  // When a new app version takes over, reload once so the new code runs (never mid-session).
+  const hadController = !!navigator.serviceWorker.controller;
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if (hadController && !reloaded && !S.active) { reloaded = true; location.reload(); } });
+  addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+}
+addEventListener("online", syncPlan);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") syncPlan(); });
 
 render();
-window.__totem = { get state() { return S; }, EX };
+syncPlan();
+window.__totem = { get state() { return S; }, get plan() { return PLAN; }, EX, dayPlan, weekShop };

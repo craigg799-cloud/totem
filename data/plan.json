@@ -1,0 +1,1182 @@
+{
+ "_readme": "TOTEM plan. Edit this file, bump 'updated', commit and push. The app picks it up next time it opens with signal. See README 'How to update the plan'.",
+ "updated": "2026-12-09",
+ "targets": {
+  "kcal": 3000,
+  "proteinMin": 180,
+  "proteinMax": 200,
+  "supplementsNote": "Egg white, clear whey, dextrose and MCT are counted inside the meals (about 45g protein and 500 kcal a day)."
+ },
+ "shop": {
+  "default": "Aldi Greenock or Morrisons Dunoon",
+  "supplements": [
+   "Peak egg white powder (30g scoop)",
+   "Myprotein clear whey",
+   "Dextrose",
+   "C8 MCT oil",
+   "Fish oil (from 23 Dec)",
+   "Bicarb + 0.1g scale"
+  ]
+ },
+ "rotation": {
+  "_note": "Each list steps on one place every Monday. 'rub' fills {rub} in meal names, 'mince' picks the week's mince meal.",
+  "rub": [
+   "garlic & smoked paprika",
+   "Cajun",
+   "lemon pepper",
+   "peri-peri"
+  ],
+  "mince": [
+   "mince_beef_rice",
+   "mince_venison_potato",
+   "mince_beef_potato"
+  ]
+ },
+ "mains": {
+  "_note": "Lunch then dinner for each weekday. '@mince' = this week's mince meal.",
+  "mon": [
+   "chicken",
+   "@mince"
+  ],
+  "tue": [
+   "chicken",
+   "@mince"
+  ],
+  "wed": [
+   "chicken",
+   "tuna_rice"
+  ],
+  "thu": [
+   "chicken",
+   "@mince"
+  ],
+  "fri": [
+   "chicken",
+   "@mince"
+  ],
+  "sat": [
+   "chicken",
+   "@mince"
+  ],
+  "sun": [
+   "tuna_rice",
+   "@mince"
+  ]
+ },
+ "evening": {
+  "chickenDay": "shake_toast1",
+  "otherDay": "shake_toast2"
+ },
+ "meals": {
+  "oats": {
+   "name": "Ninja oats",
+   "kcal": 570,
+   "protein": 20,
+   "desc": "60g oats, 300ml whole milk, 10g chia and MCT blended. MCT: 1 tsp, building to 1 tbsp over 2 weeks. Fish oil 5ml with it from 23 Dec.",
+   "uses": {
+    "oats": 60,
+    "milk": 300,
+    "chia": 10
+   }
+  },
+  "yog_apple": {
+   "name": "0% Greek yoghurt + Pink Lady apple",
+   "kcal": 205,
+   "protein": 20,
+   "pack": true,
+   "desc": "200g yoghurt in a tub, apple whole.",
+   "uses": {
+    "greek_yoghurt": 200,
+    "apples": 1
+   }
+  },
+  "apple": {
+   "name": "Pink Lady apple",
+   "kcal": 95,
+   "protein": 0,
+   "pack": true,
+   "uses": {
+    "apples": 1
+   }
+  },
+  "chicken": {
+   "name": "Chicken thigh pockets ({rub}), rice + veg",
+   "kcal": 985,
+   "protein": 65,
+   "pack": true,
+   "desc": "500g bone-in thighs (half a 1kg pack, about 3 thighs, ~325g meat). 75g dry rice, 100g frozen veg. Reheats well in the galley.",
+   "uses": {
+    "chicken_thighs": 500,
+    "rice": 75,
+    "frozen_veg": 100,
+    "garlic": 0.25
+   }
+  },
+  "mince_beef_rice": {
+   "name": "Beef mince, rice + veg",
+   "kcal": 840,
+   "protein": 60,
+   "pack": true,
+   "desc": "250g beef mince with onion, half a tin of tomatoes and stock. 75g dry rice, 100g veg.",
+   "uses": {
+    "beef_mince": 250,
+    "rice": 75,
+    "onions": 80,
+    "chopped_tomatoes": 0.5,
+    "frozen_veg": 100,
+    "stock_cubes": 0.5,
+    "garlic": 0.05
+   }
+  },
+  "mince_beef_potato": {
+   "name": "Beef mince, oven potatoes + veg",
+   "kcal": 840,
+   "protein": 62,
+   "pack": true,
+   "desc": "250g beef mince with onion, tomatoes and stock. 350g potatoes cubed and roasted in the Pyrex. 100g veg.",
+   "uses": {
+    "beef_mince": 250,
+    "potatoes": 350,
+    "onions": 80,
+    "chopped_tomatoes": 0.5,
+    "frozen_veg": 100,
+    "stock_cubes": 0.5,
+    "garlic": 0.05
+   }
+  },
+  "mince_venison_potato": {
+   "name": "Venison mince (lean), oven potatoes + veg",
+   "kcal": 750,
+   "protein": 67,
+   "pack": true,
+   "desc": "250g venison mince with onion, tomatoes and stock. 350g roast potato cubes, 100g veg. Leaner week.",
+   "uses": {
+    "venison_mince": 250,
+    "potatoes": 350,
+    "onions": 80,
+    "chopped_tomatoes": 0.5,
+    "frozen_veg": 100,
+    "stock_cubes": 0.5,
+    "garlic": 0.05
+   }
+  },
+  "tuna_rice": {
+   "name": "Tuna rice bowl, cheddar + veg",
+   "kcal": 655,
+   "protein": 65,
+   "pack": true,
+   "desc": "2 tins of tuna stirred through 75g rice cooked in the rice cooker with veg, 30g cheddar grated over. Cold or reheated.",
+   "uses": {
+    "tuna": 2,
+    "rice": 75,
+    "cheddar": 30,
+    "frozen_veg": 100
+   }
+  },
+  "train_drink": {
+   "name": "Clear whey + dextrose",
+   "kcal": 245,
+   "protein": 20,
+   "desc": "1 scoop clear whey and 30–50g dextrose in 400–500ml water. Sip through the session."
+  },
+  "shake_toast2": {
+   "name": "Egg white shake + 2 toast & jam",
+   "kcal": 355,
+   "protein": 34,
+   "desc": "30g egg white scoop (~25g protein, 113 kcal) and 2 slices of toast with jam.",
+   "uses": {
+    "bread": 2,
+    "jam": 20
+   }
+  },
+  "shake_toast1": {
+   "name": "Egg white shake + 1 toast & jam",
+   "kcal": 235,
+   "protein": 30,
+   "desc": "30g egg white scoop and 1 slice of toast with jam. One slice on chicken days.",
+   "uses": {
+    "bread": 1,
+    "jam": 10
+   }
+  },
+  "bicarb": {
+   "name": "Bicarb",
+   "kcal": 0,
+   "protein": 0,
+   "note": true,
+   "desc": "Weigh it. 9g for the first 2 sessions, then 18g, never over 27g. Swallow in 500ml water with food, 1–2 hours before training. Max 2–3 times a week. No extra salt today."
+  }
+ },
+ "phases": {
+  "_note": "Slots are listed in day order. byDay changes a slot's time (\"HH:MM\") or fields ({...}), or removes it (null). 'when': train = training days only, legs = leg/hard days only. Times before 04:00 count as after midnight.",
+  "earlies": {
+   "label": "Earlies",
+   "shifts": {
+    "mon": "05:30–15:00",
+    "tue": "05:30–15:00",
+    "wed": "05:30–15:00",
+    "thu": "05:30–15:00",
+    "fri": "06:30–15:00",
+    "sat": "06:30–15:00",
+    "sun": "12:00–01:00"
+   },
+   "slots": [
+    {
+     "id": "breakfast",
+     "time": "04:45",
+     "label": "Breakfast",
+     "meal": "oats"
+    },
+    {
+     "id": "snack",
+     "time": "09:30",
+     "label": "Packed snack",
+     "meal": "yog_apple",
+     "where": "Boat"
+    },
+    {
+     "id": "lunch",
+     "time": "12:00",
+     "label": "Packed lunch",
+     "meal": "$lunch",
+     "where": "Boat"
+    },
+    {
+     "id": "bicarb",
+     "time": "14:00",
+     "label": "Bicarb with the apple",
+     "meal": "bicarb",
+     "when": "legs"
+    },
+    {
+     "id": "apple",
+     "time": "14:00",
+     "label": "Apple",
+     "meal": "apple",
+     "where": "Boat"
+    },
+    {
+     "id": "train",
+     "time": "16:00",
+     "label": "Train",
+     "meal": "train_drink",
+     "when": "train"
+    },
+    {
+     "id": "dinner",
+     "time": "18:30",
+     "label": "Dinner",
+     "meal": "$dinner"
+    },
+    {
+     "id": "evening",
+     "time": "20:30",
+     "label": "Evening shake",
+     "meal": "$evening"
+    }
+   ],
+   "byDay": {
+    "fri": {
+     "breakfast": "05:45"
+    },
+    "sat": {
+     "breakfast": "05:45"
+    },
+    "sun": {
+     "breakfast": "10:00",
+     "snack": "11:30",
+     "lunch": {
+      "time": "16:00",
+      "label": "Packed shift meal"
+     },
+     "apple": "19:00",
+     "dinner": {
+      "time": "21:00",
+      "label": "Shift meal",
+      "where": "Boat"
+     },
+     "evening": {
+      "time": "01:15",
+      "label": "After-shift shake"
+     }
+    }
+   }
+  },
+  "lates": {
+   "label": "Lates",
+   "shifts": {
+    "mon": "15:00–23:30",
+    "tue": "15:00–23:30",
+    "wed": "15:00–23:30",
+    "thu": "15:00–23:30",
+    "fri": "15:00–01:00",
+    "sat": "15:00–01:00",
+    "sun": "08:00–12:00"
+   },
+   "slots": [
+    {
+     "id": "breakfast",
+     "time": "08:30",
+     "label": "Breakfast",
+     "meal": "oats"
+    },
+    {
+     "id": "bicarb",
+     "time": "08:30",
+     "label": "Bicarb with breakfast",
+     "meal": "bicarb",
+     "when": "legs"
+    },
+    {
+     "id": "train",
+     "time": "10:30",
+     "label": "Train",
+     "meal": "train_drink",
+     "when": "train"
+    },
+    {
+     "id": "lunch",
+     "time": "12:30",
+     "label": "Lunch",
+     "meal": "$lunch"
+    },
+    {
+     "id": "snack",
+     "time": "14:15",
+     "label": "Packed snack",
+     "meal": "yog_apple",
+     "where": "Boat"
+    },
+    {
+     "id": "dinner",
+     "time": "19:00",
+     "label": "Packed shift meal",
+     "meal": "$dinner",
+     "where": "Boat"
+    },
+    {
+     "id": "apple",
+     "time": "21:30",
+     "label": "Apple",
+     "meal": "apple",
+     "where": "Boat"
+    },
+    {
+     "id": "evening",
+     "time": "23:45",
+     "label": "Late snack",
+     "meal": "$evening"
+    }
+   ],
+   "byDay": {
+    "fri": {
+     "evening": "01:15"
+    },
+    "sat": {
+     "evening": "01:15"
+    },
+    "sun": {
+     "breakfast": "07:00",
+     "snack": "10:00",
+     "lunch": "12:30",
+     "apple": "15:30",
+     "dinner": {
+      "time": "18:30",
+      "label": "Dinner",
+      "where": ""
+     },
+     "evening": {
+      "time": "21:00",
+      "label": "Evening shake"
+     }
+    }
+   }
+  },
+  "off": {
+   "label": "Week off",
+   "gym": "Toro Gym, Sandbank",
+   "slots": [
+    {
+     "id": "breakfast",
+     "time": "09:00",
+     "label": "Breakfast",
+     "meal": "oats"
+    },
+    {
+     "id": "snack",
+     "time": "11:30",
+     "label": "Snack",
+     "meal": "yog_apple"
+    },
+    {
+     "id": "lunch",
+     "time": "13:30",
+     "label": "Lunch",
+     "meal": "$lunch"
+    },
+    {
+     "id": "bicarb",
+     "time": "13:30",
+     "label": "Bicarb with lunch",
+     "meal": "bicarb",
+     "when": "legs"
+    },
+    {
+     "id": "train",
+     "time": "15:30",
+     "label": "Train at Toro Gym, Sandbank",
+     "meal": "train_drink",
+     "when": "train"
+    },
+    {
+     "id": "apple",
+     "time": "17:00",
+     "label": "Apple",
+     "meal": "apple"
+    },
+    {
+     "id": "dinner",
+     "time": "19:00",
+     "label": "Dinner",
+     "meal": "$dinner"
+    },
+    {
+     "id": "evening",
+     "time": "21:30",
+     "label": "Evening shake",
+     "meal": "$evening"
+    }
+   ],
+   "byDay": {}
+  }
+ },
+ "batch": {
+  "_note": "Batch-cook days. Cooked chicken and mince keep 3 days in the fridge.",
+  "sun": {
+   "title": "Batch cook 1 · covers Sun–Tue",
+   "steps": [
+    "Oven to 200°C. 1.5kg bone-in thighs out of the fridge 20 minutes first.",
+    "Debone each thigh, keep the skin on. Open it into a pocket and season the inside with garlic and this week's rub ({rub}).",
+    "Fold shut, skin side up in the Pyrex. Salt on the skin only, nothing else, so it crisps.",
+    "Bake about 35–40 minutes until the skin is crisp and the inside hits 75°C.",
+    "Meanwhile: rice cooker on, and brown 750g mince with onion, garlic, tomatoes and stock (or roast the potato cubes in a second dish on potato weeks).",
+    "Box 3 chicken and 3 mince portions. Cool fast, fridge within an hour."
+   ]
+  },
+  "wed": {
+   "title": "Batch cook 2 · covers Thu–Sat",
+   "steps": [
+    "Same again: 1.5kg thighs as pockets with {rub}, salt on the skin, Pyrex, 200°C for 35–40 minutes.",
+    "Rice cooker plus 750g mince (or potato cubes in the oven).",
+    "Box 3 chicken and 3 mince portions. Freeze any you won't eat within 3 days."
+   ]
+  }
+ },
+ "items": {
+  "_note": "unit = what meals use; pack = how it's sold. topup = usually lasts more than a week, shown under 'Check the cupboard'. protein = grams of protein per unit (meat and fish only), used for the weekly meat summary.",
+  "chicken_thighs": {
+   "name": "Chicken thighs, bone-in, skin on",
+   "aisle": "Meat & fish",
+   "unit": "g",
+   "pack": 1000,
+   "packLabel": "1kg pack",
+   "protein": 0.114,
+   "note": "About 1kg bone-in per 2 meals"
+  },
+  "beef_mince": {
+   "name": "Beef mince 10–12%",
+   "aisle": "Meat & fish",
+   "unit": "g",
+   "pack": 500,
+   "packLabel": "500g pack",
+   "protein": 0.2
+  },
+  "venison_mince": {
+   "name": "Venison mince",
+   "aisle": "Meat & fish",
+   "unit": "g",
+   "pack": 500,
+   "packLabel": "500g pack",
+   "note": "Butcher or Morrisons. Beef if there's none.",
+   "protein": 0.22
+  },
+  "tuna": {
+   "name": "Tuna chunks in spring water",
+   "aisle": "Meat & fish",
+   "unit": "tin",
+   "pack": 4,
+   "packLabel": "4-pack",
+   "protein": 25
+  },
+  "greek_yoghurt": {
+   "name": "0% Greek yoghurt",
+   "aisle": "Dairy & eggs",
+   "unit": "g",
+   "pack": 500,
+   "packLabel": "500g tub"
+  },
+  "milk": {
+   "name": "Whole milk",
+   "aisle": "Dairy & eggs",
+   "unit": "ml",
+   "pack": 3408,
+   "packLabel": "6-pint bottle"
+  },
+  "eggs": {
+   "name": "Eggs",
+   "aisle": "Dairy & eggs",
+   "unit": "egg",
+   "pack": 12,
+   "packLabel": "12"
+  },
+  "cheddar": {
+   "name": "Mature cheddar",
+   "aisle": "Dairy & eggs",
+   "unit": "g",
+   "pack": 400,
+   "packLabel": "400g block",
+   "topup": true
+  },
+  "apples": {
+   "name": "Pink Lady apples",
+   "aisle": "Fruit & veg",
+   "unit": "apple",
+   "pack": 1,
+   "packLabel": ""
+  },
+  "bananas": {
+   "name": "Bananas",
+   "aisle": "Fruit & veg",
+   "unit": "banana",
+   "pack": 1,
+   "packLabel": ""
+  },
+  "potatoes": {
+   "name": "Potatoes",
+   "aisle": "Fruit & veg",
+   "unit": "g",
+   "pack": 2000,
+   "packLabel": "2kg bag"
+  },
+  "onions": {
+   "name": "Brown onions",
+   "aisle": "Fruit & veg",
+   "unit": "g",
+   "pack": 1000,
+   "packLabel": "1kg bag"
+  },
+  "garlic": {
+   "name": "Garlic",
+   "aisle": "Fruit & veg",
+   "unit": "bulb",
+   "pack": 1,
+   "packLabel": "bulb"
+  },
+  "frozen_veg": {
+   "name": "Frozen mixed veg",
+   "aisle": "Frozen",
+   "unit": "g",
+   "pack": 1000,
+   "packLabel": "1kg bag"
+  },
+  "rice": {
+   "name": "Long grain rice",
+   "aisle": "Cupboard",
+   "unit": "g",
+   "pack": 1000,
+   "packLabel": "1kg bag"
+  },
+  "oats": {
+   "name": "Porridge oats",
+   "aisle": "Cupboard",
+   "unit": "g",
+   "pack": 1000,
+   "packLabel": "1kg bag"
+  },
+  "bread": {
+   "name": "Wholemeal loaf",
+   "aisle": "Cupboard",
+   "unit": "slice",
+   "pack": 20,
+   "packLabel": "800g loaf"
+  },
+  "chopped_tomatoes": {
+   "name": "Chopped tomatoes",
+   "aisle": "Cupboard",
+   "unit": "tin",
+   "pack": 4,
+   "packLabel": "4-pack"
+  },
+  "chia": {
+   "name": "Chia seeds",
+   "aisle": "Cupboard",
+   "unit": "g",
+   "pack": 300,
+   "packLabel": "300g bag",
+   "topup": true
+  },
+  "jam": {
+   "name": "Jam",
+   "aisle": "Cupboard",
+   "unit": "g",
+   "pack": 454,
+   "packLabel": "jar",
+   "topup": true
+  },
+  "stock_cubes": {
+   "name": "Chicken stock cubes",
+   "aisle": "Cupboard",
+   "unit": "cube",
+   "pack": 12,
+   "packLabel": "12 cubes",
+   "topup": true
+  },
+  "spices": {
+   "name": "Rub for this week: {rub}",
+   "aisle": "Cupboard",
+   "unit": "jar",
+   "pack": 1,
+   "packLabel": "jar",
+   "topup": true
+  }
+ },
+ "staples": {
+  "_note": "Bought every week on top of the meals.",
+  "eggs": 12,
+  "bananas": 7,
+  "spices": 1
+ },
+ "tips": {
+  "eat": [
+   "Prep tomorrow's box before bed.",
+   "Thighs out of the fridge 20 minutes before the oven.",
+   "Seasoning in the pocket, salt on the skin. Crispy every time.",
+   "Weigh the bicarb. Never guess the dose.",
+   "Cool rice fast and fridge it within an hour. Reheat once, piping hot.",
+   "Blend the oats the night before an early and grab them from the fridge.",
+   "Two apples a day: one packed, one after the shift.",
+   "Cooked chicken and mince keep 3 days in the fridge. Freeze anything for day 4.",
+   "Protein first at every meal.",
+   "Sip the training drink through the session, not all at once.",
+   "Went off plan? Note it, then hit the next meal. Never miss twice."
+  ],
+  "shop": [
+   "Same shop, same day every week.",
+   "Tick as you go. If it's not on the list, it stays on the shelf.",
+   "Yellow-sticker chicken or mince? Grab it and freeze it the same day.",
+   "Check the cupboard group before you leave the house.",
+   "1kg packs of thighs beat small packs on price.",
+   "Aldi Greenock for the big shop, Morrisons Dunoon for top-ups.",
+   "Get the 6-pint milk, not two small ones.",
+   "Frozen veg is as good as fresh and never goes off."
+  ]
+ },
+ "training": {
+  "_note": "trainDays = sessions that get the training drink. legDays = sessions that can get bicarb.",
+  "trainDays": [
+   "home1",
+   "home2",
+   "home3",
+   "gym1",
+   "gym2",
+   "gym3",
+   "gym4",
+   "gym5"
+  ],
+  "legDays": [
+   "home1",
+   "home3",
+   "gym1",
+   "gym4"
+  ]
+ },
+ "weekPlan": {
+  "_note": "Session for each weekday. shift = earlies and lates weeks, off = week off. null = rest.",
+  "shift": {
+   "sun": null,
+   "mon": "home1",
+   "tue": "ferry",
+   "wed": "home2",
+   "thu": "core",
+   "fri": "home3",
+   "sat": "ferry"
+  },
+  "off": {
+   "sun": null,
+   "mon": "gym1",
+   "tue": "gym2",
+   "wed": "gym3",
+   "thu": "core",
+   "fri": "gym4",
+   "sat": "gym5"
+  }
+ },
+ "sessions": {
+  "home1": {
+   "name": "Home 1",
+   "sub": "Legs + pull",
+   "mins": "35–40 min",
+   "items": [
+    {
+     "id": "rfess",
+     "sets": 4,
+     "lo": 8,
+     "hi": 12,
+     "note": "each leg"
+    },
+    {
+     "id": "sissy-squat",
+     "sets": 3,
+     "lo": 10,
+     "hi": 15
+    },
+    {
+     "id": "single-leg-rdl",
+     "sets": 3,
+     "lo": 10,
+     "hi": 10,
+     "note": "each leg"
+    },
+    {
+     "id": "calf-raise",
+     "sets": 4,
+     "lo": 12,
+     "hi": 20
+    },
+    {
+     "id": "pull-up",
+     "sets": 4,
+     "lo": 5,
+     "hi": 8
+    },
+    {
+     "id": "dumbbell-curl",
+     "sets": 3,
+     "lo": 8,
+     "hi": 12
+    }
+   ]
+  },
+  "home2": {
+   "name": "Home 2",
+   "sub": "Push + arms",
+   "mins": "30–35 min",
+   "items": [
+    {
+     "id": "weighted-dip",
+     "sets": 4,
+     "lo": 6,
+     "hi": 10
+    },
+    {
+     "id": "overhead-press",
+     "sets": 3,
+     "lo": 8,
+     "hi": 12
+    },
+    {
+     "id": "lateral-raise",
+     "sets": 3,
+     "lo": 12,
+     "hi": 20
+    },
+    {
+     "id": "overhead-extension",
+     "sets": 3,
+     "lo": 10,
+     "hi": 12
+    },
+    {
+     "id": "hammer-curl",
+     "sets": 3,
+     "lo": 10,
+     "hi": 12
+    }
+   ]
+  },
+  "home3": {
+   "name": "Home 3",
+   "sub": "Legs + back",
+   "mins": "35–40 min",
+   "items": [
+    {
+     "id": "goblet-squat",
+     "sets": 4,
+     "lo": 8,
+     "hi": 12
+    },
+    {
+     "id": "walking-lunge",
+     "sets": 3,
+     "lo": 10,
+     "hi": 10,
+     "note": "each leg"
+    },
+    {
+     "id": "sissy-squat",
+     "sets": 3,
+     "lo": 10,
+     "hi": 15
+    },
+    {
+     "id": "chin-up",
+     "sets": 3,
+     "lo": 5,
+     "hi": 12
+    },
+    {
+     "id": "one-arm-row",
+     "sets": 3,
+     "lo": 10,
+     "hi": 12
+    },
+    {
+     "id": "calf-raise",
+     "sets": 4,
+     "lo": 12,
+     "hi": 20
+    }
+   ]
+  },
+  "gym1": {
+   "name": "Gym 1",
+   "sub": "Legs A (heavy)",
+   "mins": "70 min",
+   "items": [
+    {
+     "id": "barbell-squat",
+     "sets": 4,
+     "lo": 5,
+     "hi": 8
+    },
+    {
+     "id": "leg-press",
+     "sets": 3,
+     "lo": 10,
+     "hi": 12
+    },
+    {
+     "id": "romanian-deadlift",
+     "sets": 3,
+     "lo": 8,
+     "hi": 10
+    },
+    {
+     "id": "leg-curl",
+     "sets": 3,
+     "lo": 10,
+     "hi": 12
+    },
+    {
+     "id": "calf-raise",
+     "sets": 4,
+     "lo": 10,
+     "hi": 15
+    }
+   ]
+  },
+  "gym2": {
+   "name": "Gym 2",
+   "sub": "Push",
+   "mins": "60 min",
+   "items": [
+    {
+     "id": "incline-db-press",
+     "sets": 4,
+     "lo": 6,
+     "hi": 10
+    },
+    {
+     "id": "weighted-dip",
+     "sets": 3,
+     "lo": 6,
+     "hi": 10
+    },
+    {
+     "id": "overhead-press",
+     "sets": 3,
+     "lo": 8,
+     "hi": 10
+    },
+    {
+     "id": "lateral-raise",
+     "sets": 4,
+     "lo": 12,
+     "hi": 20
+    },
+    {
+     "id": "overhead-extension",
+     "sets": 3,
+     "lo": 10,
+     "hi": 12
+    }
+   ]
+  },
+  "gym3": {
+   "name": "Gym 3",
+   "sub": "Pull",
+   "mins": "60 min",
+   "items": [
+    {
+     "id": "pull-up",
+     "sets": 4,
+     "lo": 5,
+     "hi": 8
+    },
+    {
+     "id": "barbell-row",
+     "sets": 4,
+     "lo": 8,
+     "hi": 10
+    },
+    {
+     "id": "lat-pulldown",
+     "sets": 3,
+     "lo": 10,
+     "hi": 12
+    },
+    {
+     "id": "face-pull",
+     "sets": 3,
+     "lo": 15,
+     "hi": 15
+    },
+    {
+     "id": "dumbbell-curl",
+     "sets": 3,
+     "lo": 10,
+     "hi": 12
+    }
+   ]
+  },
+  "gym4": {
+   "name": "Gym 4",
+   "sub": "Legs B (quads + tendons)",
+   "mins": "70 min",
+   "items": [
+    {
+     "id": "goblet-squat",
+     "sets": 4,
+     "lo": 8,
+     "hi": 10
+    },
+    {
+     "id": "atg-split-squat",
+     "sets": 3,
+     "lo": 8,
+     "hi": 10,
+     "note": "each leg"
+    },
+    {
+     "id": "sissy-squat",
+     "sets": 3,
+     "lo": 10,
+     "hi": 15
+    },
+    {
+     "id": "leg-extension",
+     "sets": 3,
+     "lo": 12,
+     "hi": 15
+    },
+    {
+     "id": "calf-raise",
+     "sets": 4,
+     "lo": 12,
+     "hi": 20
+    }
+   ]
+  },
+  "gym5": {
+   "name": "Gym 5",
+   "sub": "Arms + shoulders",
+   "mins": "60 min",
+   "items": [
+    {
+     "id": "weighted-dip",
+     "sets": 4,
+     "lo": 8,
+     "hi": 10
+    },
+    {
+     "id": "dumbbell-curl",
+     "sets": 4,
+     "lo": 8,
+     "hi": 12
+    },
+    {
+     "id": "overhead-extension",
+     "sets": 3,
+     "lo": 10,
+     "hi": 12
+    },
+    {
+     "id": "hammer-curl",
+     "sets": 3,
+     "lo": 12,
+     "hi": 15
+    },
+    {
+     "id": "lateral-raise",
+     "sets": 4,
+     "lo": 12,
+     "hi": 20
+    }
+   ]
+  },
+  "ferry": {
+   "name": "Ferry",
+   "sub": "Between runs · no kit",
+   "mins": "15–20 min",
+   "items": [
+    {
+     "id": "counter-push-up",
+     "sets": 3,
+     "lo": 10,
+     "hi": 20
+    },
+    {
+     "id": "chair-dip",
+     "sets": 3,
+     "lo": 8,
+     "hi": 15
+    },
+    {
+     "id": "step-up",
+     "sets": 3,
+     "lo": 10,
+     "hi": 12,
+     "note": "each leg"
+    },
+    {
+     "id": "wall-sit",
+     "sets": 3,
+     "lo": 30,
+     "hi": 60
+    },
+    {
+     "id": "bodyweight-squat",
+     "sets": 3,
+     "lo": 15,
+     "hi": 25
+    },
+    {
+     "id": "plank",
+     "sets": 3,
+     "lo": 30,
+     "hi": 60
+    }
+   ]
+  },
+  "deload": {
+   "name": "Deload",
+   "sub": "Knees over toes (ATG)",
+   "mins": "25–30 min",
+   "items": [
+    {
+     "id": "backwards-walk",
+     "sets": 2,
+     "lo": 120,
+     "hi": 180
+    },
+    {
+     "id": "tibialis-raise",
+     "sets": 3,
+     "lo": 15,
+     "hi": 25
+    },
+    {
+     "id": "atg-split-squat",
+     "sets": 2,
+     "lo": 8,
+     "hi": 10,
+     "note": "each leg · light"
+    },
+    {
+     "id": "nordic-curl",
+     "sets": 3,
+     "lo": 3,
+     "hi": 5
+    },
+    {
+     "id": "jefferson-curl",
+     "sets": 2,
+     "lo": 8,
+     "hi": 10,
+     "note": "light"
+    },
+    {
+     "id": "couch-stretch",
+     "sets": 2,
+     "lo": 60,
+     "hi": 90,
+     "note": "each side"
+    }
+   ]
+  },
+  "core": {
+   "name": "Core + posture",
+   "sub": "Core, glutes and posture",
+   "mins": "10–15 min",
+   "items": [
+    {
+     "id": "dead-bug",
+     "sets": 2,
+     "lo": 8,
+     "hi": 12,
+     "note": "each side"
+    },
+    {
+     "id": "bird-dog",
+     "sets": 2,
+     "lo": 8,
+     "hi": 12,
+     "note": "each side"
+    },
+    {
+     "id": "side-plank",
+     "sets": 2,
+     "lo": 30,
+     "hi": 45,
+     "note": "each side"
+    },
+    {
+     "id": "hollow-hold",
+     "sets": 2,
+     "lo": 20,
+     "hi": 40
+    },
+    {
+     "id": "banded-side-walk",
+     "sets": 2,
+     "lo": 12,
+     "hi": 20,
+     "note": "each way"
+    },
+    {
+     "id": "wall-angels",
+     "sets": 2,
+     "lo": 10,
+     "hi": 15
+    }
+   ]
+  }
+ },
+ "quotes": [
+  "Full range. Every rep.",
+  "The last two reps are the ones that count.",
+  "Never miss twice.",
+  "Slow down. Own the stretch.",
+  "Rough shift? Do the minimum. Keep the chain.",
+  "You don't need motivation. You need the next set.",
+  "Heavy is a feeling. Log it honestly.",
+  "Build the base. The totem climbs itself.",
+  "Breathe. Brace. Go.",
+  "Strong knees, strong legs, strong man.",
+  "Earn the rest. Then take all of it.",
+  "Today's spot on is next week's too light.",
+  "Small jumps, every week, for a year.",
+  "Leave one in the tank. Not five.",
+  "Discipline is just doing it on the boring days."
+ ]
+}
