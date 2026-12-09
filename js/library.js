@@ -452,6 +452,8 @@ export const LIBRARY = [
   "id": "leg-swing",
   "name": "Leg swing",
   "equipment": "None, a wall to hold is optional",
+  "section": "warmup",
+  "area": "legs",
   "gif": "loops/leg-swing.gif",
   "cues": [
    "Stand tall on one leg, ribs down, a hand on a wall if you need it.",
@@ -464,6 +466,8 @@ export const LIBRARY = [
   "id": "band-pull-apart",
   "name": "Band pull-apart",
   "equipment": "Light resistance band",
+  "section": "warmup",
+  "area": "shoulders",
   "gif": "loops/band-pull-apart.gif",
   "cues": [
    "Stand tall, arms straight out at shoulder height, hands shoulder-width apart on the band.",
@@ -476,6 +480,8 @@ export const LIBRARY = [
   "id": "shoulder-dislocate",
   "name": "Shoulder dislocate",
   "equipment": "Broomstick or long light band",
+  "section": "warmup",
+  "area": "shoulders",
   "gif": "loops/shoulder-dislocate.gif",
   "cues": [
    "Wide grip on the stick, arms straight, ribs down. Start with it in front of your thighs.",
@@ -488,6 +494,8 @@ export const LIBRARY = [
   "id": "cat-cow",
   "name": "Cat-cow",
   "equipment": "None, a mat is nice",
+  "section": "warmup",
+  "area": "back",
   "gif": "loops/cat-cow.gif",
   "cues": [
    "On all fours, hands under the shoulders, knees under the hips.",

@@ -68,7 +68,7 @@ for src_img, tag in ((a.start, 'start'), (a.end, 'end')):
         f'{ROOT}/art/{a.id}-{tag}.jpg', quality=92)
 make_loop.build(f'{ROOT}/art/{a.id}-start.jpg', f'{ROOT}/art/{a.id}-end.jpg', f'{ROOT}/loops/{a.id}.gif')
 
-entry = {'id': a.id, 'name': a.name, 'equipment': a.equipment, 'gif': f'loops/{a.id}.gif', 'cues': a.cue, 'feel': a.feel}
+entry = {'id': a.id, 'name': a.name, 'equipment': a.equipment, 'section': a.section, 'area': a.area, 'gif': f'loops/{a.id}.gif', 'cues': a.cue, 'feel': a.feel}
 lib = [e for e in lib if e['id'] != a.id] + [entry]
 open(lib_path, 'w').write(head + 'export const LIBRARY = ' + json.dumps(lib, indent=1, ensure_ascii=False) + ';\n')
 
