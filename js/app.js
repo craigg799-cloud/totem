@@ -1,5 +1,7 @@
 import { LIBRARY } from "./library.js";
 import { META, EXTRAS, SESSIONS, WEEK_PLAN, PHASES, ACCENTS, QUOTES } from "./plan.js";
+import { MUSCLES } from "./muscles.js";
+import { figure, miniFigure, paint, turntable, setAngle, TURN } from "./bodymap.js";
 
 // ---------- exercise catalogue ----------
 const EX = {};
@@ -322,10 +324,113 @@ function libraryCard() {
   if (!shown.length) h += `<p class="muted">Nothing matches that mix. Set one filter back to All.</p>`;
   return h + `</div>`;
 }
+
+// ---------- explore: body map (state is in memory only, never saved) ----------
+const MUS = Object.fromEntries(MUSCLES.map((m) => [m.id, m]));
+const X = { muscle: "", area: "", ex: "", angle: 0, secf: "", help: false };
+const cap = (s) => s[0].toUpperCase() + s.slice(1);
+const mOf = (e) => e.muscles || { main: [], helpers: [] };
+const mLab = (id) => MUS[id]?.label ?? id;
+const litIds = () => (X.muscle ? [X.muscle] : X.area ? MUSCLES.filter((m) => m.area === X.area).map((m) => m.id) : []);
+const selName = () => (X.muscle ? mLab(X.muscle) : cap(X.area));
+function hits() {
+  const lit = new Set(litIds()), all = Object.values(EX);
+  const isMain = (e) => mOf(e).main.some((m) => lit.has(m));
+  return { main: all.filter(isMain), help: all.filter((e) => !isMain(e) && mOf(e).helpers.some((m) => lit.has(m))) };
+}
+const chipsRow = (e) => `${mOf(e).main.map((m) => `<span class="mchip a">${esc(mLab(m))}</span>`).join("")}${mOf(e).helpers.map((m) => `<span class="mchip b">${esc(mLab(m))}</span>`).join("")}`;
+const playIcon = (s) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="currentColor"><path d="M8 5l11 7-11 7z"/></svg>`;
+function exploreMap() {
+  const nArea = (a) => Object.values(EX).filter((e) => e.area === a).length;
+  return `<div class="card mapcard"><div class="maprow">
+      <div class="vrail">${TURN.map(([v, a, n]) => `<button class="vbtn" data-act="xspin" data-turn="${a}" aria-label="${n} view">${miniFigure(v, a === 270)}${n}</button>`).join("")}</div>
+      ${turntable(372, "map", "xmuscle")}
+      <div class="arail">${LIB_AREAS.map((a) => `<button class="chip" data-act="xarea" data-v="${a}">${cap(a)}<i>${nArea(a)}</i></button>`).join("")}</div></div>
+    <div class="turn"><button data-act="xstep" data-d="-90" aria-label="Turn left">‹</button>
+      <div class="track">${TURN.map(([, a]) => `<span class="stop" style="left:${6 + a / 270 * 88}%"></span>`).join("")}<span class="knob"></span></div>
+      <button data-act="xstep" data-d="90" aria-label="Turn right">›</button></div>
+    <p class="hint">Drag the figure to turn it · tap a muscle · or pick an area</p></div>`;
+}
+function exploreCompact() {
+  const n = hits().main.length;
+  const sub = X.muscle ? MUS[X.muscle].desc : litIds().map(mLab).join(" · ");
+  return `<div class="card mapcard"><div class="compact"><div>${turntable(252, "map", "xmuscle")}</div>
+    <div class="info"><span class="eyebrow">${X.muscle ? "Muscle" : "Area"}</span><h2>${esc(selName())}</h2><p class="muted small">${esc(sub)}</p>
+      <div class="row"><span class="pill solid">${n} exercises</span></div>
+      <div class="seg">${TURN.map(([, a, nm]) => `<button data-act="xspin" data-turn="${a}" data-turn-b="1">${nm}</button>`).join("")}</div>
+      <button class="btn ghost" data-act="xclear" style="padding:10px 12px;font-size:14px">Clear selection</button></div></div></div>`;
+}
+function exploreExercise() {
+  const e = EX[X.ex], sec = LIB_SECTIONS.find((s) => s[0] === e.section)?.[1] ?? "";
+  const pg = e.gif || (e.ref && EX[e.ref]?.gif);
+  const m = mOf(e);
+  return `<div class="card mapcard">
+    <div class="row between" style="flex-wrap:nowrap"><div style="min-width:0"><span class="eyebrow">${esc(sec)} · ${esc(cap(e.area))}</span><h2>${esc(e.name)}</h2></div>
+      <button class="xbtn" data-act="xclearex" aria-label="Close">✕</button></div>
+    <div class="two"><div><div class="stage" style="height:232px"><div class="v">${figure("front", "ex")}</div><div class="floor"></div></div><div class="cap">Front</div></div>
+      <div><div class="stage" style="height:232px"><div class="v">${figure("back", "ex")}</div><div class="floor"></div></div><div class="cap">Back</div></div>
+      <div><button class="prev" data-act="xsheet" aria-label="Open how-to">${pg ? `<img src="${pg}" alt="">` : `<span class="nopv">Cue card<br>no loop yet</span>`}<span class="play">${playIcon(14)}</span></button><div class="prevcap">Tap for how-to</div></div></div>
+    <div class="mrows"><div class="row" style="gap:6px"><span class="eyebrow">Main</span>${m.main.map((id) => `<span class="mchip a">${esc(mLab(id))}</span>`).join("")}</div>
+      ${m.helpers.length ? `<div class="row" style="gap:6px"><span class="eyebrow">Helpers</span>${m.helpers.map((id) => `<span class="mchip b">${esc(mLab(id))}</span>`).join("")}</div>` : ""}</div>
+    <button class="btn primary block" data-act="xsheet" style="display:flex;gap:8px;justify-content:center;align-items:center">${playIcon(16)} How to do it</button></div>`;
+}
+function exRow(e) {
+  const lit = new Set(litIds()), m = mOf(e);
+  const mm = m.main.map((id) => (lit.has(id) ? `<b>${esc(mLab(id))}</b>` : esc(mLab(id)))).join(", ");
+  return `<button class="exrow ${X.ex === e.id ? "on" : ""}" data-act="xex" data-v="${e.id}"><span><span class="nm">${esc(e.name)}</span><span class="sub">${mm}${m.helpers.length ? ` · +${m.helpers.length} helpers` : ""}</span></span>
+    <span class="dots">${m.main.map(() => "<i></i>").join("")}${m.helpers.slice(0, 3).map(() => '<i class="h"></i>').join("")}</span></button>`;
+}
+function exploreResults() {
+  const { main, help } = hits();
+  const shown = main.filter((e) => !X.secf || e.section === X.secf);
+  const chip = (v, l, n) => `<button class="chip ${X.secf === v ? "on" : ""}" data-act="xsecf" data-v="${v}">${l} <span class="tag">${n}</span></button>`;
+  let h = `<div class="card"><h3>${esc(selName())} <span class="muted small">· ${main.length} exercises</span></h3>
+    <div class="frow">${chip("", "All", main.length)}${LIB_SECTIONS.map(([k, n]) => chip(k, n, main.filter((e) => e.section === k).length)).join("")}</div>`;
+  for (const [k, n] of LIB_SECTIONS) {
+    const rows = shown.filter((e) => e.section === k); if (!rows.length) continue;
+    h += `<h4 class="libsec">${n} <span class="muted small">· ${rows.length}</span></h4><div>${rows.map(exRow).join("")}</div>`;
+  }
+  if (help.length) h += X.help ? `<h4 class="libsec">Helps ${esc(selName())} <span class="muted small">· ${help.length}</span></h4><div>${help.map(exRow).join("")}</div>`
+    : `<button class="btn ghost block" data-act="xhelp" style="font-size:14px;padding:11px">+ ${help.length} more where ${esc(selName())} helps</button>`;
+  return h + `</div>`;
+}
+function exploreCards() {
+  const sel = X.muscle || X.area;
+  return (X.ex ? exploreExercise() : sel ? exploreCompact() : exploreMap()) + (sel ? exploreResults() : "");
+}
+function paintAll() {
+  document.querySelectorAll(".mq").forEach((svg) => {
+    const c = svg.dataset.ctx;
+    if (c === "map") paint(svg, { main: litIds() });
+    else if (c === "ex" || c === "sheet") { const e = EX[c === "ex" ? X.ex : overlay.slice(4)]; if (e) paint(svg, { main: mOf(e).main, helpers: mOf(e).helpers }); }
+  });
+}
+let spinRaf = 0;
+function spinTo(t) {
+  cancelAnimationFrame(spinRaf);
+  const from = X.angle, d = ((t - from + 540) % 360) - 180, t0 = performance.now();
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) { X.angle = ((t % 360) + 360) % 360; setAngle(X.angle); return; }
+  const step = (now) => {
+    const k = Math.min(1, (now - t0) / 200);
+    X.angle = (((from + d * (1 - Math.pow(1 - k, 3))) % 360) + 360) % 360; setAngle(X.angle);
+    if (k < 1) spinRaf = requestAnimationFrame(step); else { X.angle = ((t % 360) + 360) % 360; setAngle(X.angle); }
+  };
+  spinRaf = requestAnimationFrame(step);
+}
+let drag = null, dragged = false;
+document.addEventListener("pointerdown", (ev) => { if (ev.target.closest?.(".tt")) { cancelAnimationFrame(spinRaf); drag = { x: ev.clientX, a: X.angle }; dragged = false; } });
+document.addEventListener("pointermove", (ev) => {
+  if (!drag) return; const dx = ev.clientX - drag.x;
+  if (Math.abs(dx) > 6) dragged = true;
+  if (dragged) { X.angle = (((drag.a - dx * 0.9) % 360) + 360) % 360; setAngle(X.angle); }
+});
+const endDrag = () => { if (drag && dragged) spinTo(Math.round(X.angle / 90) * 90); drag = null; };
+document.addEventListener("pointerup", endDrag); document.addEventListener("pointercancel", endDrag);
 function viewTrain() {
   if (!S.active) {
     let h = `<h1>Train</h1>`;
     if (S.lastSummary) h += summaryCard(S.lastSummary);
+    h += exploreCards();
     h += `<div class="card"><h3>Start a session</h3><div class="list">${Object.entries(SESSIONS).map(([k, t]) =>
       `<div class="li"><span><strong>${t.name}</strong> <span class="muted small">· ${t.sub}</span></span><button class="chip" data-act="start" data-v="${k}">Start</button></div>`).join("")}</div></div>`;
     h += libraryCard();
@@ -387,6 +492,8 @@ function render() {
     : tab === "eat" ? viewEat()
     : tab === "shop" ? viewShop()
     : viewProgress();
+  if (tab === "train") setAngle(X.angle);
+  paintAll();
   renderOverlay();
 }
 
@@ -578,6 +685,7 @@ document.getElementById("importFile").addEventListener("change", async (ev) => {
 
 // ---------- events ----------
 document.addEventListener("click", (ev) => {
+  if (dragged && ev.target.closest?.(".tt")) { dragged = false; return; }   // a drag that ends on a muscle is not a tap
   const b = ev.target.closest("[data-act]"); if (!b || b.tagName === "SELECT") return;
   const a = b.dataset.act, v = b.dataset.v;
   if (a === "tab") { tab = v; overlay = null; render(); scrollTo(0, 0); }
@@ -594,6 +702,16 @@ document.addEventListener("click", (ev) => {
   else if (a === "abandon") abandonSession();
   else if (a === "rest") { if (v === "skip") closeRest(); else { rest.end += Number(v) * 1000; rest.total = Math.max(1, rest.total + Number(v)); rest.buzzed = false; tickRest(); } }
   else if (a === "settings") { overlay = "settings"; renderOverlay(); }
+  else if (a === "xmuscle") { Object.assign(X, { muscle: v, area: "", ex: "", secf: "", help: false, angle: MUS[v].view === "back" ? 180 : 0 }); render(); }
+  else if (a === "xarea") { Object.assign(X, { area: v, muscle: "", ex: "", secf: "", help: false, angle: 0 }); render(); }
+  else if (a === "xclear") { Object.assign(X, { muscle: "", area: "", ex: "", secf: "", help: false, angle: 0 }); render(); }
+  else if (a === "xclearex") { X.ex = ""; render(); }
+  else if (a === "xex") { if (X.ex === v) { overlay = "lib:" + v; renderOverlay(); } else { X.ex = v; render(); scrollTo({ top: 0, behavior: "smooth" }); } }
+  else if (a === "xsheet") { overlay = "lib:" + X.ex; renderOverlay(); }
+  else if (a === "xsecf") { X.secf = X.secf === v ? "" : v; render(); }
+  else if (a === "xhelp") { X.help = true; render(); }
+  else if (a === "xspin") spinTo(Number(b.dataset.turn));
+  else if (a === "xstep") spinTo(Math.round(X.angle / 90) * 90 + Number(b.dataset.d));
   else if (a === "libfilter") { libFilter[b.dataset.k] = libFilter[b.dataset.k] === v ? "" : v; render(); }
   else if (a === "lib") { overlay = "lib:" + v; renderOverlay(); }
   else if (a === "close") { overlay = null; render(); }
