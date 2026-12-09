@@ -4,6 +4,8 @@ export const LIBRARY = [
   "id": "weighted-dip",
   "name": "Weighted dip",
   "equipment": "Dip bars, +20 kg dip belt",
+  "section": "compound",
+  "area": "chest",
   "gif": "loops/weighted-dip.gif",
   "cues": [
    "Lock out at the top with shoulders packed down, not shrugged.",
@@ -16,6 +18,8 @@ export const LIBRARY = [
   "id": "pull-up",
   "name": "Pull-up",
   "equipment": "Pull-up bar",
+  "section": "compound",
+  "area": "back",
   "gif": "loops/pull-up.gif",
   "cues": [
    "Start from a true dead hang, arms fully straight.",
@@ -28,6 +32,8 @@ export const LIBRARY = [
   "id": "chin-up",
   "name": "Chin-up",
   "equipment": "Pull-up bar, underhand grip",
+  "section": "compound",
+  "area": "back",
   "gif": "loops/chin-up.gif",
   "cues": [
    "Start from a dead hang, underhand grip about shoulder width.",
@@ -40,6 +46,8 @@ export const LIBRARY = [
   "id": "incline-db-press",
   "name": "Incline DB press",
   "equipment": "Incline bench, 2 x 22.5 kg dumbbells",
+  "section": "compound",
+  "area": "chest",
   "gif": "loops/incline-db-press.gif",
   "cues": [
    "Lower the dumbbells to the sides of the upper chest with control.",
@@ -52,6 +60,8 @@ export const LIBRARY = [
   "id": "barbell-squat",
   "name": "Squat",
   "equipment": "Barbell",
+  "section": "compound",
+  "area": "legs",
   "gif": "loops/barbell-squat.gif",
   "cues": [
    "Break parallel with control, hips clearly below the knees.",
@@ -64,6 +74,8 @@ export const LIBRARY = [
   "id": "rfess",
   "name": "Rear-foot-elevated split squat",
   "equipment": "Bench, dumbbell",
+  "section": "compound",
+  "area": "legs",
   "gif": "loops/rfess.gif",
   "cues": [
    "Front foot flat, rear foot on the bench.",
@@ -76,6 +88,8 @@ export const LIBRARY = [
   "id": "single-leg-rdl",
   "name": "Single-leg dumbbell RDL",
   "equipment": "Dumbbell",
+  "section": "compound",
+  "area": "legs",
   "gif": "loops/single-leg-rdl.gif",
   "cues": [
    "Hinge at the hips, back flat, standing leg softly bent.",
@@ -88,6 +102,8 @@ export const LIBRARY = [
   "id": "goblet-squat",
   "name": "Heels-elevated goblet squat",
   "equipment": "Dumbbell, heel plates",
+  "section": "compound",
+  "area": "legs",
   "gif": "loops/goblet-squat.gif",
   "cues": [
    "Heels on a plank or plates, dumbbell held at the chest.",
@@ -100,6 +116,8 @@ export const LIBRARY = [
   "id": "walking-lunge",
   "name": "Walking lunge",
   "equipment": "Dumbbells",
+  "section": "compound",
+  "area": "legs",
   "gif": "loops/walking-lunge.gif",
   "cues": [
    "Long stride, front foot flat, torso upright.",
@@ -112,6 +130,8 @@ export const LIBRARY = [
   "id": "romanian-deadlift",
   "name": "Romanian deadlift",
   "equipment": "Barbell",
+  "section": "compound",
+  "area": "legs",
   "gif": "loops/romanian-deadlift.gif",
   "cues": [
    "Hips back, bar close to the legs, slight knee bend.",
@@ -124,6 +144,8 @@ export const LIBRARY = [
   "id": "dumbbell-curl",
   "name": "Dumbbell curl",
   "equipment": "Dumbbells",
+  "section": "isolation",
+  "area": "arms",
   "gif": "loops/dumbbell-curl.gif",
   "cues": [
    "Start with a full stretch at the bottom, arms straight.",
@@ -136,6 +158,8 @@ export const LIBRARY = [
   "id": "hammer-curl",
   "name": "Hammer curl",
   "equipment": "Dumbbells",
+  "section": "isolation",
+  "area": "arms",
   "gif": "loops/hammer-curl.gif",
   "cues": [
    "Neutral grip, thumbs forward, no swinging.",
@@ -148,6 +172,8 @@ export const LIBRARY = [
   "id": "overhead-press",
   "name": "Dumbbell overhead press",
   "equipment": "Dumbbells",
+  "section": "compound",
+  "area": "shoulders",
   "gif": "loops/overhead-press.gif",
   "cues": [
    "Ribs down, glutes tight, no big back arch.",
@@ -160,6 +186,8 @@ export const LIBRARY = [
   "id": "lateral-raise",
   "name": "Lateral raise",
   "equipment": "Dumbbells",
+  "section": "isolation",
+  "area": "shoulders",
   "gif": "loops/lateral-raise.gif",
   "cues": [
    "Lead with the elbows, slight bend in the arms.",
@@ -172,6 +200,8 @@ export const LIBRARY = [
   "id": "overhead-extension",
   "name": "Overhead dumbbell triceps extension",
   "equipment": "Dumbbell, bench",
+  "section": "isolation",
+  "area": "arms",
   "gif": "loops/overhead-extension.gif",
   "cues": [
    "Lower the dumbbell behind the head for a deep stretch.",
@@ -184,6 +214,8 @@ export const LIBRARY = [
   "id": "calf-raise",
   "name": "Calf raise off a step",
   "equipment": "Step, dumbbell",
+  "section": "isolation",
+  "area": "calves",
   "gif": "loops/calf-raise.gif",
   "cues": [
    "Balls of the feet on the edge of a step.",
@@ -196,6 +228,8 @@ export const LIBRARY = [
   "id": "one-arm-row",
   "name": "One-arm dumbbell row",
   "equipment": "Bench, dumbbell",
+  "section": "compound",
+  "area": "back",
   "gif": "loops/one-arm-row.gif",
   "cues": [
    "Back flat, one hand and knee on the bench.",
@@ -208,6 +242,8 @@ export const LIBRARY = [
   "id": "barbell-row",
   "name": "Barbell row",
   "equipment": "Barbell",
+  "section": "compound",
+  "area": "back",
   "gif": "loops/barbell-row.gif",
   "cues": [
    "Hinge until the torso is nearly parallel, back flat.",
@@ -220,6 +256,8 @@ export const LIBRARY = [
   "id": "lat-pulldown",
   "name": "Lat pulldown",
   "equipment": "Lat pulldown machine",
+  "section": "compound",
+  "area": "back",
   "gif": "loops/lat-pulldown.gif",
   "cues": [
    "Start with a full stretch, arms long overhead.",
@@ -232,6 +270,8 @@ export const LIBRARY = [
   "id": "face-pull",
   "name": "Face pull",
   "equipment": "Cable, rope",
+  "section": "isolation",
+  "area": "shoulders",
   "gif": "loops/face-pull.gif",
   "cues": [
    "Start with the arms reaching toward a high cable.",
@@ -244,6 +284,8 @@ export const LIBRARY = [
   "id": "hanging-knee-raise",
   "name": "Hanging knee raise",
   "equipment": "Pull-up bar",
+  "section": "isolation",
+  "area": "core",
   "gif": "loops/hanging-knee-raise.gif",
   "cues": [
    "Hang still, arms straight, no swing.",
@@ -256,6 +298,8 @@ export const LIBRARY = [
   "id": "dead-bug",
   "name": "Dead bug",
   "equipment": "Mat",
+  "section": "isolation",
+  "area": "core",
   "gif": "loops/dead-bug.gif",
   "cues": [
    "Start in tabletop, feet off the mat, arms straight up.",
@@ -268,6 +312,8 @@ export const LIBRARY = [
   "id": "bird-dog",
   "name": "Bird dog",
   "equipment": "Mat",
+  "section": "warmup",
+  "area": "core",
   "gif": "loops/bird-dog.gif",
   "cues": [
    "Start on all fours, hands under shoulders, knees under hips, back flat.",
@@ -280,6 +326,8 @@ export const LIBRARY = [
   "id": "glute-bridge",
   "name": "Glute bridge",
   "equipment": "Mat",
+  "section": "isolation",
+  "area": "legs",
   "gif": "loops/glute-bridge.gif",
   "cues": [
    "Start with the hips on the mat, feet flat, arms by the sides.",
@@ -292,6 +340,8 @@ export const LIBRARY = [
   "id": "side-plank",
   "name": "Side plank",
   "equipment": "Mat",
+  "section": "isolation",
+  "area": "core",
   "gif": "loops/side-plank.gif",
   "cues": [
    "Start on the forearm with the hip low, legs stacked.",
@@ -304,6 +354,8 @@ export const LIBRARY = [
   "id": "plank",
   "name": "Plank",
   "equipment": "Mat",
+  "section": "isolation",
+  "area": "core",
   "gif": "loops/plank.gif",
   "cues": [
    "Start on the forearms and knees if you need the setup.",
@@ -316,6 +368,8 @@ export const LIBRARY = [
   "id": "hollow-hold",
   "name": "Hollow hold",
   "equipment": "Mat",
+  "section": "isolation",
+  "area": "core",
   "gif": "loops/hollow-hold.gif",
   "cues": [
    "Start lying flat, legs straight, arms by the sides.",
@@ -328,6 +382,8 @@ export const LIBRARY = [
   "id": "wall-angels",
   "name": "Wall angels",
   "equipment": "Wall",
+  "section": "warmup",
+  "area": "shoulders",
   "gif": "loops/wall-angels.gif",
   "cues": [
    "Stand with your back, head and arms against the wall, elbows bent to a W.",
@@ -340,6 +396,8 @@ export const LIBRARY = [
   "id": "banded-side-walk",
   "name": "Banded side walk",
   "equipment": "Mini-band",
+  "section": "warmup",
+  "area": "legs",
   "gif": "loops/banded-side-walk.gif",
   "cues": [
    "Mini-band above the knees, sit into a quarter squat, hands free.",
@@ -352,6 +410,8 @@ export const LIBRARY = [
   "id": "push-up",
   "name": "Push-up",
   "equipment": "Mat",
+  "section": "compound",
+  "area": "chest",
   "gif": "loops/push-up.gif",
   "cues": [
    "Start at the top of a plank, hands under the shoulders, body in a straight line.",
@@ -364,6 +424,8 @@ export const LIBRARY = [
   "id": "bodyweight-squat",
   "name": "Bodyweight squat",
   "equipment": "None",
+  "section": "warmup",
+  "area": "legs",
   "gif": "loops/bodyweight-squat.gif",
   "cues": [
    "Stand tall, feet about shoulder-width, arms out for balance.",
@@ -376,6 +438,8 @@ export const LIBRARY = [
   "id": "sissy-squat",
   "name": "Sissy squat",
   "equipment": "Pull-up bar or door frame to hold",
+  "section": "isolation",
+  "area": "legs",
   "gif": "loops/sissy-squat.gif",
   "cues": [
    "Hold something for balance, rise onto the balls of the feet.",

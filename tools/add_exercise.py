@@ -3,7 +3,7 @@
 
     python3 tools/add_exercise.py --id cable-row --name "Seated cable row" --equipment "Cable machine, V-handle" \\
         --cue "Sit tall, chest proud." --cue "Pull the handle to the belly button." --cue "Pause, then control the return." \\
-        --feel "Mid-back and lats." --group pull --type load --step 2.5 --seed 40 --rest 90 \\
+        --feel "Mid-back and lats." --section compound --area back --group pull --type load --step 2.5 --seed 40 --rest 90 \\
         --start ~/cable-row-start.jpg --end ~/cable-row-end.jpg
 
 Form cues for the drawings: write the key form cues into the image prompt for both frames (joint angles, spine,
@@ -13,8 +13,11 @@ the fully stretched position and the squeeze. Check both frames against those cu
 What it does:
   1. copies the two drawings to art/<id>-start.jpg and art/<id>-end.jpg (864x1152, 3:4 portrait)
   2. builds loops/<id>.gif with tools/make_loop.py
-  3. appends the entry to js/library.js (name, equipment, cues, feel) and js/plan.js META (group, type, step, seed, rest)
+  3. appends the entry to js/library.js (name, equipment, section, area, cues, feel) and js/plan.js META (group, type, step, seed, rest);
+     if a cue card with the same id is in EXTRAS it is removed, so the new loop replaces it
   4. runs tools/build_sw.py so phones pick up the new files
+  --section is warmup, compound, isolation or stretch; --area is legs, chest, back, shoulders, arms, core or calves.
+  The library screen groups by section and filters by section and area; library.js is the one place they live.
 Then: add the id to a session in data/plan.json if you want it in a workout, commit and push.
 --type is load (kg), reps (bodyweight reps) or time (seconds). Add --per-hand for dumbbell pairs and --plus for
 bodyweight-plus-weight lifts. Use --replace to overwrite an exercise that already exists."""
@@ -24,13 +27,17 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import make_loop
 
+SECTIONS = ['warmup', 'compound', 'isolation', 'stretch']
+AREAS = ['legs', 'chest', 'back', 'shoulders', 'arms', 'core', 'calves']
 p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 p.add_argument('--id', required=True, help='lowercase-with-dashes, e.g. cable-row')
 p.add_argument('--name', required=True)
 p.add_argument('--equipment', required=True)
 p.add_argument('--cue', action='append', required=True, help='repeat for each cue (3 is the norm)')
 p.add_argument('--feel', required=True, help='"feel it in..." line')
-p.add_argument('--group', required=True, help='push, pull, quads, hinge, arms, shoulders, core, calves, posture')
+p.add_argument('--section', required=True, choices=SECTIONS, help='library section: ' + ', '.join(SECTIONS))
+p.add_argument('--area', required=True, choices=AREAS, help='body area: ' + ', '.join(AREAS))
+p.add_argument('--group', required=True, help='push, pull, quads, hinge, arms, shoulders, core, calves, posture, mobility')
 p.add_argument('--type', choices=['load', 'reps', 'time'], required=True)
 p.add_argument('--seed', type=float, required=True, help='first-session starting kg / reps / seconds')
 p.add_argument('--step', type=float, help='kg jump for load exercises (default 2.5)')
@@ -73,6 +80,8 @@ if a.plus: fields.append('plus: true')
 fields.append(f'rest: {a.rest}')
 line = f'  "{a.id}": {{ ' + ', '.join(fields) + ' },\n'
 meta_src = re.sub(rf'^\s*"{re.escape(a.id)}":.*\n', '', meta_src, flags=re.M)
+# a cue card with this id in EXTRAS is superseded by the new loop (EXTRAS would otherwise override it)
+meta_src = re.sub(rf'^  \{{ id: "{re.escape(a.id)}",.*?\}},\n(?=  \{{ id:|\];)', '', meta_src, flags=re.M | re.S)
 m = re.search(r'export const META = \{.*?\n\};', meta_src, re.S)
 meta_src = meta_src[:m.end() - 2] + line + '};' + meta_src[m.end():]
 open(plan_path, 'w').write(meta_src)

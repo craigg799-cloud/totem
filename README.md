@@ -73,10 +73,10 @@ Before drawing (new or fixed), write the key form cues into the image prompt for
 
        python3 tools/add_exercise.py --id cable-row --name "Seated cable row" --equipment "Cable machine, V-handle" \
          --cue "Sit tall, chest proud." --cue "Pull the handle to your belly button." --cue "Pause, then control the return." \
-         --feel "Mid-back and lats." --group pull --type load --step 2.5 --seed 40 --rest 90 \
+         --feel "Mid-back and lats." --section compound --area back --group pull --type load --step 2.5 --seed 40 --rest 90 \
          --start cable-row-start.jpg --end cable-row-end.jpg
 
-   That saves the art to `art/`, builds `loops/cable-row.gif`, adds the entry to `js/library.js` (name, equipment, cues, feel) and
+   That saves the art to `art/`, builds `loops/cable-row.gif`, adds the entry to `js/library.js` (name, equipment, `section`, `area`, cues, feel; `--section` is warmup/compound/isolation/stretch, `--area` is legs/chest/back/shoulders/arms/core/calves; a cue card with the same id in EXTRAS is removed) and
    `js/plan.js` META (group, `type` = load/reps/time, `step`, `seed`, `rest`; add `--per-hand` for dumbbell pairs), and re-runs `build_sw.py`.
 3. To put it in a workout, add `{"id": "cable-row", "sets": 3, "lo": 8, "hi": 12}` to a session in `data/plan.json` (same shape as the other items there).
 4. `git add -A && git commit -m "add cable row" && git push`. Phones get it next time TOTEM opens with signal (close and reopen once).
