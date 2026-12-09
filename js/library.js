@@ -986,5 +986,83 @@ export const LIBRARY = [
    "Progression: reach 3×8 strict, slow 3-second lowers, then add 2.5 kg on a belt. Easier: band-assisted or negatives; harder: wide-grip or add a pause."
   ],
   "feel": "Lats and biceps together, with less strain on the shoulders. Feel the lats pull the elbows down."
+ },
+ {
+  "id": "wide-push-up",
+  "name": "Wide push-up",
+  "equipment": "Floor or mat, hands about twice shoulder width",
+  "section": "compound",
+  "area": "chest",
+  "muscles": {
+   "main": [
+    "chest"
+   ],
+   "helpers": [
+    "front_delts",
+    "triceps",
+    "abs"
+   ]
+  },
+  "gif": "loops/wide-push-up.gif",
+  "cues": [
+   "Hands about twice shoulder width, fingers forward, body in one straight line from head to heels with the abs braced.",
+   "Lower slowly over 2–3 seconds until the chest is a fist above the floor: feel the pecs stretch open between the hands.",
+   "Think of squeezing your hands together across the floor as you press up, and hold a hard chest squeeze at the top.",
+   "Wide hands put more of the work on the chest and less on the triceps, and shorten the range. If the shoulders pinch, bring the hands in a little and keep elbows about 60–70° from the torso.",
+   "Progression: get 3×15 strict, then slow the lower to 4 seconds, add a 1-second pause at the bottom, or move on to decline push-ups. Easier: hands on a bench."
+  ],
+  "feel": "Chest stretched between the hands at the bottom, squeezed hard at the top."
+ },
+ {
+  "id": "diamond-push-up",
+  "name": "Diamond push-up",
+  "equipment": "Floor or mat, thumbs and index fingers touching",
+  "section": "compound",
+  "area": "arms",
+  "muscles": {
+   "main": [
+    "triceps",
+    "chest"
+   ],
+   "helpers": [
+    "front_delts",
+    "abs"
+   ]
+  },
+  "gif": "loops/diamond-push-up.gif",
+  "cues": [
+   "Make a diamond with your thumbs and index fingers under the middle of your chest. Body in one straight line, abs braced.",
+   "Elbows tucked close to the ribs, pointing back, not out. Lower over 2–3 seconds until the chest touches or hovers just over your hands: feel the triceps stretch long.",
+   "Drive the floor away and lock out hard, squeezing the triceps at the top. Think of straightening the elbows, not shoving with the shoulders.",
+   "A close grip moves the work from the chest onto the triceps (and the inner chest). If the wrists complain, turn the hands out slightly or use a narrow shoulder-width grip.",
+   "Progression: build to 3×12 strict, then slow 4-second lowers or a 1-second pause at the bottom. Easier: diamond on your knees or hands on a bench. Harder: feet raised."
+  ],
+  "feel": "Triceps stretched deep at the bottom and squeezed at lockout, with the inner chest helping."
+ },
+ {
+  "id": "decline-push-up",
+  "name": "Decline push-up",
+  "equipment": "Floor or mat, feet on a bench or sturdy step",
+  "section": "compound",
+  "area": "chest",
+  "muscles": {
+   "main": [
+    "chest",
+    "front_delts"
+   ],
+   "helpers": [
+    "triceps",
+    "abs"
+   ]
+  },
+  "gif": "loops/decline-push-up.gif",
+  "cues": [
+   "Feet on a bench about knee height, hands under the shoulders just a little wider than shoulder width. Squeeze glutes and brace so the body stays one straight line, no sag.",
+   "Lower over 2–3 seconds with elbows about 45° from the torso until the chest is a fist above the floor: feel the upper chest and front shoulders stretch under load.",
+   "Press the floor away and squeeze the upper chest hard at the top, keeping the shoulder blades wrapped around the ribs rather than shrugging.",
+   "Raising the feet shifts load up and forward: more upper chest and front delts, less lower chest. The higher the feet, the harder it is, so start with a low step.",
+   "Progression: get 3×12 on a low step, then a bench; then slow lowers or a pause at the bottom. Easier: flat push-ups. Harder: weighted vest or feet higher."
+  ],
+  "feel": "Upper chest and front of the shoulders, with the triceps finishing the lockout."
  }
 ];

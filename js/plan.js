@@ -44,6 +44,9 @@ export const META = {
   "pec-doorway-stretch": { group: "mobility", type: "time", seed: 30, rest: 15 },
   "wide-grip-pull-up": { group: "pull", type: "reps", seed: 4, rest: 120 },
   "neutral-grip-pull-up": { group: "pull", type: "reps", seed: 5, rest: 120 },
+  "wide-push-up": { group: "push", type: "reps", seed: 10, rest: 60 },
+  "diamond-push-up": { group: "push", type: "reps", seed: 8, rest: 75 },
+  "decline-push-up": { group: "push", type: "reps", seed: 8, rest: 75 },
 };
 
 // Exercises without their own loop yet. "ref" points at the closest existing loop.
