@@ -253,3 +253,11 @@ select.sel { width: 100%; padding: 12px; border-radius: 12px; background: var(--
 .restpill.go { background: var(--accent); color: var(--on-accent); animation: rcpulse 1.6s ease-in-out infinite; }
 .restinfo { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 0 4px; }
 .restinfo .ri-val { font-weight: 700; font-size: 18px; font-variant-numeric: tabular-nums; }
+
+/* backup & restore sheets */
+.bksheet { top: auto; max-height: calc(100dvh - 54px); }
+.bkfile { display: flex; gap: 12px; align-items: center; background: var(--card2); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+.bkfile p { margin: 2px 0 0; }
+.bkico { font-size: 26px; }
+.bksteps { margin: 0; }
+.bknudge { border-color: color-mix(in srgb, var(--warn) 40%, var(--line)); }

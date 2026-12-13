@@ -17,7 +17,9 @@ Craig's offline-first training PWA. Plain static files, no build step, no server
 - `sw.js`: offline cache (relative paths, so it works under `https://<user>.github.io/<repo>/`)
 - `manifest.webmanifest`: install to the Android home screen, with Today and Train shortcuts
 
-Data is stored in `localStorage` on the phone. Use Settings → Export backup to save a JSON file.
+Data is stored in `localStorage` on the phone. Settings → Backup has **Back up to Google Drive** (one `totem-backup-YYYY-MM-DD.json` file, shared through the Android share sheet, or downloaded if file sharing isn't supported) and **Restore from backup** (validates the file, shows its date and session/set counts, keeps a safety copy so the restore can be undone). The Today screen nudges after 7 days without a backup. Backup files carry `backupVersion` (currently 1); older exports without it are still read.
+
+Note: saving to Drive is manual (share sheet). Automatic background sync to Google Drive would need a Google Cloud OAuth client set up with Craig's Google account.
 
 ## Go live on GitHub Pages
 1. Create a GitHub account (free).

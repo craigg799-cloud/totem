@@ -405,6 +405,7 @@ function viewToday() {
     h += `<div class="card"><h2>Rest day</h2><p class="muted">Walk Fern, stretch, drink water. Or pick a short session below.</p></div>`;
   }
   if (S.lastSummary && !S.active) h += summaryCard(S.lastSummary);
+  h += backupNudge();
   h += nextMealCard();
   h += `<div class="card"><h3>Pick a different session</h3><div class="chips">${Object.entries(SESSIONS).map(([k, t]) =>
     `<button class="chip ${k === key ? "on" : ""}" data-act="start" data-v="${k}">${t.name}${k.startsWith("home") || k.startsWith("gym") ? " · " + t.sub : ""}</button>`).join("")}</div></div>`;
@@ -754,7 +755,7 @@ function nextMealCard() {
 // ---------- overlays ----------
 function renderOverlay() {
   const o = document.getElementById("overlay");
-  document.documentElement.classList.toggle("noscroll", !!overlay && overlay.startsWith("lib:"));
+  document.documentElement.classList.toggle("noscroll", !!overlay && (overlay.startsWith("lib:") || overlay === "backup" || overlay === "restore"));
   if (!overlay) { o.innerHTML = ""; return; }
   if (overlay.startsWith("lib:")) {
     const e = EX[overlay.slice(4)], m = mOf(e), sec = LIB_SECTIONS.find((x) => x[0] === e.section)?.[1] ?? "";
@@ -768,6 +769,8 @@ function renderOverlay() {
       <div><h3 style="margin-bottom:8px">Form tips</h3><ol class="cues">${e.cues.map((c) => `<li>${esc(c)}</li>`).join("")}</ol></div></div></div>`;
     paintAll(); return;
   }
+  if (overlay === "backup" && bkPending) { o.innerHTML = backupSheet(); return; }
+  if (overlay === "restore" && bkRestore) { o.innerHTML = restoreSheet(); return; }
   if (overlay === "settings") {
     const st = S.settings;
     o.innerHTML = `<div class="overlay"><div class="wrap">
@@ -780,32 +783,192 @@ function renderOverlay() {
       <div class="card"><div class="row between"><div><h3>Rest timer sound</h3><p class="muted small">A short beep when rest is over. Vibration is separate.</p></div><button class="toggle ${RP.mute ? "" : "on"}" data-act="rmute" aria-label="Rest timer sound"></button></div>
         <p class="muted small">Defaults: Compound 2:00 (heavy lifts 2:30–3:00) · Isolation 1:15 · Warm-up and stretch 0:30. Change a rest with −15s / +15s while it runs and TOTEM remembers it for that exercise.</p>
         ${Object.keys(RP.byEx).length ? `<div class="list small">${Object.entries(RP.byEx).map(([id, sec]) => `<div class="li"><span>${esc(EX[id]?.name ?? id)}</span><span class="row" style="gap:8px"><span>${sec ? mmss(sec) : "No timer"}</span><button class="chip" data-act="rreset" data-v="${id}">Reset</button></span></div>`).join("")}</div>` : ""}</div>
-      <div class="card"><h3>Backup</h3><p class="muted small">Everything lives on this phone. Export a backup file now and then, and import it on a new phone or after a reset.</p>
+      ${backupCard()}
         <div class="row"><button class="btn primary" data-act="export">Export backup</button><button class="btn ghost" data-act="import">Import backup</button></div></div>
       <div class="card"><h3>Start again</h3><p class="muted small">Wipes sessions and weights on this phone and restarts the calibration week.</p><button class="btn ghost" style="color:var(--danger)" data-act="reset">Reset all data</button></div>
-      <p class="muted small" style="text-align:center">TOTEM v0.2 · started ${fmtDate(S.startDate)}${PLAN?.updated ? ` · plan updated ${fmtDate(PLAN.updated)}` : ""}</p>
+      <p class="muted small" style="text-align:center">TOTEM v0.3 · started ${fmtDate(S.startDate)}${PLAN?.updated ? ` · plan updated ${fmtDate(PLAN.updated)}` : ""}</p>
     </div></div>`;
   }
 }
 function toast(msg) { const t = document.createElement("div"); t.className = "toast"; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 2200); }
 
-// ---------- backup ----------
-function exportBackup() {
-  const blob = new Blob([JSON.stringify({ app: "TOTEM", exportedAt: new Date().toISOString(), data: S }, null, 2)], { type: "application/json" });
-  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `totem-backup-${iso(new Date())}.json`;
-  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
-  toast("Backup exported");
+// ---------- backup & restore (Google Drive via the Android share sheet) ----------
+// Backup file format (totem-backup-YYYY-MM-DD.json):
+// { app: "TOTEM", backupVersion: 1, exportedAt, counts: { sessions, sets, exercises },
+//   data: <totem.v1 state>, rest: <totem.rest prefs or null>, keys: { "<any other totem.* key>": "<raw value>" } }
+// Old exports ({ app, exportedAt, data } with no backupVersion, or the bare state) are read as backupVersion 0.
+// Meta (last backup time, safety copy) lives in its own key, outside the backed-up data.
+const BK_VERSION = 1;
+const BK_KEY = "totem.backup";
+const BK_SKIP = new Set([BK_KEY, PLAN_KEY, REST_RUN_KEY]);   // bookkeeping, synced plan copy, running rest timer
+let BK = { lastAt: null, lastVia: "", safety: null, nudgeHidden: null };
+try { const b = JSON.parse(localStorage.getItem(BK_KEY)); if (b && typeof b === "object") BK = { ...BK, ...b }; } catch (e) {}
+const saveBK = () => { try { localStorage.setItem(BK_KEY, JSON.stringify(BK)); } catch (e) {} };
+let bkPending = null, bkBack = null;   // prepared backup file waiting for the share tap: { file, name, json }
+let bkRestore = null;   // parsed backup waiting for confirmation
+
+const bkCounts = (d) => {
+  const sets = (arr) => (Array.isArray(arr) ? arr : []).reduce((t, s) => t + (Array.isArray(s?.items) ? s.items.reduce((u, i) => u + (Array.isArray(i?.log) ? i.log.length : 0), 0) : 0), 0);
+  return { sessions: Array.isArray(d.sessions) ? d.sessions.length : 0, sets: sets(d.sessions) + (d.active ? sets([d.active]) : 0),
+    exercises: d.ex && typeof d.ex === "object" ? Object.values(d.ex).filter((v) => v && v.n > 0).length : 0 };
+};
+const bkIsExtra = (k) => !!k && k.startsWith("totem.") && !BK_SKIP.has(k) && k !== KEY && k !== REST_KEY;
+const bkSnapshot = () => {
+  const keys = {};
+  for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (bkIsExtra(k)) keys[k] = localStorage.getItem(k); }
+  let rest = null; try { rest = JSON.parse(localStorage.getItem(REST_KEY)); } catch (e) {}
+  return { data: JSON.parse(JSON.stringify(S)), rest, keys };
+};
+function buildBackup(now = new Date()) {
+  const snap = bkSnapshot();
+  return { app: "TOTEM", backupVersion: BK_VERSION, exportedAt: now.toISOString(), counts: bkCounts(snap.data), ...snap };
 }
+// Returns { ok, error } or { ok, version, data, rest, keys, counts, exportedAt }; never throws.
+function parseBackup(text) {
+  let j;
+  try { j = JSON.parse(text); } catch (e) { return { ok: false, error: "That file isn't valid JSON, so it isn't a TOTEM backup." }; }
+  if (!j || typeof j !== "object" || Array.isArray(j)) return { ok: false, error: "That file isn't a TOTEM backup." };
+  const wrapped = j.data && typeof j.data === "object";
+  if (j.app && j.app !== "TOTEM") return { ok: false, error: "That file isn't a TOTEM backup." };
+  const version = wrapped && Number.isInteger(j.backupVersion) ? j.backupVersion : 0;
+  if (version > BK_VERSION) return { ok: false, error: "This backup was made by a newer TOTEM. Close and reopen TOTEM to update it, then try again." };
+  const d = wrapped ? j.data : j;
+  if (d.version !== 1 || !d.settings || typeof d.settings !== "object" || !Array.isArray(d.sessions)) return { ok: false, error: "That file isn't a TOTEM backup." };
+  const rest = wrapped && j.rest && typeof j.rest === "object" ? j.rest : null;
+  const keys = wrapped && j.keys && typeof j.keys === "object" ? j.keys : {};
+  return { ok: true, version, data: d, rest, keys, counts: bkCounts(d), exportedAt: typeof j.exportedAt === "string" ? j.exportedAt : null };
+}
+function bkApply(snap) {
+  const extra = [];
+  for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (bkIsExtra(k)) extra.push(k); }
+  for (const k of extra) if (!(snap.keys && k in snap.keys)) localStorage.removeItem(k);
+  for (const [k, v] of Object.entries(snap.keys || {})) if (bkIsExtra(k) && typeof v === "string") localStorage.setItem(k, v);
+  const d = JSON.parse(JSON.stringify(snap.data));
+  d.settings.weekOverride ||= {}; d.dayType ||= {}; d.shopTicks ||= {}; d.ex ||= {}; d.sessions ||= [];
+  S = d; save();
+  if (snap.rest && typeof snap.rest === "object") {
+    RP = { mute: !!snap.rest.mute, asked: !!snap.rest.asked, byEx: snap.rest.byEx && typeof snap.rest.byEx === "object" ? snap.rest.byEx : {} };
+    saveRestPrefs();
+  }
+}
+const bkWhen = (s) => { const d = new Date(s); return isNaN(d) ? "" : `${d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" })}, ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const bkDaysSince = () => {
+  const from = BK.lastAt && !isNaN(new Date(BK.lastAt)) ? iso(new Date(BK.lastAt)) : (S.startDate || iso(new Date()));
+  return Math.max(0, daysBetween(from, iso(new Date())));
+};
+const lastBackupText = () => (BK.lastAt ? `Last backup: ${fmtDate(iso(new Date(BK.lastAt)))}` : "Last backup: never");
+
+// Step 1: build the file and show it. Step 2 (the share tap) opens the share sheet, so that tap counts as a user gesture.
+function prepareBackup() {
+  bkBack = overlay === "settings" ? "settings" : null;
+  const now = new Date(), name = `totem-backup-${iso(now)}.json`, json = JSON.stringify(buildBackup(now), null, 2);
+  let file = null, canShareFiles = false;
+  try { file = new File([json], name, { type: "application/json" }); canShareFiles = !!(navigator.share && navigator.canShare && navigator.canShare({ files: [file] })); } catch (e) {}
+  bkPending = { file, name, json, canShareFiles };
+  overlay = "backup"; renderOverlay();
+}
+function bkDownload(p) {
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([p.json], { type: "application/json" })); a.download = p.name;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+function bkDone(via) {
+  BK.lastAt = new Date().toISOString(); BK.lastVia = via; BK.nudgeHidden = null; saveBK();
+  bkPending = null; overlay = "settings"; render();
+  toast(via === "share" ? "Backup shared" : "Backup file downloaded");
+}
+async function shareBackup() {
+  const p = bkPending; if (!p) return;
+  if (p.canShareFiles) {
+    try { await navigator.share({ files: [p.file], title: "TOTEM backup" }); bkDone("share"); return; }
+    catch (e) {
+      if (e && e.name === "AbortError") { toast("Share cancelled. Backup not counted."); return; }
+      toast("Sharing didn't work, so the file was downloaded instead");
+    }
+  }
+  bkDownload(p); bkDone("download");
+}
+function downloadBackupOnly() { const p = bkPending; if (!p) return; bkDownload(p); bkDone("download"); }
+
 document.getElementById("importFile").addEventListener("change", async (ev) => {
   const f = ev.target.files[0]; ev.target.value = "";
   if (!f) return;
-  try {
-    const j = JSON.parse(await f.text()); const d = j.data || j;
-    if (d.version !== 1 || !d.settings || !Array.isArray(d.sessions)) throw new Error("Not a TOTEM backup");
-    if (!confirm(`Replace everything on this phone with the backup (${d.sessions.length} sessions)?`)) return;
-    S = d; save(); overlay = null; render(); toast("Backup imported");
-  } catch (e) { alert("That file isn't a TOTEM backup."); }
+  let text = "";
+  try { text = await f.text(); } catch (e) {}
+  const r = parseBackup(text);
+  if (!r.ok) { alert(r.error); return; }
+  bkRestore = { name: f.name, ...r };
+  bkBack = overlay === "settings" ? "settings" : null;
+  overlay = "restore"; renderOverlay();
 });
+function doRestore() {
+  if (!bkRestore) return;
+  const before = { at: new Date().toISOString(), counts: bkCounts(S), ...bkSnapshot() };
+  const prevSafety = BK.safety;
+  BK.safety = before;
+  try { localStorage.setItem(BK_KEY, JSON.stringify(BK)); } catch (e) { BK.safety = prevSafety; alert("Couldn't save the safety copy (storage full?), so nothing was restored."); return; }
+  try { bkApply(bkRestore); } catch (e) { bkApply(before); alert("Restore failed. Your data was left as it was."); bkRestore = null; render(); return; }
+  const c = bkRestore.counts; bkRestore = null; stopRest();
+  overlay = null; tab = "today"; render(); scrollTo(0, 0);
+  toast(`Restored ${c.sessions} sessions · ${c.sets} sets`);
+}
+function undoRestore() {
+  if (!BK.safety) return;
+  const redo = !!BK.safety.redo;
+  if (!confirm(redo ? "Redo the restore?" : "Undo the last restore and go back to the data from just before it?")) return;
+  const target = BK.safety;
+  BK.safety = { at: new Date().toISOString(), counts: bkCounts(S), ...bkSnapshot(), redo: !redo };
+  try { bkApply(target); } catch (e) { alert("Couldn't undo the restore."); return; }
+  saveBK(); stopRest(); render();
+  toast(redo ? "Restore redone" : "Restore undone");
+}
+
+function backupSheet() {
+  const p = bkPending, c = bkCounts(S);
+  return `<div class="backdrop" data-act="bkcancel"></div><div class="sheet bksheet" role="dialog" aria-label="Back up TOTEM"><div class="grab"></div><div class="sc">
+    <div class="head"><div><span class="eyebrow">Backup</span><h2>Back up to Google Drive</h2></div><button class="xbtn" data-act="bkcancel" aria-label="Close">✕</button></div>
+    <div class="bkfile"><span class="bkico" aria-hidden="true">📄</span><div><strong>${esc(p.name)}</strong><p class="muted small">${c.sessions} sessions · ${c.sets} sets · settings, weights and rest prefs</p></div></div>
+    ${p.canShareFiles
+      ? `<ol class="cues bksteps"><li>Tap <strong>Share backup file</strong>.</li><li>Pick <strong>Drive</strong> in the share sheet (or Files, Gmail…).</li><li>Choose a folder and tap <strong>Save</strong>.</li></ol>
+         <button class="btn primary block" data-act="bkshare">Share backup file</button>
+         <button class="btn ghost block" data-act="bkdownload">Download file instead</button>`
+      : `<p class="muted small">This browser can't share files, so the backup downloads instead. Then upload it to Google Drive.</p>
+         <button class="btn primary block" data-act="bkdownload">Download backup file</button>`}
+    <button class="btn ghost block" data-act="bkcancel">Cancel</button></div></div>`;
+}
+function restoreSheet() {
+  const r = bkRestore, cur = bkCounts(S);
+  const when = r.exportedAt ? bkWhen(r.exportedAt) : "date unknown";
+  return `<div class="backdrop" data-act="bkcancel"></div><div class="sheet bksheet" role="dialog" aria-label="Restore from backup"><div class="grab"></div><div class="sc">
+    <div class="head"><div><span class="eyebrow">Restore</span><h2>Restore from backup?</h2></div><button class="xbtn" data-act="bkcancel" aria-label="Close">✕</button></div>
+    <div class="list small">
+      <div class="li"><span class="muted">File</span><span>${esc(r.name)}</span></div>
+      <div class="li"><span class="muted">Made</span><span>${esc(when)}</span></div>
+      <div class="li"><span class="muted">Sessions</span><span>${r.counts.sessions}</span></div>
+      <div class="li"><span class="muted">Sets logged</span><span>${r.counts.sets}</span></div>
+      <div class="li"><span class="muted">Exercises with weights</span><span>${r.counts.exercises}</span></div>
+      <div class="li"><span class="muted">Format</span><span>${r.version === 0 ? "older export" : "v" + r.version}</span></div>
+    </div>
+    <p class="muted small">This replaces everything on this phone (now: ${cur.sessions} sessions · ${cur.sets} sets). A safety copy of what's here now is kept first, so you can undo it in Settings.</p>
+    <button class="btn primary block" data-act="bkrestorego">Restore this backup</button>
+    <button class="btn ghost block" data-act="bkcancel">Cancel</button></div></div>`;
+}
+function backupCard() {
+  const safe = BK.safety;
+  return `<div class="card"><div class="row between"><h3>Backup</h3><span class="pill ${BK.lastAt && bkDaysSince() < 7 ? "solid" : ""}">${esc(lastBackupText())}</span></div>
+    <p class="muted small">Everything lives on this phone only. Back up to Google Drive once a week: TOTEM makes one file and you pick Drive in the share sheet. To get it back (new phone or after a reset), tap Restore and pick the file from Drive.</p>
+    <button class="btn primary block" data-act="backup">Back up to Google Drive</button>
+    <button class="btn ghost block" data-act="import">Restore from backup</button>
+    ${safe ? `<div class="row between small" style="border-top:1px solid var(--line);padding-top:10px"><span class="muted">Safety copy from ${esc(bkWhen(safe.at))} · ${safe.counts?.sessions ?? "?"} sessions</span><button class="chip" data-act="bkundo">${safe.redo ? "Redo restore" : "Undo last restore"}</button></div>` : ""}</div>`;
+}
+function backupNudge() {
+  const days = bkDaysSince();
+  if (days < 7 || BK.nudgeHidden === iso(new Date()) || S.active) return "";
+  const msg = BK.lastAt ? `Your last backup was ${days} days ago.` : S.sessions.length ? `Your ${S.sessions.length} logged sessions haven't been backed up.` : "Your logs only live on this phone.";
+  return `<div class="card bknudge"><div class="row between"><h3>Back up your logs</h3><span class="pill warn">Weekly backup</span></div>
+    <p class="muted small">${esc(msg)} Save a copy to Google Drive so nothing is lost if the phone is.</p>
+    <div class="row"><button class="btn primary" style="flex:1" data-act="backup">Back up to Google Drive</button><button class="btn ghost" data-act="bklater">Later</button></div>
+    <p class="muted small">${esc(lastBackupText())}</p></div>`;
+}
 
 // ---------- events ----------
 document.addEventListener("click", (ev) => {
@@ -849,7 +1012,6 @@ document.addEventListener("click", (ev) => {
   else if (a === "deload") { S.settings.deload = !S.settings.deload; save(); render(); }
   else if (a === "light") { S.settings.light = !S.settings.light; save(); render(); }
   else if (a === "accent") { S.settings.accent = v; save(); render(); }
-  else if (a === "export") exportBackup();
   else if (a === "week") { viewWeek = Number(v); eatDay = viewWeek ? 0 : null; render(); }
   else if (a === "eatday") { eatDay = Number(v); render(); }
   else if (a === "swapweek") { const d = weekStart(), auto = phaseAuto(d), k = iso(d); if (Number(v) === auto) delete S.settings.weekOverride[k]; else S.settings.weekOverride[k] = Number(v); save(); render(); }
@@ -857,6 +1019,13 @@ document.addEventListener("click", (ev) => {
   else if (a === "tick") { const k = iso(weekStart()); const t = (S.shopTicks[k] ||= {}); if (t[v]) delete t[v]; else t[v] = 1; pruneTicks(); save(); render(); }
   else if (a === "clearticks") { delete S.shopTicks[iso(weekStart())]; save(); render(); }
   else if (a === "import") document.getElementById("importFile").click();
+  else if (a === "backup") prepareBackup();
+  else if (a === "bkshare") shareBackup();
+  else if (a === "bkdownload") downloadBackupOnly();
+  else if (a === "bkrestorego") doRestore();
+  else if (a === "bkundo") undoRestore();
+  else if (a === "bklater") { BK.nudgeHidden = iso(new Date()); saveBK(); render(); }
+  else if (a === "bkcancel") { const back = overlay === "restore" || overlay === "backup" ? bkBack : null; bkPending = null; bkRestore = null; overlay = back; render(); }
   else if (a === "reset") { if (confirm("Wipe all TOTEM data on this phone?")) { S = fresh(); save(); overlay = null; tab = "today"; render(); } }
 });
 document.addEventListener("change", (ev) => {
@@ -883,4 +1052,4 @@ render();
 renderRestUI();
 tickRest();
 syncPlan();
-window.__totem = { get state() { return S; }, get plan() { return PLAN; }, EX, dayPlan, weekShop };
+window.__totem = { get state() { return S; }, get plan() { return PLAN; }, EX, dayPlan, weekShop, buildBackup, parseBackup, get backupMeta() { return BK; } };
