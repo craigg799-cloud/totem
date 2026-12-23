@@ -16,6 +16,7 @@
   ],
   "shortcuts": [
     { "name": "Today's session", "short_name": "Today", "url": "./?tab=today" },
+    { "name": "Pack for tomorrow", "short_name": "Tomorrow", "url": "./?tab=tomorrow" },
     { "name": "Train", "short_name": "Train", "url": "./?tab=train" }
   ]
 }

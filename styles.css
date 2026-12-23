@@ -25,9 +25,9 @@ main { flex: 1; padding: 18px 16px 110px; display: flex; flex-direction: column;
 .tabs { position: fixed; bottom: 0; left: 0; right: 0; z-index: 6; background: var(--bg); border-top: 1px solid var(--line);
   display: flex; justify-content: center; padding-bottom: env(safe-area-inset-bottom); }
 .tabs .inner { display: flex; width: 100%; max-width: 520px; }
-.tab { flex: 1; background: none; border: 0; padding: 10px 0 12px; display: flex; flex-direction: column; align-items: center; gap: 4px;
-  color: var(--muted); font-size: 12px; cursor: pointer; }
-.tab svg { width: 24px; height: 24px; }
+.tab { flex: 1; min-width: 0; background: none; border: 0; padding: 8px 0 10px; display: flex; flex-direction: column; align-items: center; gap: 3px;
+  color: var(--muted); font-size: 11px; cursor: pointer; }
+.tab svg { width: 22px; height: 22px; }
 .tab.on { color: var(--accent); }
 h1 { font-size: 28px; line-height: 1.15; margin: 0; font-weight: 650; }
 h2 { font-size: 20px; margin: 0; font-weight: 650; }
@@ -261,3 +261,10 @@ select.sel { width: 100%; padding: 12px; border-radius: 12px; background: var(--
 .bkico { font-size: 26px; }
 .bksteps { margin: 0; }
 .bknudge { border-color: color-mix(in srgb, var(--warn) 40%, var(--line)); }
+
+/* tomorrow prep */
+.card.ready { border-color: var(--accent); }
+.flag { border-radius: 12px; padding: 10px 12px; font-size: 14px; font-weight: 600; background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); }
+.flag.warn { background: color-mix(in srgb, var(--warn) 16%, transparent); color: var(--warn); }
+.tickrow .nm .small { display: block; margin-top: 2px; font-weight: 500; text-decoration: none; }
+.tickrow.on .nm .small { text-decoration: none; }
