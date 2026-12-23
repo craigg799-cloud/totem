@@ -67,8 +67,64 @@ S.settings.weekOverride ||= {}; S.dayType ||= {}; S.shopTicks ||= {}; S.sessionO
 const save = () => localStorage.setItem(KEY, JSON.stringify(S));
 save();
 
-let tab = new URLSearchParams(location.search).get("tab") || "today";
+const TAB_IDS = ["today", "tomorrow", "train", "eat", "shop", "progress"];
+const NAV_KEY = "totem.nav";
+const validTab = (v) => (TAB_IDS.includes(v) ? v : "");
+function loadNav() {
+  try {
+    const n = JSON.parse(localStorage.getItem(NAV_KEY));
+    if (n && typeof n === "object") return n;
+  } catch (e) {}
+  return {};
+}
+const NAV = loadNav();
+function bootTab() {
+  const q = new URLSearchParams(location.search).get("tab");
+  if (q != null && q !== "") return validTab(q) || "today";
+  return validTab(NAV.tab) || "today";
+}
+let tab = bootTab();
 let overlay = null; // "settings" | "rest" | "library:<id>"
+try { history.scrollRestoration = "manual"; } catch (e) {}
+let navScrollPending = true;
+function syncTabUrl() {
+  try {
+    const u = new URL(location.href);
+    u.searchParams.set("tab", tab);
+    const next = u.pathname + u.search + u.hash;
+    if (next !== location.pathname + location.search + location.hash) history.replaceState(history.state, "", next);
+  } catch (e) {}
+}
+function saveNav() {
+  const eat = eatDay == null ? null : eatDay;
+  const snap = {
+    tab,
+    y: navScrollPending ? Math.max(0, Math.round(Number(NAV.y) || 0)) : Math.max(0, Math.round(window.scrollY || 0)),
+    viewWeek: viewWeek === 1 ? 1 : 0,
+    eatDay: Number.isInteger(eat) && eat >= 0 && eat <= 6 ? eat : null,
+    tmrMore: !!tmrMore,
+  };
+  try { localStorage.setItem(NAV_KEY, JSON.stringify(snap)); } catch (e) {}
+}
+function setTab(next, { scroll = true } = {}) {
+  tab = validTab(next) || "today";
+  overlay = null;
+  navScrollPending = false;
+  syncTabUrl();
+  render();
+  if (scroll) scrollTo(0, 0);
+  saveNav();
+}
+function restoreNavScroll() {
+  if (!navScrollPending) return;
+  const y = Number(NAV.y);
+  if (!(y > 0) || restScrollPending) { navScrollPending = false; return; }
+  const go = () => scrollTo(0, y);
+  requestAnimationFrame(() => {
+    go();
+    requestAnimationFrame(() => { go(); navScrollPending = false; saveNav(); });
+  });
+}
 
 // ---------- simple / pro mode ----------
 const MODE_KEY = "totem.mode";
@@ -180,7 +236,7 @@ function startSession(key, express = false) {
     items: items.map((it) => ({ planned: it.id, exId: it.id, sets: it.sets, lo: it.lo, hi: it.hi, note: it.note || "", log: [], next: null })),
   };
   S.active.items.forEach((it) => (it.next = suggest(it)));
-  save(); tab = "train"; overlay = null; render();
+  save(); setTab("train");
 }
 const cur = () => S.active && S.active.items[S.active.idx];
 
@@ -415,14 +471,21 @@ function renderRestUI() {
 }
 function jumpToRest() {
   if (!RT) return;
-  if (tab !== "train") { tab = "train"; render(); }
+  if (tab !== "train") setTab("train", { scroll: false });
   const card = document.getElementById("restcard");
   if (card) card.scrollIntoView({ behavior: "smooth", block: "center" });
 }
-addEventListener("scroll", () => { if (RT) renderRestUI(); }, { passive: true });
+let navSaveT = 0;
+addEventListener("scroll", () => {
+  if (RT) renderRestUI();
+  clearTimeout(navSaveT);
+  navSaveT = setTimeout(saveNav, 120);
+}, { passive: true });
 document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden") saveNav();
   if (document.visibilityState === "visible") { if (RT && !RT.ended && !RT.paused) holdWake(true); tickRest(); }
 });
+addEventListener("pagehide", saveNav);
 addEventListener("pageshow", () => tickRest());
 // ---------- views ----------
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -776,11 +839,12 @@ function render() {
   renderOverlay();
   renderRestUI();
   if (restScrollPending) { restScrollPending = false; const c = document.getElementById("restcard"); if (c) requestAnimationFrame(() => c.scrollIntoView({ behavior: "smooth", block: "center" })); }
+  restoreNavScroll();
 }
 
 // ---------- eat & shop (driven by data/plan.json) ----------
-let viewWeek = 0;   // 0 = this week, 1 = next week (shared by Eat and Shop)
-let eatDay = null;  // 0 = Monday … 6 = Sunday; null = today
+let viewWeek = NAV.viewWeek === 1 ? 1 : 0;   // 0 = this week, 1 = next week (shared by Eat and Shop)
+let eatDay = Number.isInteger(NAV.eatDay) && NAV.eatDay >= 0 && NAV.eatDay <= 6 ? NAV.eatDay : null;  // 0 = Monday … 6 = Sunday; null = today
 const PH_KEYS = ["earlies", "lates", "off"];
 const weekStart = () => addDays(mondayOf(new Date()), viewWeek * 7);
 const selectedDay = () => addDays(weekStart(), eatDay == null ? (new Date().getDay() + 6) % 7 : eatDay);
@@ -1213,7 +1277,7 @@ function setTomorrowSession(v) {
   }
   save(); render();
 }
-let tmrMore = false;
+let tmrMore = !!NAV.tmrMore;
 function tomorrowSessionChips(date, key) {
   const p = phaseIndex(date);
   const weekKeys = [...new Set((p === 2 ? WEEK_PLAN.off : WEEK_PLAN.shift).filter((k) => k && SESSIONS[k]))];
@@ -1384,7 +1448,7 @@ function toast(msg) { const t = document.createElement("div"); t.className = "to
 // Meta (last backup time, safety copy) lives in its own key, outside the backed-up data.
 const BK_VERSION = 1;
 const BK_KEY = "totem.backup";
-const BK_SKIP = new Set([BK_KEY, PLAN_KEY, REST_RUN_KEY]);   // bookkeeping, synced plan copy, running rest timer
+const BK_SKIP = new Set([BK_KEY, PLAN_KEY, REST_RUN_KEY, NAV_KEY]);   // bookkeeping, synced plan copy, running rest timer, last tab
 let BK = { lastAt: null, lastVia: "", safety: null, nudgeHidden: null };
 try { const b = JSON.parse(localStorage.getItem(BK_KEY)); if (b && typeof b === "object") BK = { ...BK, ...b }; } catch (e) {}
 const saveBK = () => { try { localStorage.setItem(BK_KEY, JSON.stringify(BK)); } catch (e) {} };
@@ -1492,7 +1556,7 @@ function doRestore() {
   try { localStorage.setItem(BK_KEY, JSON.stringify(BK)); } catch (e) { BK.safety = prevSafety; alert("Couldn't save the safety copy (storage full?), so nothing was restored."); return; }
   try { bkApply(bkRestore); } catch (e) { bkApply(before); alert("Restore failed. Your data was left as it was."); bkRestore = null; render(); return; }
   const c = bkRestore.counts; bkRestore = null; stopRest();
-  overlay = null; tab = "today"; render(); scrollTo(0, 0);
+  overlay = null; setTab("today");
   toast(`Restored ${c.sessions} sessions · ${c.sets} sets`);
 }
 function undoRestore() {
@@ -1559,7 +1623,7 @@ document.addEventListener("click", (ev) => {
   if (dragged && ev.target.closest?.(".tt")) { dragged = false; return; }   // a drag that ends on a muscle is not a tap
   const b = ev.target.closest("[data-act]"); if (!b || b.tagName === "SELECT") return;
   const a = b.dataset.act, v = b.dataset.v;
-  if (a === "tab") { tab = v; overlay = null; render(); scrollTo(0, 0); }
+  if (a === "tab") { setTab(v); }
   else if (a === "mode") { setMode(v); scrollTo(0, 0); }
   else if (a === "simplemore") { simpleOpen[b.dataset.k] = !simpleOpen[b.dataset.k]; render(); }
   else if (a === "timingmore") { simpleOpen.timing = !simpleOpen.timing; render(); }
@@ -1607,14 +1671,14 @@ document.addEventListener("click", (ev) => {
   else if (a === "deload") { S.settings.deload = !S.settings.deload; save(); render(); }
   else if (a === "light") { S.settings.light = !S.settings.light; save(); render(); }
   else if (a === "accent") { S.settings.accent = v; save(); render(); }
-  else if (a === "week") { viewWeek = Number(v); eatDay = viewWeek ? 0 : null; render(); }
-  else if (a === "eatday") { eatDay = Number(v); render(); }
+  else if (a === "week") { viewWeek = Number(v); eatDay = viewWeek ? 0 : null; saveNav(); render(); }
+  else if (a === "eatday") { eatDay = Number(v); saveNav(); render(); }
   else if (a === "swapweek") { const d = weekStart(), auto = phaseAuto(d), k = iso(d); if (Number(v) === auto) delete S.settings.weekOverride[k]; else S.settings.weekOverride[k] = Number(v); save(); render(); }
   else if (a === "daytype") { const d = iso(selectedDay()); if (v === "auto") delete S.dayType[d]; else S.dayType[d] = v; save(); render(); }
   else if (a === "tick") { const k = iso(weekStart()); const t = (S.shopTicks[k] ||= {}); if (t[v]) delete t[v]; else t[v] = 1; pruneTicks(); save(); render(); }
   else if (a === "clearticks") { delete S.shopTicks[iso(weekStart())]; save(); render(); }
   else if (a === "tmrsess") setTomorrowSession(v);
-  else if (a === "tmrmore") { tmrMore = true; render(); }
+  else if (a === "tmrmore") { tmrMore = true; saveNav(); render(); }
   else if (a === "packt") { const d = iso(tomorrowDate()); const t = packTicks(d); if (t[v]) delete t[v]; else t[v] = 1; savePackTicks(d, t); prunePackTicks(); render(); }
   else if (a === "clearpack") { localStorage.removeItem(PACK_PREFIX + iso(tomorrowDate())); render(); }
   else if (a === "import") document.getElementById("importFile").click();
@@ -1625,7 +1689,7 @@ document.addEventListener("click", (ev) => {
   else if (a === "bkundo") undoRestore();
   else if (a === "bklater") { BK.nudgeHidden = iso(new Date()); saveBK(); render(); }
   else if (a === "bkcancel") { const back = overlay === "restore" || overlay === "backup" ? bkBack : null; bkPending = null; bkRestore = null; overlay = back; render(); }
-  else if (a === "reset") { if (confirm("Wipe all TOTEM data on this phone?")) { S = fresh(); S.sessionOverride = {}; save(); overlay = null; tab = "today"; render(); } }
+  else if (a === "reset") { if (confirm("Wipe all TOTEM data on this phone?")) { S = fresh(); S.sessionOverride = {}; save(); overlay = null; setTab("today"); } }
 });
 document.addEventListener("change", (ev) => {
   const t = ev.target;
@@ -1640,17 +1704,32 @@ const setOnline = () => (document.getElementById("offline").hidden = navigator.o
 addEventListener("online", setOnline); addEventListener("offline", setOnline); setOnline();
 if ("serviceWorker" in navigator) {
   // When a new app version takes over, reload once so the new code runs (never mid-session).
+  // Tab, sub-view and scroll are saved first so pull-to-refresh / the update reload stay on the same screen.
   const hadController = !!navigator.serviceWorker.controller;
   let reloaded = false;
-  navigator.serviceWorker.addEventListener("controllerchange", () => { if (hadController && !reloaded && !S.active) { reloaded = true; location.reload(); } });
-  addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (hadController && !reloaded && !S.active) {
+      reloaded = true;
+      saveNav();
+      location.reload();
+    }
+  });
+  const bootSW = () => navigator.serviceWorker.register("./sw.js").then((reg) => {
+    const check = () => reg.update().catch(() => {});
+    check();
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") check(); });
+  }).catch(() => {});
+  if (document.readyState === "complete") bootSW();
+  else addEventListener("load", bootSW);
 }
 addEventListener("online", syncPlan);
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") syncPlan(); });
 
 if (RT) { restSig = ""; restT = setInterval(tickRest, 250); if (!RT.ended && !RT.paused && Date.now() < RT.end) { holdWake(true); scheduleNotify(); } }
+syncTabUrl();
+saveNav();
 render();
 renderRestUI();
 tickRest();
 syncPlan();
-window.__totem = { get state() { return S; }, get plan() { return PLAN; }, EX, dayPlan, weekShop, buildBackup, parseBackup, get backupMeta() { return BK; }, packTicks, plannedSession, get mode() { return MODE; }, expressMeta, timingSchedule, nextTimingItem, get timing() { return TIMING; } };
+window.__totem = { get state() { return S; }, get plan() { return PLAN; }, EX, dayPlan, weekShop, buildBackup, parseBackup, get backupMeta() { return BK; }, packTicks, plannedSession, get mode() { return MODE; }, expressMeta, timingSchedule, nextTimingItem, get timing() { return TIMING; }, get tab() { return tab; } };
