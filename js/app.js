@@ -12,6 +12,10 @@ import {
   postureSimpleHTML, postureProHTML, postureCueHTML, loadPosture,
   toggleArea, setStature, toggleTick,
 } from "./posture.js";
+import {
+  intensityStripHTML, intensityBadgesHTML, restPauseTimerHTML, loadIntensity,
+  setFormOk, setUnlocked, toggleTick as toggleIntensityTick, methodsFor,
+} from "./intensity.js";
 
 // ---------- exercise catalogue ----------
 const EX = {};
@@ -178,6 +182,10 @@ function loadMode() {
 let MODE = loadMode();
 const isSimple = () => MODE === "simple";
 const simpleOpen = { today: false, train: false, eat: false, tomorrow: false, cues: false, timing: false };
+let intensityOpen = "";  // "partials" | "restpause" on the open Workout exercise; in-memory only
+let intensityEx = "";    // exercise id for the open finisher cue
+let rpTimer = null;  // { end, ended } 15 s rest-pause mini-rest; in-memory only
+let rpTick = null;
 function setMode(m) {
   MODE = m === "simple" ? "simple" : "pro";
   try { localStorage.setItem(MODE_KEY, MODE); } catch (e) {}
@@ -270,6 +278,7 @@ function expressMeta(key) {
   };
 }
 function startSession(key, express = false) {
+  intensityOpen = ""; intensityEx = ""; stopRestPauseTimer();
   const t = key && SESSIONS[key];
   const meta = express ? expressMeta(key) : null;
   if (express ? !meta.items.length : !t) return;
@@ -323,6 +332,7 @@ function swapTo(newId) {
     it.exId = newId;
   }
   cur().next = suggest(cur());
+  intensityOpen = ""; intensityEx = ""; stopRestPauseTimer();
   save(); render(); toast(`Swapped to ${EX[newId].name}`);
 }
 
@@ -939,9 +949,70 @@ function viewPosture() {
   const opts = { pills: trainViewPills(), openId: postureOpen, esc };
   return isSimple() ? postureSimpleHTML(opts) : postureProHTML(opts);
 }
+function rpLeft() {
+  if (!rpTimer) return 0;
+  if (rpTimer.ended) return 0;
+  return Math.max(0, Math.ceil((rpTimer.end - Date.now()) / 1000));
+}
+function stopRestPauseTimer() {
+  rpTimer = null;
+  clearInterval(rpTick); rpTick = null;
+}
+function paintRestPauseTimer() {
+  const btn = document.getElementById("inttimerbtn"), hint = document.getElementById("inttimerhint");
+  if (!btn) return;
+  const running = !!(rpTimer && !rpTimer.ended);
+  const ended = !!(rpTimer && rpTimer.ended);
+  const left = rpLeft();
+  btn.textContent = ended ? "GO · extra reps" : running ? `${left} s` : "15 s Rest-Pause";
+  btn.classList.toggle("primary", ended);
+  btn.classList.toggle("ghost", !ended);
+  if (hint) hint.textContent = ended ? "Mini-rest done. Take 3–5 more controlled reps." : running ? "Breathe slowly. Stay on this exercise." : "Times the 15 s mini-rest without leaving the cue.";
+}
+function tickRestPause() {
+  if (!rpTimer || rpTimer.ended) return;
+  if (Date.now() >= rpTimer.end) {
+    rpTimer.ended = true;
+    clearInterval(rpTick); rpTick = null;
+    try { navigator.vibrate?.([200, 80, 200]); } catch (e) {}
+  }
+  paintRestPauseTimer();
+}
+function startRestPauseTimer() {
+  if (rpTimer && !rpTimer.ended) { stopRestPauseTimer(); paintRestPauseTimer(); return; }
+  rpTimer = { end: Date.now() + 15000, ended: false };
+  clearInterval(rpTick); rpTick = setInterval(tickRestPause, 200);
+  paintRestPauseTimer();
+}
+function intensityTimerHTML() {
+  if (intensityOpen !== "restpause") return "";
+  return restPauseTimerHTML(rpLeft(), !!(rpTimer && !rpTimer.ended), !!(rpTimer && rpTimer.ended));
+}
+function intensityWorkoutHTML(exId) {
+  if (isSimple()) return "";
+  const open = intensityEx === exId ? intensityOpen : "";
+  return intensityBadgesHTML({ simple: false, exId, open, esc, timerHTML: open === "restpause" ? intensityTimerHTML() : "" });
+}
+function intensityIdleHTML() {
+  if (isSimple()) return "";
+  const p = loadIntensity();
+  if (!p.unlocked) return "";
+  const key = plannedSession(), t = key && SESSIONS[key];
+  if (!t) return "";
+  const rows = t.items.filter((it) => methodsFor(it.id).length);
+  if (!rows.length) return "";
+  return `<div class="card int-idle"><div class="row between"><h3>Today’s finishers</h3><span class="muted small">${esc(t.name)}</span></div>
+    <p class="muted small">Tap a badge on an eligible stretched-position or finisher move.</p>
+    <div class="list">${rows.map((it) => {
+      const e = EX[it.id];
+      return `<div class="li int-idle-row"><span><strong>${esc(e?.name || it.id)}</strong></span></div>${intensityWorkoutHTML(it.id)}`;
+    }).join("")}</div></div>`;
+}
+
 function viewTrain() {
   if (trainView === "posture") return viewPosture();
   const cue = postureCueHTML(loadPosture());
+  const finishers = intensityStripHTML({ simple: isSimple(), esc });
   if (!S.active) {
     if (isSimple()) {
       const key = plannedSession(), xp = expressMeta(key);
@@ -966,7 +1037,8 @@ function viewTrain() {
       }
       return h;
     }
-    let h = `<h1>Train</h1>${trainViewPills()}${cue}`;
+    let h = `<h1>Train</h1>${trainViewPills()}${cue}${finishers}`;
+    h += intensityIdleHTML();
     if (S.lastSummary) h += summaryCard(S.lastSummary);
     h += callusMeterCard({ compact: true });
     h += callusLogCard();
@@ -982,7 +1054,7 @@ function viewTrain() {
   const word = { light: "Too light", spot: "Spot on", heavy: "Too heavy" };
   const range = it.lo === it.hi ? `${it.lo}` : `${it.lo}–${it.hi}`;
   const simple = isSimple();
-  let h = `${trainViewPills()}${cue}<div class="row between"><div><h2>${esc(A.name)} <span class="muted" style="font-weight:500">· ${esc(A.sub)}</span></h2>
+  let h = `${trainViewPills()}${cue}${finishers}<div class="row between"><div><h2>${esc(A.name)} <span class="muted" style="font-weight:500">· ${esc(A.sub)}</span></h2>
     <p class="muted small">Exercise ${A.idx + 1} of ${A.items.length}${A.express ? " · Express" : ""}</p></div>${A.express ? `<span class="pill solid">Express</span>` : A.calibration || !st.calibrated ? `<span class="pill">Calibrating</span>` : ""}</div>
     <div class="progress-dots">${A.items.map((x, i) => `<span class="${x.log.length >= x.sets ? "done" : i === A.idx ? "cur" : ""}"></span>`).join("")}</div>
     <div class="chips">${simple
@@ -996,6 +1068,7 @@ function viewTrain() {
         : `<ol class="cues">${e.cues.map((c) => `<li>${esc(c)}</li>`).join("")}</ol>
       <p class="feel small"><strong>Feel it:</strong> ${esc(e.feel)}</p>
       ${e.kit ? `<p class="muted small">Kit later: ${esc(e.kit)}</p>` : ""}`}
+      ${intensityWorkoutHTML(it.exId)}
     </div>`;
   if (it.log.length) h += `<div class="sets">${it.log.map((s, i) => `<div class="set"><span class="muted">Set ${i + 1}</span><span>${s.reps} ${unit(e)}</span><span>${e.type === "load" ? fmtLoad(e, s.w) : ""}</span><span class="fb-${s.fb} small">${word[s.fb]}</span></div>`).join("")}</div>`;
   h += `<div id="restslot"></div>`;   // the Rest card is drawn here by renderRestCard()
@@ -1052,6 +1125,7 @@ function render() {
   renderOverlay();
   if (overlay === "breath") paintBreathUI({ simple: isSimple(), protocolId: breathPick });
   renderRestUI();
+  paintRestPauseTimer();
   if (restScrollPending) { restScrollPending = false; const c = document.getElementById("restcard"); if (c) requestAnimationFrame(() => c.scrollIntoView({ behavior: "smooth", block: "center" })); }
   restoreNavScroll();
 }
@@ -1861,7 +1935,7 @@ document.addEventListener("click", (ev) => {
   const b = ev.target.closest("[data-act]"); if (!b || b.tagName === "SELECT") return;
   const a = b.dataset.act, v = b.dataset.v;
   if (a === "tab") { setTab(v); }
-  else if (a === "mode") { setMode(v); scrollTo(0, 0); }
+  else if (a === "mode") { intensityOpen = ""; intensityEx = ""; stopRestPauseTimer(); setMode(v); scrollTo(0, 0); }
   else if (a === "simplemore") { simpleOpen[b.dataset.k] = !simpleOpen[b.dataset.k]; render(); }
   else if (a === "timingmore") { simpleOpen.timing = !simpleOpen.timing; render(); }
   else if (a === "tpreset") setTiming({ workout: v });
@@ -1879,8 +1953,8 @@ document.addEventListener("click", (ev) => {
   else if (a === "step") { const i = document.getElementById(b.dataset.f); i.value = String(Math.max(0, Math.round((Number(i.value) + Number(b.dataset.d)) * 100) / 100)); }
   else if (a === "fb") logSet(v);
   else if (a === "undo") undoSet();
-  else if (a === "next") { S.active.idx++; save(); render(); scrollTo(0, 0); }
-  else if (a === "prev") { S.active.idx--; save(); render(); scrollTo(0, 0); }
+  else if (a === "next") { S.active.idx++; intensityOpen = ""; intensityEx = ""; stopRestPauseTimer(); save(); render(); scrollTo(0, 0); }
+  else if (a === "prev") { S.active.idx--; intensityOpen = ""; intensityEx = ""; stopRestPauseTimer(); save(); render(); scrollTo(0, 0); }
   else if (a === "finish") finishSession();
   else if (a === "abandon") abandonSession();
   else if (a === "radj") adjustRest(Number(v));
@@ -1927,7 +2001,21 @@ document.addEventListener("click", (ev) => {
   else if (a === "eatday") { eatDay = Number(v); saveNav(); render(); }
   else if (a === "eatview") { eatView = v === "clean" ? "clean" : "plan"; cleanOpen = ""; saveNav(); render(); scrollTo(0, 0); }
   else if (a === "cfopen") { cleanOpen = cleanOpen === v ? "" : v; render(); }
-  else if (a === "trainview") { trainView = v === "posture" ? "posture" : "workout"; postureOpen = ""; saveNav(); render(); scrollTo(0, 0); }
+  else if (a === "trainview") { trainView = v === "posture" ? "posture" : "workout"; postureOpen = ""; intensityOpen = ""; intensityEx = ""; stopRestPauseTimer(); saveNav(); render(); scrollTo(0, 0); }
+  else if (a === "intform") { const p = loadIntensity(); setFormOk(!p.formOk); if (!loadIntensity().unlocked) { intensityOpen = ""; intensityEx = ""; stopRestPauseTimer(); } render(); }
+  else if (a === "intunlock") {
+    const p = loadIntensity();
+    if (!p.unlocked && !p.formOk) { toast("Confirm baseline form and control first"); return; }
+    setUnlocked(!p.unlocked); intensityOpen = ""; intensityEx = ""; stopRestPauseTimer(); render();
+  }
+  else if (a === "intopen") {
+    const ex = b.dataset.ex || (S.active ? cur()?.exId : "") || "";
+    if (intensityOpen === v && intensityEx === ex) { intensityOpen = ""; intensityEx = ""; stopRestPauseTimer(); }
+    else { intensityOpen = v; intensityEx = ex; if (v !== "restpause") stopRestPauseTimer(); }
+    render();
+  }
+  else if (a === "inttick") { toggleIntensityTick(v, b.dataset.m); render(); }
+  else if (a === "inttimer") { startRestPauseTimer(); }
   else if (a === "posturearea") { toggleArea(v); render(); }
   else if (a === "posturestature") { setStature(v); render(); }
   else if (a === "posturetick") { toggleTick(v); render(); }
@@ -1994,4 +2082,4 @@ render();
 renderRestUI();
 tickRest();
 syncPlan();
-window.__totem = { get state() { return S; }, get plan() { return PLAN; }, EX, dayPlan, weekShop, buildBackup, parseBackup, get backupMeta() { return BK; }, packTicks, plannedSession, get mode() { return MODE; }, expressMeta, timingSchedule, nextTimingItem, get timing() { return TIMING; }, get tab() { return tab; }, get eatView() { return eatView; }, get trainView() { return trainView; }, loadPosture, callusTotal, callusStreak, get breath() { return breathActive(); } };
+window.__totem = { get state() { return S; }, get plan() { return PLAN; }, EX, dayPlan, weekShop, buildBackup, parseBackup, get backupMeta() { return BK; }, packTicks, plannedSession, get mode() { return MODE; }, expressMeta, timingSchedule, nextTimingItem, get timing() { return TIMING; }, get tab() { return tab; }, get eatView() { return eatView; }, get trainView() { return trainView; }, loadPosture, loadIntensity, callusTotal, callusStreak, get breath() { return breathActive(); } };
