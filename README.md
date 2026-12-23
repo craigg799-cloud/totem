@@ -7,7 +7,7 @@ Craig's offline-first training PWA. Plain static files, no build step, no server
     open http://localhost:8765/
 
 ## What's inside
-- `index.html`, `styles.css`, `js/app.js`, `js/breath.js`, `js/cleanfood.js`, `js/posture.js`: the app (Today, Tomorrow pack list, Train, Posture check-in, Eat, Clean Food guide, Smart Timing, Simple / Pro mode, rest timer, guided breathing, Focus, Settings, backup). Reloading (pull-to-refresh, manual reload, or a service-worker update) stays on the tab and Eat / Train sub-view you were on, including when an installed PWA reloads `start_url` or the original shortcut URL.
+- `index.html`, `styles.css`, `js/app.js`, `js/breath.js`, `js/cleanfood.js`, `js/posture.js`, `js/intensity.js`: the app (Today, Tomorrow pack list, Train, Posture check-in, Pro Finishers, Eat, Clean Food guide, Smart Timing, Simple / Pro mode, rest timer, guided breathing, Focus, Settings, backup). Reloading (pull-to-refresh, manual reload, or a service-worker update) stays on the tab and Eat / Train sub-view you were on, including when an installed PWA reloads `start_url` or the original shortcut URL.
 - `data/plan.json`: **the synced plan**: meals, phase timings, shop items, tips, sessions, week plan, quotes
 - `js/plan.js`: exercise metadata and calibration seeds, plus a bundled fallback copy of sessions, week plan and quotes
 - `js/library.js`: the 31 exercise loops (generated from `exercises/exercises.json`)
@@ -56,7 +56,7 @@ Where things live in `data/plan.json`:
 - `sessions`, `weekPlan`: training sessions (exercise ids must exist in the app's library or the session is ignored) and the session for each weekday.
 
 Things that stay on the phone and are never touched by a plan push: logged sessions, working weights, settings,
-the rota anchor, week swaps, day-type overrides, tomorrow session switches, shop ticks and Focus logs (`localStorage` key `totem.v1`). Tomorrow pack ticks live under `totem.pack.YYYY-MM-DD` (tomorrow’s date) and reset when the date rolls over. Workout time and bedtime live under `totem.timing`. Daily Smart Timing ticks live under `totem.timing.ticks.YYYY-MM-DD`. Breathing cue prefs live under `totem.breath`. Posture check-in areas, stature, and daily drill ticks live under `totem.posture`.
+the rota anchor, week swaps, day-type overrides, tomorrow session switches, shop ticks and Focus logs (`localStorage` key `totem.v1`). Tomorrow pack ticks live under `totem.pack.YYYY-MM-DD` (tomorrow’s date) and reset when the date rolls over. Workout time and bedtime live under `totem.timing`. Daily Smart Timing ticks live under `totem.timing.ticks.YYYY-MM-DD`. Breathing cue prefs live under `totem.breath`. Posture check-in areas, stature, and daily drill ticks live under `totem.posture`. Pro Finishers unlock, the baseline-form check, and daily finisher ticks live under `totem.intensity`.
 
 ## Tomorrow
 Open the **Tomorrow** tab in the evening. It shows the next session (with target sets, reps and weights from your logs), the food to pack, and the supplement and kit checklist. Switch tomorrow’s session — for example Home 1 legs, Home 2 push, or Rest day — and the food and supplements update with it. Tick items as they go in the bag; when every box is ticked the screen shows **Ready for tomorrow**.
@@ -96,6 +96,17 @@ Toggle the areas that feel tight, stiff, or in need of attention. TOTEM then bui
 When one or more areas are selected, Workout shows a single compact cue (`Posture warm-up: 3 drills ready →`) that jumps to Posture.
 
 The notes are general mobility and movement-prep guidance, not medical or diagnostic advice. Stop if you feel sharp pain, pinching, or numbness, and see a physio or GP for persistent pain or injury.
+
+## Pro Finishers (Lengthened Partials & Rest-Pause)
+Pro Mode only. Train → Workout shows a compact **Pro Finishers** strip. Tick **Baseline form and control are solid**, then unlock. Simple Mode stays unchanged: no strip and no badges.
+
+When unlocked, eligible exercises show small tap-to-expand badges:
+- **+ Partials** on safe stretched-position moves (heel-elevated or deep squats, leg press, calf raises, RDLs and hamstring curls, machine presses, rows and pulldowns, overhead extensions). Never on unspotted heavy axial free-weight lifts such as the barbell squat.
+- **Rest-Pause** on suitable machine, cable, dumbbell, and bodyweight finishers, with a 15 s mini-rest countdown inside the cue.
+
+Each expanded cue has a **Finisher logged today** tick. Ticks reset each day. Unlock state and ticks live under `totem.intensity` and travel with the Google Drive backup.
+
+Final set only — never trade joint control for extra reps. These are general training cues, not medical advice.
 
 ## Exercise drawings: fix one or add one
 
