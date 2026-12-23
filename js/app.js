@@ -402,7 +402,7 @@ function toggleCallus() {
   if (!t.callus) t.callusNote = "";
   if (t.callus) upsertCallusRep(t); else removeCallusRep(t.id);
   save(); render();
-  toast(t.callus ? "Callus Rep logged. Showed up on a hard day." : "Callus Rep removed");
+  toast(t.callus ? "Focus logged. Showed up on a hard day." : "Focus removed");
 }
 function setCallusNote(note) {
   const t = todayCallusTarget();
@@ -412,18 +412,18 @@ function setCallusNote(note) {
 }
 function callusMeterCard({ compact = false } = {}) {
   const total = callusTotal(), streak = callusStreak();
-  return `<div class="card callus-meter"><div class="row between"><h3>Mental Callus</h3><span class="pill ${total ? "solid" : ""}">${total} ${total === 1 ? "rep" : "reps"}</span></div>
+  return `<div class="card callus-meter"><div class="row between"><h3>Focus</h3><span class="pill ${total ? "solid" : ""}">${total} logged</span></div>
     <div class="simple-targets">
-      <div class="st"><span class="muted small">Callus Reps</span><strong>${total}</strong></div>
+      <div class="st"><span class="muted small">Focus</span><strong>${total}</strong></div>
       <div class="st"><span class="muted small">Current streak</span><strong>${streak} ${streak === 1 ? "day" : "days"}</strong></div>
     </div>
-    ${compact ? "" : `<p class="muted small">Discipline over motivation. A Callus Rep is showing up on a hard day — Express counts, and so does pushing safely past the quit point.</p>`}</div>`;
+    ${compact ? "" : `<p class="muted small">Discipline over motivation. Log Focus when you show up on a hard day — Express counts, and so does pushing safely past the quit point.</p>`}</div>`;
 }
 function callusLogCard({ simple = false } = {}) {
   const t = todayCallusTarget();
   const on = !!t?.callus;
-  const label = simple ? (on ? "Showed up today ✓" : "Showed up today") : (on ? "Callus Rep logged" : "Callus Rep — Showed up on a hard day");
-  let h = `<div class="card callus-log ${on ? "on" : ""}"><div class="row between"><h3>${simple ? "Hard day?" : "Callus Rep"}</h3>${on ? `<span class="pill solid">Logged</span>` : ""}</div>`;
+  const label = simple ? (on ? "Showed up today ✓" : "Showed up today") : (on ? "Focus logged" : "Showed up on a hard day");
+  let h = `<div class="card callus-log ${on ? "on" : ""}"><div class="row between"><h3>${simple ? "Focus" : "Log Focus"}</h3>${on ? `<span class="pill solid">Logged</span>` : ""}</div>`;
   if (!simple) h += `<p class="muted small">Tap if today was a rough, low-energy session, or if you pushed safely past the mental quit point.</p>`;
   h += `<button class="btn ${on ? "primary" : "ghost"} block" data-act="callus">${label}</button>`;
   if (!simple && on) h += `<input class="callus-note" id="callusNote" maxlength="80" placeholder="Optional one-line note" value="${esc(t.callusNote || "")}">`;
@@ -432,8 +432,8 @@ function callusLogCard({ simple = false } = {}) {
 }
 function callusHistoryCard() {
   const reps = callusReps();
-  if (!reps.length) return `<div class="card"><h3>Callus Reps history</h3><p class="muted small">No Callus Reps yet. Mark a hard-day session on Today or Train.</p></div>`;
-  return `<div class="card"><h3>Callus Reps history</h3><div class="list small">${reps.slice(0, 30).map((r) =>
+  if (!reps.length) return `<div class="card"><h3>Focus history</h3><p class="muted small">No Focus logged yet. Mark a hard-day session on Today or Train.</p></div>`;
+  return `<div class="card"><h3>Focus history</h3><div class="list small">${reps.slice(0, 30).map((r) =>
     `<div class="li"><span>${esc(r.name || "Session")}${r.express ? ' <span class="muted">· Express</span>' : ""}${r.note ? `<div class="muted">${esc(r.note)}</div>` : ""}</span><span class="muted">${fmtDate(r.date)}</span></div>`).join("")}</div></div>`;
 }
 
@@ -1013,7 +1013,7 @@ function viewProgress() {
   h += callusMeterCard();
   if (!isSimple()) h += callusHistoryCard();
   if (S.sessions.length) h += `<div class="card"><h3>Logged sessions</h3><div class="list small">${S.sessions.slice(0, 20).map((s) =>
-    `<div class="li"><span>${esc(s.name)} · ${esc(s.sub)}${s.express ? ' <span class="muted">· Express</span>' : ""}${s.callus ? ' <span class="muted">· Callus Rep</span>' : ""}${s.calibration ? ' <span class="muted">· calibration</span>' : ""}</span><span class="muted">${fmtDate(s.date)}</span></div>`).join("")}</div></div>`;
+    `<div class="li"><span>${esc(s.name)} · ${esc(s.sub)}${s.express ? ' <span class="muted">· Express</span>' : ""}${s.callus ? ' <span class="muted">· Focus</span>' : ""}${s.calibration ? ' <span class="muted">· calibration</span>' : ""}</span><span class="muted">${fmtDate(s.date)}</span></div>`).join("")}</div></div>`;
   const known = Object.entries(S.ex).filter(([, v]) => v.n > 0);
   if (known.length) h += `<div class="card"><h3>Working weights</h3><div class="list small">${known.map(([id, v]) => { const e = EX[id];
     return `<div class="li"><span>${esc(e.name)}${v.calibrated ? "" : ' <span class="muted">· calibrating</span>'}</span><span>${e.type === "load" ? fmtLoad(e, v.w) + " × " + v.reps : v.reps + " " + unit(e)}</span></div>`; }).join("")}</div></div>`;

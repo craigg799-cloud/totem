@@ -7,7 +7,7 @@ Craig's offline-first training PWA. Plain static files, no build step, no server
     open http://localhost:8765/
 
 ## What's inside
-- `index.html`, `styles.css`, `js/app.js`, `js/breath.js`: the app (Today, Tomorrow pack list, Train, Eat, Smart Timing, Simple / Pro mode, rest timer, guided breathing, Mental Callus, Settings, backup). Reloading (pull-to-refresh, manual reload, or a service-worker update) stays on the tab you were on, including when an installed PWA reloads `start_url` or the original shortcut URL.
+- `index.html`, `styles.css`, `js/app.js`, `js/breath.js`: the app (Today, Tomorrow pack list, Train, Eat, Smart Timing, Simple / Pro mode, rest timer, guided breathing, Focus, Settings, backup). Reloading (pull-to-refresh, manual reload, or a service-worker update) stays on the tab you were on, including when an installed PWA reloads `start_url` or the original shortcut URL.
 - `data/plan.json`: **the synced plan**: meals, phase timings, shop items, tips, sessions, week plan, quotes
 - `js/plan.js`: exercise metadata and calibration seeds, plus a bundled fallback copy of sessions, week plan and quotes
 - `js/library.js`: the 31 exercise loops (generated from `exercises/exercises.json`)
@@ -56,7 +56,7 @@ Where things live in `data/plan.json`:
 - `sessions`, `weekPlan`: training sessions (exercise ids must exist in the app's library or the session is ignored) and the session for each weekday.
 
 Things that stay on the phone and are never touched by a plan push: logged sessions, working weights, settings,
-the rota anchor, week swaps, day-type overrides, tomorrow session switches, shop ticks and Callus Reps (`localStorage` key `totem.v1`). Tomorrow pack ticks live under `totem.pack.YYYY-MM-DD` (tomorrow’s date) and reset when the date rolls over. Workout time and bedtime live under `totem.timing`. Daily Smart Timing ticks live under `totem.timing.ticks.YYYY-MM-DD`. Breathing cue prefs live under `totem.breath`.
+the rota anchor, week swaps, day-type overrides, tomorrow session switches, shop ticks and Focus logs (`localStorage` key `totem.v1`). Tomorrow pack ticks live under `totem.pack.YYYY-MM-DD` (tomorrow’s date) and reset when the date rolls over. Workout time and bedtime live under `totem.timing`. Daily Smart Timing ticks live under `totem.timing.ticks.YYYY-MM-DD`. Breathing cue prefs live under `totem.breath`.
 
 ## Tomorrow
 Open the **Tomorrow** tab in the evening. It shows the next session (with target sets, reps and weights from your logs), the food to pack, and the supplement and kit checklist. Switch tomorrow’s session — for example Home 1 legs, Home 2 push, or Rest day — and the food and supplements update with it. Tick items as they go in the bag; when every box is ticked the screen shows **Ready for tomorrow**.
@@ -129,5 +129,5 @@ Today and Train open a **Guided breathing** panel with a pacing ring, phase text
 
 Simple Mode offers Pre-Set Focus and Between-Set Recovery only. The panel always shows a safety note: seated or safe standing space only; stop if dizzy; never while driving or in/near water; no forced hyperventilation. Optional gentle vibration and a soft tone mark each phase change.
 
-## Mental Callus
-TOTEM rewards showing up on hard days. After a session is logged (Express counts), tap **Callus Rep — Showed up on a hard day** (Simple Mode: **Showed up today**). Pro Mode can add a one-line note. Today and Progress show the total Callus Reps and current streak. Pro Progress also lists Callus Rep history. The log lives in `totem.v1` and is included in Google Drive backups.
+## Focus
+TOTEM rewards showing up on hard days. After a session is logged (Express counts), tap **Showed up on a hard day** in Pro Mode (**Log Focus**) or **Showed up today** in Simple Mode. Pro Mode can add a one-line note. Today and Progress show the Focus counter and current streak. Pro Progress also lists Focus history. The log lives in `totem.v1` and is included in Google Drive backups.

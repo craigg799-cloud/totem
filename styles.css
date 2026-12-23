@@ -310,7 +310,7 @@ select.sel { width: 100%; padding: 12px; border-radius: 12px; background: var(--
 .anytime { margin: 8px 0 0; font-size: 15px; font-weight: 700; color: var(--accent); }
 .timing-next .flag { margin-top: 2px; }
 
-/* guided breathing + mental callus */
+/* guided breathing + Focus */
 .breath-safe { line-height: 1.4; }
 .breath-launch .li { align-items: flex-start; }
 .breath-overlay .wrap { padding-bottom: calc(28px + env(safe-area-inset-bottom)); }
