@@ -719,6 +719,7 @@ function viewTodaySimple() {
   const xp = expressMeta(key);
   let h = `<div class="row between"><h1>${greeting()}, Craig</h1><span class="pill">${PHASES[p]}</span></div>`;
   h += `<p class="muted small">Simple Mode · showing up counts. Keep the streak alive.</p>`;
+  h += scienceTipCard();
   h += callusMeterCard({ compact: true });
   h += callusLogCard({ simple: true });
   h += breathLaunchCard({ simple: true });
@@ -766,6 +767,7 @@ function viewToday() {
   const p = phaseIndex(), key = plannedSession(), today = iso(new Date());
   const doneToday = S.sessions.filter((s) => s.date === today);
   let h = `<div class="row between"><h1>${greeting()}, Craig</h1><span class="pill">${PHASES[p]}</span></div>`;
+  h += scienceTipCard();
   h += callusMeterCard();
   h += tomorrowPrepCard();
   if (S.settings.deload) h += `<div class="card"><div class="row"><span class="pill warn">Deload week</span></div><p class="muted">Knees-over-toes work, lighter loads. Let the joints catch up.</p></div>`;
@@ -1070,7 +1072,7 @@ function viewTrain() {
       ${e.kit ? `<p class="muted small">Kit later: ${esc(e.kit)}</p>` : ""}`}
       ${intensityWorkoutHTML(it.exId)}
     </div>`;
-  if (it.log.length) h += `<div class="sets">${it.log.map((s, i) => `<div class="set"><span class="muted">Set ${i + 1}</span><span>${s.reps} ${unit(e)}</span><span>${e.type === "load" ? fmtLoad(e, s.w) : ""}</span><span class="fb-${s.fb} small">${word[s.fb]}</span></div>`).join("")}</div>`;
+  if (it.log.length) h += `<div class="sets">${it.log.map((s, i) => `<div class="set${i === it.log.length - 1 ? " just" : ""}"><span class="muted">Set ${i + 1}</span><span>${s.reps} ${unit(e)}</span><span>${e.type === "load" ? fmtLoad(e, s.w) : ""}</span><span class="fb-${s.fb} small">${word[s.fb]}</span></div>`).join("")}</div>`;
   h += `<div id="restslot"></div>`;   // the Rest card is drawn here by renderRestCard()
   h += `<div class="card"><div class="row between"><h3>${done ? "Extra set?" : `Set ${it.log.length + 1} of ${it.sets}`}</h3>${it.log.length ? `<button class="chip" data-act="undo">Undo last</button>` : ""}</div>
     <div class="steppers ${e.type === "load" ? "" : "one"}">
@@ -1208,6 +1210,29 @@ function foodHeader(title) {
 }
 const planFoot = () => `<p class="muted small" style="text-align:center">${PLAN?.updated ? `Plan updated ${fmtDate(PLAN.updated)}` : ""}</p>`;
 const tipCard = (kind) => { const t = PLAN.tips?.[kind] || []; return t.length ? `<div class="card tip"><span class="muted small">Tip of the day</span><p>${esc(t[dayOfYear() % t.length])}</p></div>` : ""; };
+const SCIENCE_TIPS = [
+  { tip: "Load the stretch: controlled depth on squats and RDLs beats short, bouncy reps.", why: "Stretch-mediated hypertrophy is the extra growth signal from loading a muscle in a lengthened position. Own the bottom of the rep, then drive up. General training guidance, not medical advice." },
+  { tip: "Pace protein: 4–5 feeds of 25–40g beats one huge plate at night.", why: "Daily protein total still matters most, but spacing feeds every 3–4 hours keeps muscle protein synthesis ticking. Shakes count. Aim toward 180–200g." },
+  { tip: "Keep the last coffee about 8 hours before bed so sleep can repair.", why: "Caffeine has a long tail. A late pre-workout coffee can steal deep sleep even if you still drop off. Move training earlier, or skip the caffeine." },
+  { tip: "Between sets, a nasal inhale and slow nasal exhale settle the heart rate.", why: "Nasal recovery breathing is a simple way to downshift after a hard set without extra fatigue. Save mouth gasping for the last reps, then return to the nose. Stop if you feel dizzy." },
+  { tip: "Cook with olive oil, rapeseed or ghee. Save delicate seed oils for dressings.", why: "High heat is hard on fragile oils. A stable cooking fat keeps flavour cleaner and avoids a smoking pan. This is kitchen guidance, not dietetic advice." },
+  { tip: "Consistency beats a perfect week. Hit the session, even the Express version.", why: "Muscle, tendons and habits respond to repeated weeks, not heroic one-offs. Showing up on a low-energy day keeps the chain intact." },
+  { tip: "Lengthened partials are a finisher, only after full-range form is solid.", why: "Partial reps in the stretched position can add stimulus on safe machines and supported moves. Keep joint control first, and skip them on unspotted heavy free-weight lifts." },
+  { tip: "Protect bedtime like a training slot. Repair happens while you sleep.", why: "Sleep is when hormones, glycogen and tissue repair catch up. A regular wind-down beats chasing a late session and a short night." },
+  { tip: "Pair protein with fibre: veg, oats or beans keep shift-day digestion steadier.", why: "Fibre slows the meal, supports gut comfort and helps you stay fuller between feeds. It sits alongside the protein target, not instead of it." },
+  { tip: "Give compounds a proper rest. Rushing the next heavy set costs reps.", why: "Hard multi-joint sets often need around two minutes, sometimes more. Isolation work can be shorter. Quality of the next set matters more than looking busy." },
+  { tip: "Warm up through the full range before working weight, especially on knee days.", why: "Easy reps in the stretched position prepare tendons and joints. Jumping straight to the top set is how form leaks. Stop if you feel sharp pain." },
+  { tip: "Caffeine 45–60 min pre-training can help, if it still fits the sleep cut-off.", why: "The useful window is close to the session, not all afternoon. If the workout sits too near bedtime, keep the carbs and skip the coffee." },
+  { tip: "Add a rep or a little load only when the top of the range feels honest.", why: "Progressive overload works when the last reps stay controlled. A tidy extra rep beats a sloppy heavier set that you cannot repeat next week." },
+  { tip: "On sweaty shifts, water plus a measured pinch of salt can help. Weigh bicarb.", why: "Sodium losses rise with sweat. Keep electrolyte habits simple, and treat sodium bicarbonate as a weighed, occasional training aid with gut-tolerance checks. Not medical advice." },
+];
+let scienceOpen = false;
+function scienceTipCard() {
+  const tip = SCIENCE_TIPS[dayOfYear() % SCIENCE_TIPS.length];
+  return `<div class="card science-tip"><div class="row between"><span class="eyebrow">Daily Science Tip</span><button class="chip" data-act="sciwhy">${scienceOpen ? "Hide why" : "Why?"}</button></div>
+    <p class="science-line">${esc(tip.tip)}</p>
+    ${scienceOpen ? `<div class="why"><p>${esc(tip.why)}</p></div>` : ""}</div>`;
+}
 const barRow = (label, val, target, txt) => `<div class="meter"><div class="row between small"><span>${label}</span><span>${txt}</span></div><div class="bar"><span style="width:${Math.min(100, Math.round((val / target) * 100))}%"></span></div></div>`;
 
 // ---------- smart timing (workout + bedtime anchors) ----------
@@ -1298,8 +1323,8 @@ function timingSchedule(date) {
   if (bicarbOk) items.push({
     id: "bicarb", start: work - 180, end: work - 60, clock: true, highlight: true,
     time: winLabel(work - 180, work - 60),
-    title: "Bicarb 9g starter · skip salt under the tongue today",
-    why: "On legs or other hard sessions, sodium bicarbonate 60–180 min before training can help buffer hard efforts. Start at 9g in water with food so you can judge gut tolerance. Keep it to 2–3 times a week.",
+    title: "Bicarb 9g starter · Sublingual mix: 1/3rd bicarb + a pinch of salt under the tongue",
+    why: "On legs or other hard sessions, sodium bicarbonate 60–180 min before training can help buffer hard efforts. Start at 9g so you can judge gut tolerance. Sublingual mix: 1/3rd bicarb + a pinch of salt under the tongue. Keep it to 2–3 times a week.",
     safety: "Weigh the dose, never guess. Ramp slowly if your stomach complains. Not medical advice — speak to a GP if you have blood pressure, kidney issues, or take medication.",
   });
   if (train) {
@@ -1390,7 +1415,7 @@ function timingFullCard(date, { tickable = true, anchors = true } = {}) {
     <p class="muted small">Windows follow workout ${esc(TIMING.workout)} and bedtime ${esc(TIMING.bedtime)}. Rest days drop the training-only slots.</p>`;
   if (anchors) h += timingAnchors();
   h += caffeineWarnBanner(sch);
-  if (sch.bicarbOk) h += `<div class="flag warn">Legs / hard day · bicarb window open. Skip added salt today.</div>`;
+  if (sch.bicarbOk) h += `<div class="flag warn">Legs / hard day · bicarb window open. Sublingual mix: 1/3rd bicarb + a pinch of salt under the tongue.</div>`;
   else if (sch.legs && sch.used >= 3) h += `<div class="flag warn">Already ${sch.used} bicarb days this week · skip bicarb. Salt under the tongue instead.</div>`;
   h += `<div class="tlist">${sch.items.map((it) => timingRow(it, ticks, tickable)).join("")}</div>
     <h4 class="anytime">Any-time daily habits</h4>
@@ -1506,7 +1531,7 @@ const PREP_FALLBACK = {
     { id: "mct", name: "C8 MCT", dose: "1 tsp (building toward 1 tbsp)", when: "always", timing: "With breakfast" },
     { id: "fish", name: "Fish oil", dose: "5–7.5 ml", when: "always", timing: "With breakfast", optional: "Flaxseed oil if you want it" },
     { id: "intra", name: "Dextrose + clear whey", dose: "30–50g dextrose + 1 scoop clear whey", when: "train", timing: "Intra-workout" },
-    { id: "bicarb", name: "Bicarb", dose: "9g in 500 ml water", when: "legs", timing: "1–2 hours before training, with food", note: "Max 2–3 times a week. Skip added salt today." },
+    { id: "bicarb", name: "Bicarb", dose: "9g starter", when: "legs", timing: "1–2 hours before training, with food", note: "Sublingual mix: 1/3rd bicarb + a pinch of salt under the tongue. Max 2–3 times a week." },
     { id: "salt", name: "Salt under the tongue", dose: "Pinch of salt", when: "nobicarb", timing: "Before training, or with a meal on rest days" },
   ],
   kit: { gym: ["Gym kit", "Training shoes", "Water bottle", "Towel"], home: ["Training shoes", "Water bottle"], ferry: ["Water bottle"], core: ["Water bottle"], deload: ["Training shoes", "Water bottle"], rest: ["Water bottle"] },
@@ -1680,7 +1705,7 @@ function viewTomorrowFull() {
     <p class="muted small">${esc(prepPlan().proteinNote || "180–200g protein, shakes included.")} ${dp.kcal.toLocaleString("en-GB")} kcal on tomorrow’s plan.</p>
     <div class="ticks">${food.map((f) => tickRow(f.id, ticks, f.name, f.detail)).join("")}</div></div>`;
   h += `<div class="card"><h3>Supplements</h3>`;
-  if (bicarbOk) h += `<div class="flag warn">Bicarb day · skip added salt. Weigh 9g, never guess.</div>`;
+  if (bicarbOk) h += `<div class="flag warn">Bicarb day · Sublingual mix: 1/3rd bicarb + a pinch of salt under the tongue. Weigh 9g, never guess.</div>`;
   else if (dp.type === "legs" && used >= 3) h += `<div class="flag warn">Already ${used} bicarb days this week · skip bicarb tomorrow. Salt under the tongue instead.</div>`;
   else h += `<div class="flag">Salt under the tongue · bicarb stays packed away.</div>`;
   h += `<div class="ticks">${supps.map((s) => tickRow("supp:" + s.id, ticks, s.name, [s.dose, s.timing, s.optional, s.note].filter(Boolean).join(" · "))).join("")}</div></div>`;
@@ -2001,6 +2026,7 @@ document.addEventListener("click", (ev) => {
   else if (a === "eatday") { eatDay = Number(v); saveNav(); render(); }
   else if (a === "eatview") { eatView = v === "clean" ? "clean" : "plan"; cleanOpen = ""; saveNav(); render(); scrollTo(0, 0); }
   else if (a === "cfopen") { cleanOpen = cleanOpen === v ? "" : v; render(); }
+  else if (a === "sciwhy") { scienceOpen = !scienceOpen; render(); }
   else if (a === "trainview") { trainView = v === "posture" ? "posture" : "workout"; postureOpen = ""; intensityOpen = ""; intensityEx = ""; stopRestPauseTimer(); saveNav(); render(); scrollTo(0, 0); }
   else if (a === "intform") { const p = loadIntensity(); setFormOk(!p.formOk); if (!loadIntensity().unlocked) { intensityOpen = ""; intensityEx = ""; stopRestPauseTimer(); } render(); }
   else if (a === "intunlock") {

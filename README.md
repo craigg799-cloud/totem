@@ -7,7 +7,7 @@ Craig's offline-first training PWA. Plain static files, no build step, no server
     open http://localhost:8765/
 
 ## What's inside
-- `index.html`, `styles.css`, `js/app.js`, `js/breath.js`, `js/cleanfood.js`, `js/posture.js`, `js/intensity.js`: the app (Today, Tomorrow pack list, Train, Posture check-in, Pro Finishers, Eat, Clean Food guide, Smart Timing, Simple / Pro mode, rest timer, guided breathing, Focus, Settings, backup). Reloading (pull-to-refresh, manual reload, or a service-worker update) stays on the tab and Eat / Train sub-view you were on, including when an installed PWA reloads `start_url` or the original shortcut URL.
+- `index.html`, `styles.css`, `js/app.js`, `js/breath.js`, `js/cleanfood.js`, `js/posture.js`, `js/intensity.js`: the app (Today, Daily Science Tip, Tomorrow pack list, Train, Posture check-in, Pro Finishers, Eat, Clean Food guide, Smart Timing, Simple / Pro mode, rest timer, guided breathing, Focus, Settings, backup). Reloading (pull-to-refresh, manual reload, or a service-worker update) stays on the tab and Eat / Train sub-view you were on, including when an installed PWA reloads `start_url` or the original shortcut URL.
 - `data/plan.json`: **the synced plan**: meals, phase timings, shop items, tips, sessions, week plan, quotes
 - `js/plan.js`: exercise metadata and calibration seeds, plus a bundled fallback copy of sessions, week plan and quotes
 - `js/library.js`: the 31 exercise loops (generated from `exercises/exercises.json`)
@@ -70,7 +70,9 @@ The header has a one-tap **Simple | Pro** switch. The choice is saved in `localS
 Switching mode never reloads the page and does not wipe a session in progress.
 
 ## Smart Timing
-Eat (Pro) shows clock-time windows built from two anchors: **Workout** (default 17:30, with Early / Afternoon / Evening presets) and **Bedtime** (default 22:30). Change either time and the windows move with it. Legs / hard days add the bicarb window (9g starter, skip salt under the tongue). Training days add pre-workout carbs and caffeine, optional collagen + vitamin C, and intra-workout fuel on legs or sessions over 60 min. Rest days keep fish oil + D3 with a fat meal, protein pacing, pre-bed slow protein, and the any-time habits (creatine, magnesium). If the workout sits too close to bedtime, TOTEM warns that caffeine is past the ~8 hour cut-off.
+Eat (Pro) shows clock-time windows built from two anchors: **Workout** (default 17:30, with Early / Afternoon / Evening presets) and **Bedtime** (default 22:30). Change either time and the windows move with it. Legs / hard days add the bicarb window (9g starter, 60–180 min before training). The cue includes **Sublingual mix: 1/3rd bicarb + a pinch of salt under the tongue**, plus the gut-tolerance and non-medical safety note. Training days add pre-workout carbs and caffeine, optional collagen + vitamin C, and intra-workout fuel on legs or sessions over 60 min. Rest days keep fish oil + D3 with a fat meal, protein pacing, pre-bed slow protein, and the any-time habits (creatine, magnesium). If the workout sits too close to bedtime, TOTEM warns that caffeine is past the ~8 hour cut-off.
+
+Today shows a compact **Daily Science Tip** that rotates by date, with a tap-to-expand Why note.
 
 Today shows the next timing window. Tomorrow lists the next day’s cues. Simple Mode keeps a single Next Up cue, with one tap to expand the full timeline. Tap a window for a short Why note. Tick windows as you go; ticks are stored per date.
 
