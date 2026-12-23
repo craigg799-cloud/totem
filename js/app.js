@@ -2,6 +2,11 @@ import { LIBRARY } from "./library.js";
 import { META, EXTRAS, SESSIONS, WEEK_PLAN, PHASES, ACCENTS, QUOTES } from "./plan.js";
 import { MUSCLES } from "./muscles.js";
 import { figure, miniFigure, paint, turntable, setAngle, TURN } from "./bodymap.js";
+import {
+  breathLaunchCard, breathOverlayHTML, paintBreathUI, protocolById, recoverCyclesForRest,
+  startBreathSession, pauseBreathSession, resetBreathSession, stopBreathSession, tickBreath,
+  breathRunning, breathActive, breathEnded, breathPrefs, saveBreathPrefs,
+} from "./breath.js";
 
 // ---------- exercise catalogue ----------
 const EX = {};
@@ -55,7 +60,7 @@ function fresh() {
     version: 1,
     startDate: iso(new Date()),
     settings: { accent: "#00E8C4", light: false, deload: false, anchor: { week: iso(mondayOf(new Date())), phase: 0 } },
-    ex: {}, sessions: [], active: null, lastSummary: null, sessionOverride: {},
+    ex: {}, sessions: [], active: null, lastSummary: null, sessionOverride: {}, callus: { reps: [] },
   };
 }
 function load() {
@@ -64,6 +69,7 @@ function load() {
 }
 let S = load() || fresh();
 S.settings.weekOverride ||= {}; S.dayType ||= {}; S.shopTicks ||= {}; S.sessionOverride ||= {};
+S.callus ||= { reps: [] }; if (!Array.isArray(S.callus.reps)) S.callus.reps = [];
 const save = () => localStorage.setItem(KEY, JSON.stringify(S));
 save();
 
@@ -263,7 +269,7 @@ function startSession(key, express = false) {
   const items = express ? meta.items : t.items;
   S.active = {
     id: Date.now().toString(36), tpl: express ? meta.key : key, name: express ? meta.name : t.name, sub: express ? meta.sub : t.sub,
-    date: iso(new Date()), started: Date.now(), idx: 0, calibration: inCalibration(), express: !!express,
+    date: iso(new Date()), started: Date.now(), idx: 0, calibration: inCalibration(), express: !!express, callus: false, callusNote: "",
     items: items.map((it) => ({ planned: it.id, exId: it.id, sets: it.sets, lo: it.lo, hi: it.hi, note: it.note || "", log: [], next: null })),
   };
   S.active.items.forEach((it) => (it.next = suggest(it)));
@@ -349,11 +355,141 @@ function finishSession() {
   const A = S.active;
   const changes = A.items.map(progress).filter(Boolean);
   S.sessions.unshift({ id: A.id, tpl: A.tpl, name: A.name, sub: A.sub, date: A.date, mins: Math.round((Date.now() - A.started) / 60000),
-    calibration: A.calibration, express: !!A.express, items: A.items.filter((i) => i.log.length).map((i) => ({ exId: i.exId, planned: i.planned, log: i.log })) });
+    calibration: A.calibration, express: !!A.express, callus: !!A.callus, callusNote: A.callusNote || "",
+    items: A.items.filter((i) => i.log.length).map((i) => ({ exId: i.exId, planned: i.planned, log: i.log })) });
+  if (A.callus) upsertCallusRep(S.sessions[0]);
   S.lastSummary = { name: `${A.name} · ${A.sub}`, date: A.date, changes };
   S.active = null; save(); closeRest(); render();
 }
-function abandonSession() { if (confirm("Discard this session? Nothing will be logged.")) { S.active = null; save(); stopRest(); render(); } }
+function abandonSession() { if (confirm("Discard this session? Nothing will be logged.")) { if (S.active) removeCallusRep(S.active.id); S.active = null; save(); stopRest(); render(); } }
+
+// ---------- mental callus ----------
+function callusReps() { S.callus ||= { reps: [] }; if (!Array.isArray(S.callus.reps)) S.callus.reps = []; return S.callus.reps; }
+function callusTotal() { return callusReps().length; }
+function callusDates() { return [...new Set(callusReps().map((r) => r.date).filter(Boolean))].sort().reverse(); }
+function callusStreak() {
+  const days = callusDates();
+  if (!days.length) return 0;
+  const today = iso(new Date()), yest = iso(addDays(new Date(), -1));
+  if (days[0] !== today && days[0] !== yest) return 0;
+  let n = 1;
+  for (let i = 1; i < days.length; i++) {
+    if (daysBetween(days[i], days[i - 1]) === 1) n++;
+    else break;
+  }
+  return n;
+}
+function todayCallusTarget() {
+  if (S.active) return S.active;
+  const today = iso(new Date());
+  return S.sessions.find((s) => s.date === today) || null;
+}
+function upsertCallusRep(session) {
+  if (!session?.id) return;
+  const reps = callusReps();
+  const rec = { id: session.id, sessionId: session.id, date: session.date, name: session.name, express: !!session.express, note: session.callusNote || "", at: Date.now() };
+  const i = reps.findIndex((r) => r.sessionId === session.id);
+  if (i >= 0) reps[i] = { ...reps[i], ...rec };
+  else reps.unshift(rec);
+}
+function removeCallusRep(sessionId) {
+  S.callus.reps = callusReps().filter((r) => r.sessionId !== sessionId);
+}
+function toggleCallus() {
+  const t = todayCallusTarget();
+  if (!t) { toast("Log a session first. Express still counts."); return; }
+  t.callus = !t.callus;
+  if (!t.callus) t.callusNote = "";
+  if (t.callus) upsertCallusRep(t); else removeCallusRep(t.id);
+  save(); render();
+  toast(t.callus ? "Focus logged. Showed up on a hard day." : "Focus removed");
+}
+function setCallusNote(note) {
+  const t = todayCallusTarget();
+  if (!t || !t.callus) return;
+  t.callusNote = String(note || "").slice(0, 80);
+  upsertCallusRep(t); save();
+}
+function callusMeterCard({ compact = false } = {}) {
+  const total = callusTotal(), streak = callusStreak();
+  return `<div class="card callus-meter"><div class="row between"><h3>Focus</h3><span class="pill ${total ? "solid" : ""}">${total} logged</span></div>
+    <div class="simple-targets">
+      <div class="st"><span class="muted small">Focus</span><strong>${total}</strong></div>
+      <div class="st"><span class="muted small">Current streak</span><strong>${streak} ${streak === 1 ? "day" : "days"}</strong></div>
+    </div>
+    ${compact ? "" : `<p class="muted small">Discipline over motivation. Log Focus when you show up on a hard day — Express counts, and so does pushing safely past the quit point.</p>`}</div>`;
+}
+function callusLogCard({ simple = false } = {}) {
+  const t = todayCallusTarget();
+  const on = !!t?.callus;
+  const label = simple ? (on ? "Showed up today ✓" : "Showed up today") : (on ? "Focus logged" : "Showed up on a hard day");
+  let h = `<div class="card callus-log ${on ? "on" : ""}"><div class="row between"><h3>${simple ? "Focus" : "Log Focus"}</h3>${on ? `<span class="pill solid">Logged</span>` : ""}</div>`;
+  if (!simple) h += `<p class="muted small">Tap if today was a rough, low-energy session, or if you pushed safely past the mental quit point.</p>`;
+  h += `<button class="btn ${on ? "primary" : "ghost"} block" data-act="callus">${label}</button>`;
+  if (!simple && on) h += `<input class="callus-note" id="callusNote" maxlength="80" placeholder="Optional one-line note" value="${esc(t.callusNote || "")}">`;
+  if (!t) h += `<p class="muted small">Available after you log today’s session. Express still counts.</p>`;
+  return h + `</div>`;
+}
+function callusHistoryCard() {
+  const reps = callusReps();
+  if (!reps.length) return `<div class="card"><h3>Focus history</h3><p class="muted small">No Focus logged yet. Mark a hard-day session on Today or Train.</p></div>`;
+  return `<div class="card"><h3>Focus history</h3><div class="list small">${reps.slice(0, 30).map((r) =>
+    `<div class="li"><span>${esc(r.name || "Session")}${r.express ? ' <span class="muted">· Express</span>' : ""}${r.note ? `<div class="muted">${esc(r.note)}</div>` : ""}</span><span class="muted">${fmtDate(r.date)}</span></div>`).join("")}</div></div>`;
+}
+
+// ---------- guided breathing ----------
+let breathT = null, breathPick = "focus", breathFromRest = false, breathSig = "";
+function openBreath(id, { fromRest = false, auto = false } = {}) {
+  const simple = isSimple();
+  const picked = protocolById(id, { simple });
+  breathPick = picked.id === "gritSlow" ? "grit" : picked.id;
+  if (simple && breathPick === "grit") breathPick = "focus";
+  breathFromRest = !!fromRest;
+  overlay = "breath";
+  if (auto) beginBreath(breathPick);
+  else { stopBreathTimer(); renderOverlay(); }
+}
+function beginBreath(id) {
+  const simple = isSimple();
+  const proto = protocolById(id, { simple });
+  let cycles = proto.cycles;
+  if ((id === "recover" || proto.id === "recover") && breathFromRest && RT) cycles = recoverCyclesForRest(restLeft());
+  startBreathSession(id, { cycles, fromRest: breathFromRest, simple });
+  breathPick = id === "gritSlow" ? "grit" : id;
+  startBreathTimer();
+  syncWake();
+  breathSig = "";
+  renderOverlay();
+  paintBreathUI({ simple, protocolId: breathPick });
+}
+function startBreathTimer() {
+  clearInterval(breathT);
+  breathT = setInterval(() => {
+    const r = tickBreath(Date.now(), { simple: isSimple() });
+    if (r.changedPhase) breathCue(r.snap.phase.id);
+    if (r.endedNow) { breathCue("done"); syncWake(); breathSig = ""; renderOverlay(); }
+    paintBreathUI({ simple: isSimple(), protocolId: breathPick });
+  }, 100);
+}
+function stopBreathTimer() { clearInterval(breathT); breathT = null; }
+function closeBreath() {
+  stopBreathTimer(); stopBreathSession(); breathFromRest = false; overlay = null; breathSig = "";
+  syncWake(); render();
+}
+function breathCue(kind) {
+  if (breathPrefs().mute) return;
+  try { navigator.vibrate?.(kind === "done" ? [40, 40, 80] : 28); } catch (e) {}
+  try {
+    unlockAudio(); if (!actx) return;
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = "sine";
+    o.frequency.value = kind === "exhale" ? 392 : kind === "done" ? 660 : kind === "hold" ? 494 : 523;
+    o.connect(g); g.connect(actx.destination);
+    const t = actx.currentTime;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.08, t + 0.02); g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+    o.start(t); o.stop(t + 0.18);
+  } catch (e) {}
+}
 
 // ---------- rest timer ----------
 // Countdown by timestamp (end = epoch ms), so a reload, a hidden tab or a locked screen never loses time.
@@ -394,6 +530,10 @@ async function holdWake(on) {
     else if (!on && wakeLock) { const w = wakeLock; wakeLock = null; await w.release(); }
   } catch (e) {}
 }
+function syncWake() {
+  const restNeed = !!(RT && !RT.ended && !RT.paused);
+  holdWake(restNeed || breathRunning());
+}
 function swMsg(msg) { try { navigator.serviceWorker?.controller?.postMessage(msg); } catch (e) {} }
 function scheduleNotify() {
   if (!RT || RT.paused || !("Notification" in window) || Notification.permission !== "granted") return;
@@ -406,18 +546,18 @@ function startRest(id, label) {
   RT = { exId: id, total: sec, end: Date.now() + sec * 1000, paused: false, left: sec, label, ended: false };
   saveRun(); restSig = "";
   clearInterval(restT); restT = setInterval(tickRest, 250);
-  holdWake(true); scheduleNotify(); maybeAskNotify(); restScrollPending = true; renderRestUI();
+  syncWake(); scheduleNotify(); maybeAskNotify(); restScrollPending = true; renderRestUI();
 }
 function stopRest() {
   RT = null; saveRun(); restSig = ""; clearInterval(restT); restT = null;
-  holdWake(false); swMsg({ type: "rest-cancel" }); renderRestUI();
+  syncWake(); swMsg({ type: "rest-cancel" }); renderRestUI();
 }
 function closeRest() { stopRest(); }
 function restEnded() {
   RT.ended = true; saveRun();
   const late = Date.now() - RT.end;
   if (late < 90000) { try { navigator.vibrate?.([400, 150, 400, 150, 600]); } catch (e) {} beep(); }
-  holdWake(false); renderRestUI();
+  syncWake(); renderRestUI();
 }
 function tickRest() {
   if (!RT) return;
@@ -436,8 +576,8 @@ function adjustRest(d) {
 }
 function togglePause() {
   if (!RT || RT.ended) return;
-  if (RT.paused) { RT.end = Date.now() + RT.left * 1000; RT.paused = false; holdWake(true); scheduleNotify(); }
-  else { RT.left = restLeft(); RT.paused = true; holdWake(false); swMsg({ type: "rest-cancel" }); }
+  if (RT.paused) { RT.end = Date.now() + RT.left * 1000; RT.paused = false; syncWake(); scheduleNotify(); }
+  else { RT.left = restLeft(); RT.paused = true; syncWake(); swMsg({ type: "rest-cancel" }); }
   saveRun(); renderRestUI();
 }
 function maybeAskNotify() {
@@ -476,6 +616,7 @@ function renderRestUI() {
       <div class="rc-next"><div class="rc-target" id="rcTarget"></div><div class="rc-ex">${esc(EX[RT.exId]?.name ?? "")}</div></div>
       ${go ? `<button class="rb-btn pri rc-wide" data-act="rdone">Done</button>`
         : `<div class="rc-ctl"><button class="rb-btn" data-act="radj" data-v="-15" aria-label="15 seconds less">−15s</button><button class="rb-btn" data-act="rpause" aria-label="${RT.paused ? "Resume" : "Pause"}">${RT.paused ? "▶" : "❚❚"}</button><button class="rb-btn" data-act="radj" data-v="15" aria-label="15 seconds more">+15s</button></div>
+           <button class="rb-btn rc-wide" data-act="breath" data-v="recover" data-from="rest">Breathe through rest</button>
            <button class="rb-btn rc-wide" data-act="rskip">Skip rest</button>`}
       ${ask}</section>`;
   }
@@ -514,10 +655,10 @@ addEventListener("scroll", () => {
 }, { passive: true });
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "hidden") saveNav();
-  if (document.visibilityState === "visible") { if (RT && !RT.ended && !RT.paused) holdWake(true); tickRest(); }
+  if (document.visibilityState === "visible") { syncWake(); tickRest(); if (breathActive()) paintBreathUI({ simple: isSimple(), protocolId: breathPick }); }
 });
 addEventListener("pagehide", saveNav);
-addEventListener("pageshow", () => tickRest());
+addEventListener("pageshow", () => { tickRest(); if (breathActive()) paintBreathUI({ simple: isSimple(), protocolId: breathPick }); });
 // ---------- views ----------
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const ICONS = {
@@ -561,6 +702,9 @@ function viewTodaySimple() {
   const xp = expressMeta(key);
   let h = `<div class="row between"><h1>${greeting()}, Craig</h1><span class="pill">${PHASES[p]}</span></div>`;
   h += `<p class="muted small">Simple Mode · showing up counts. Keep the streak alive.</p>`;
+  h += callusMeterCard({ compact: true });
+  h += callusLogCard({ simple: true });
+  h += breathLaunchCard({ simple: true });
   if (S.active) {
     const A = S.active, done = A.items.filter((i) => i.log.length >= i.sets).length;
     h += `<div class="card express"><div class="row between"><h2>${esc(A.name)}</h2><span class="pill">${A.express ? "Express" : "In progress"}</span></div>
@@ -605,6 +749,7 @@ function viewToday() {
   const p = phaseIndex(), key = plannedSession(), today = iso(new Date());
   const doneToday = S.sessions.filter((s) => s.date === today);
   let h = `<div class="row between"><h1>${greeting()}, Craig</h1><span class="pill">${PHASES[p]}</span></div>`;
+  h += callusMeterCard();
   h += tomorrowPrepCard();
   if (S.settings.deload) h += `<div class="card"><div class="row"><span class="pill warn">Deload week</span></div><p class="muted">Knees-over-toes work, lighter loads. Let the joints catch up.</p></div>`;
   if (inCalibration()) h += `<div class="card"><div class="row between"><h3>Calibration week</h3><span class="pill">Day ${calibrationDay()} of 7</span></div>
@@ -614,9 +759,11 @@ function viewToday() {
     const A = S.active, done = A.items.filter((i) => i.log.length >= i.sets).length;
     h += `<div class="card"><div class="row between"><h2>${esc(A.name)}</h2><span class="pill">${A.express ? "Express" : "In progress"}</span></div><p class="muted">${esc(A.sub)} · ${done} of ${A.items.length} exercises done</p>
       <button class="btn primary block" data-act="tab" data-v="train">Resume session</button></div>`;
+    h += callusLogCard();
   } else if (doneToday.length) {
     const s = doneToday[0];
     h += `<div class="card"><div class="row between"><h2>${esc(s.name)}</h2><span class="pill solid">${s.express ? "Express done" : "Done"}</span></div><p class="muted">${esc(s.sub)} · ${s.items.length} exercises · ${s.mins} min</p></div>`;
+    h += callusLogCard();
   } else if (key) {
     const t = SESSIONS[key];
     h += `<div class="card"><div class="row between"><h2>${t.name}</h2><span class="muted small">${t.mins}</span></div><p class="muted">${t.sub}</p>
@@ -626,6 +773,8 @@ function viewToday() {
     h += `<div class="card"><h2>Rest day</h2><p class="muted">Walk Fern, stretch, drink water. Or pick a short session below.</p></div>`;
   }
   if (S.lastSummary && !S.active) h += summaryCard(S.lastSummary);
+  if (!S.active && !doneToday.length) h += callusLogCard();
+  h += breathLaunchCard();
   h += backupNudge();
   h += nextMealCard();
   h += timingNextCard(new Date(), { eatLink: true });
@@ -769,7 +918,11 @@ document.addEventListener("pointermove", (ev) => {
   if (dragged) { X.angle = (((drag.a - dx * 0.9) % 360) + 360) % 360; setAngle(X.angle); }
 });
 const endDrag = () => { if (drag && dragged) spinTo(Math.round(X.angle / 90) * 90); drag = null; };
-document.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && overlay && overlay.startsWith("lib:")) { overlay = null; render(); } });
+document.addEventListener("keydown", (ev) => {
+  if (ev.key !== "Escape" || !overlay) return;
+  if (overlay.startsWith("lib:")) { overlay = null; render(); }
+  else if (overlay === "breath") closeBreath();
+});
 document.addEventListener("pointerup", endDrag); document.addEventListener("pointercancel", endDrag);
 function viewTrain() {
   if (!S.active) {
@@ -777,6 +930,9 @@ function viewTrain() {
       const key = plannedSession(), xp = expressMeta(key);
       let h = `<h1>Train</h1><p class="muted small">Simple Mode · 15–20 min Express. Get the blood pumping.</p>`;
       if (S.lastSummary) h += summaryCard(S.lastSummary);
+      h += callusMeterCard({ compact: true });
+      h += callusLogCard({ simple: true });
+      h += breathLaunchCard({ simple: true });
       h += `<div class="card express"><div class="row between"><h2>${esc(xp.name)}</h2><span class="pill solid">15–20 min</span></div>
         <p class="muted">${esc(xp.sub)}</p>
         <div class="pace"><span>3–4 moves</span><span>2 sets</span><span>Keep the streak</span></div>
@@ -795,6 +951,9 @@ function viewTrain() {
     }
     let h = `<h1>Train</h1>`;
     if (S.lastSummary) h += summaryCard(S.lastSummary);
+    h += callusMeterCard({ compact: true });
+    h += callusLogCard();
+    h += breathLaunchCard();
     h += exploreCards();
     h += `<div class="card"><h3>Start a session</h3><div class="list">${Object.entries(SESSIONS).map(([k, t]) =>
       `<div class="li"><span><strong>${t.name}</strong> <span class="muted small">· ${t.sub}</span></span><button class="chip" data-act="start" data-v="${k}">Start</button></div>`).join("")}</div></div>`;
@@ -809,6 +968,9 @@ function viewTrain() {
   let h = `<div class="row between"><div><h2>${esc(A.name)} <span class="muted" style="font-weight:500">· ${esc(A.sub)}</span></h2>
     <p class="muted small">Exercise ${A.idx + 1} of ${A.items.length}${A.express ? " · Express" : ""}</p></div>${A.express ? `<span class="pill solid">Express</span>` : A.calibration || !st.calibrated ? `<span class="pill">Calibrating</span>` : ""}</div>
     <div class="progress-dots">${A.items.map((x, i) => `<span class="${x.log.length >= x.sets ? "done" : i === A.idx ? "cur" : ""}"></span>`).join("")}</div>
+    <div class="chips">${simple
+      ? `<button class="chip" data-act="breath" data-v="focus">Pre-set focus</button><button class="chip" data-act="breath" data-v="recover">Between-set breath</button>`
+      : `<button class="chip" data-act="breath" data-v="focus">Pre-set focus</button><button class="chip" data-act="breath" data-v="recover">Between-set</button><button class="chip" data-act="breath" data-v="grit">Mental grit</button>`}</div>
     <div class="card">${loopBlock(e)}
       <div><h1 style="font-size:24px">${esc(e.name)}</h1><p class="muted small">${esc(e.equipment)}${it.exId !== it.planned ? ` · swapped from ${esc(EX[it.planned].name)}` : ""}</p></div>
       <p class="target"><strong>${it.sets} sets · ${range} ${unit(e)}</strong>${e.type === "load" ? ` · ${fmtLoad(e, nx.w)}` : ""}${it.note ? ` <span class="muted">· ${esc(it.note)}</span>` : ""}</p>
@@ -834,6 +996,7 @@ function viewTrain() {
     h += `<div class="card"><h3>Swap exercise</h3><select class="sel" id="swapSel" data-act="swap"><option value="">Choose a replacement…</option>
       ${alts.map((x) => `<option value="${x.id}">${esc(x.name)}${x.group === e.group ? "" : " (other)"}</option>`).join("")}</select></div>`;
   }
+  h += callusLogCard({ simple });
   h += `<div class="row" style="gap:8px">
     <button class="btn ghost" style="flex:1" data-act="prev" ${A.idx === 0 ? "disabled" : ""}>Back</button>
     ${lastEx ? `<button class="btn primary" style="flex:2" data-act="finish">Finish session</button>` : `<button class="btn ${done ? "primary" : "ghost"}" style="flex:2" data-act="next">Next exercise</button>`}
@@ -847,8 +1010,10 @@ function viewPlaceholder(title, phase, lines) {
 }
 function viewProgress() {
   let h = viewPlaceholder("Progress", "Coming in phase 3", ["Fresh PB totem to climb", "Weekly check-in and smoothed weight trend", "Weekly muscle-mannequin summary"]);
+  h += callusMeterCard();
+  if (!isSimple()) h += callusHistoryCard();
   if (S.sessions.length) h += `<div class="card"><h3>Logged sessions</h3><div class="list small">${S.sessions.slice(0, 20).map((s) =>
-    `<div class="li"><span>${esc(s.name)} · ${esc(s.sub)}${s.express ? ' <span class="muted">· Express</span>' : ""}${s.calibration ? ' <span class="muted">· calibration</span>' : ""}</span><span class="muted">${fmtDate(s.date)}</span></div>`).join("")}</div></div>`;
+    `<div class="li"><span>${esc(s.name)} · ${esc(s.sub)}${s.express ? ' <span class="muted">· Express</span>' : ""}${s.callus ? ' <span class="muted">· Focus</span>' : ""}${s.calibration ? ' <span class="muted">· calibration</span>' : ""}</span><span class="muted">${fmtDate(s.date)}</span></div>`).join("")}</div></div>`;
   const known = Object.entries(S.ex).filter(([, v]) => v.n > 0);
   if (known.length) h += `<div class="card"><h3>Working weights</h3><div class="list small">${known.map(([id, v]) => { const e = EX[id];
     return `<div class="li"><span>${esc(e.name)}${v.calibrated ? "" : ' <span class="muted">· calibrating</span>'}</span><span>${e.type === "load" ? fmtLoad(e, v.w) + " × " + v.reps : v.reps + " " + unit(e)}</span></div>`; }).join("")}</div></div>`;
@@ -868,6 +1033,7 @@ function render() {
   if (tab === "train") setAngle(X.angle);
   paintAll();
   renderOverlay();
+  if (overlay === "breath") paintBreathUI({ simple: isSimple(), protocolId: breathPick });
   renderRestUI();
   if (restScrollPending) { restScrollPending = false; const c = document.getElementById("restcard"); if (c) requestAnimationFrame(() => c.scrollIntoView({ behavior: "smooth", block: "center" })); }
   restoreNavScroll();
@@ -1434,8 +1600,14 @@ function nextMealCard() {
 // ---------- overlays ----------
 function renderOverlay() {
   const o = document.getElementById("overlay");
-  document.documentElement.classList.toggle("noscroll", !!overlay && (overlay.startsWith("lib:") || overlay === "backup" || overlay === "restore"));
+  document.documentElement.classList.toggle("noscroll", !!overlay && (overlay.startsWith("lib:") || overlay === "backup" || overlay === "restore" || overlay === "breath"));
   if (!overlay) { o.innerHTML = ""; return; }
+  if (overlay === "breath") {
+    if (isSimple() && breathPick === "grit") breathPick = "focus";
+    o.innerHTML = breathOverlayHTML({ simple: isSimple(), protocolId: breathPick });
+    paintBreathUI({ simple: isSimple(), protocolId: breathPick });
+    return;
+  }
   if (overlay.startsWith("lib:")) {
     const e = EX[overlay.slice(4)], m = mOf(e), sec = LIB_SECTIONS.find((x) => x[0] === e.section)?.[1] ?? "";
     o.innerHTML = `<div class="backdrop" data-act="close"></div><div class="sheet" role="dialog" aria-label="${esc(e.name)} how-to"><div class="grab"></div><div class="sc">
@@ -1524,6 +1696,7 @@ function bkApply(snap) {
   for (const [k, v] of Object.entries(snap.keys || {})) if (bkIsExtra(k) && typeof v === "string") localStorage.setItem(k, v);
   const d = JSON.parse(JSON.stringify(snap.data));
   d.settings.weekOverride ||= {}; d.dayType ||= {}; d.shopTicks ||= {}; d.sessionOverride ||= {}; d.ex ||= {}; d.sessions ||= [];
+  d.callus ||= { reps: [] }; if (!Array.isArray(d.callus.reps)) d.callus.reps = [];
   S = d; save();
   if (snap.rest && typeof snap.rest === "object") {
     RP = { mute: !!snap.rest.mute, asked: !!snap.rest.asked, byEx: snap.rest.byEx && typeof snap.rest.byEx === "object" ? snap.rest.byEx : {} };
@@ -1681,6 +1854,21 @@ document.addEventListener("click", (ev) => {
   else if (a === "rpause") togglePause();
   else if (a === "rskip" || a === "rdone") stopRest();
   else if (a === "rjump") jumpToRest();
+  else if (a === "breath") openBreath(v, { fromRest: b.dataset.from === "rest", auto: b.dataset.from === "rest" });
+  else if (a === "breathpick") { stopBreathTimer(); stopBreathSession(); breathPick = v; breathFromRest = false; renderOverlay(); }
+  else if (a === "breathcadence") { saveBreathPrefs({ gritCadence: v }); stopBreathTimer(); stopBreathSession(); breathPick = "grit"; renderOverlay(); }
+  else if (a === "breathstart") {
+    if (!breathActive() || breathEnded()) beginBreath(breathPick);
+    else if (!breathRunning()) { pauseBreathSession(); startBreathTimer(); syncWake(); breathSig = ""; renderOverlay(); }
+  }
+  else if (a === "breathpause") {
+    if (!breathActive()) return;
+    pauseBreathSession(); if (breathRunning()) startBreathTimer(); else stopBreathTimer(); syncWake(); renderOverlay();
+  }
+  else if (a === "breathreset") { stopBreathTimer(); stopBreathSession(); syncWake(); renderOverlay(); }
+  else if (a === "breathmute") { saveBreathPrefs({ mute: !breathPrefs().mute }); renderOverlay(); }
+  else if (a === "breathclose") closeBreath();
+  else if (a === "callus") toggleCallus();
   else if (a === "rask") answerAsk(v === "yes");
   else if (a === "rmute") { RP.mute = !RP.mute; saveRestPrefs(); renderOverlay(); }
   else if (a === "rreset") { delete RP.byEx[v]; saveRestPrefs(); render(); }
@@ -1720,7 +1908,7 @@ document.addEventListener("click", (ev) => {
   else if (a === "bkundo") undoRestore();
   else if (a === "bklater") { BK.nudgeHidden = iso(new Date()); saveBK(); render(); }
   else if (a === "bkcancel") { const back = overlay === "restore" || overlay === "backup" ? bkBack : null; bkPending = null; bkRestore = null; overlay = back; render(); }
-  else if (a === "reset") { if (confirm("Wipe all TOTEM data on this phone?")) { S = fresh(); S.sessionOverride = {}; save(); overlay = null; setTab("today"); } }
+  else if (a === "reset") { if (confirm("Wipe all TOTEM data on this phone?")) { S = fresh(); S.sessionOverride = {}; S.callus = { reps: [] }; save(); overlay = null; setTab("today"); } }
 });
 document.addEventListener("change", (ev) => {
   const t = ev.target;
@@ -1728,6 +1916,9 @@ document.addEventListener("change", (ev) => {
   if (t.dataset.act === "phase") { S.settings.anchor = { week: iso(mondayOf(new Date())), phase: Number(t.value) }; delete S.settings.weekOverride[iso(mondayOf(new Date()))]; save(); render(); }
   if (t.dataset.act === "twork" && t.value) setTiming({ workout: t.value });
   if (t.dataset.act === "tbed" && t.value) setTiming({ bedtime: t.value });
+});
+document.addEventListener("input", (ev) => {
+  if (ev.target && ev.target.id === "callusNote") setCallusNote(ev.target.value);
 });
 
 // ---------- offline ----------
@@ -1756,11 +1947,11 @@ if ("serviceWorker" in navigator) {
 addEventListener("online", syncPlan);
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") syncPlan(); });
 
-if (RT) { restSig = ""; restT = setInterval(tickRest, 250); if (!RT.ended && !RT.paused && Date.now() < RT.end) { holdWake(true); scheduleNotify(); } }
+if (RT) { restSig = ""; restT = setInterval(tickRest, 250); if (!RT.ended && !RT.paused && Date.now() < RT.end) { syncWake(); scheduleNotify(); } }
 syncTabUrl();
 saveNav();
 render();
 renderRestUI();
 tickRest();
 syncPlan();
-window.__totem = { get state() { return S; }, get plan() { return PLAN; }, EX, dayPlan, weekShop, buildBackup, parseBackup, get backupMeta() { return BK; }, packTicks, plannedSession, get mode() { return MODE; }, expressMeta, timingSchedule, nextTimingItem, get timing() { return TIMING; }, get tab() { return tab; } };
+window.__totem = { get state() { return S; }, get plan() { return PLAN; }, EX, dayPlan, weekShop, buildBackup, parseBackup, get backupMeta() { return BK; }, packTicks, plannedSession, get mode() { return MODE; }, expressMeta, timingSchedule, nextTimingItem, get timing() { return TIMING; }, get tab() { return tab; }, callusTotal, callusStreak, get breath() { return breathActive(); } };

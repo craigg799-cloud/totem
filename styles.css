@@ -232,6 +232,7 @@ select.sel { width: 100%; padding: 12px; border-radius: 12px; background: var(--
 .rc-ctl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; width: 100%; }
 .rb-btn { min-width: 0; height: 64px; padding: 0 10px; border-radius: 18px; border: 1px solid var(--line); background: var(--card2); color: var(--text); font-size: 20px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; touch-action: manipulation; }
 .rb-btn:active { transform: scale(.97); }
+.rb-btn:disabled { opacity: .4; }
 .rb-btn.pri { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 .rc-wide { width: 100%; height: 60px; }
 .rc-ask { width: 100%; border-top: 1px solid var(--line); padding-top: 16px; display: flex; flex-direction: column; gap: 12px; }
@@ -308,3 +309,27 @@ select.sel { width: 100%; padding: 12px; border-radius: 12px; background: var(--
 .why p { font-size: 14px; }
 .anytime { margin: 8px 0 0; font-size: 15px; font-weight: 700; color: var(--accent); }
 .timing-next .flag { margin-top: 2px; }
+
+/* guided breathing + Focus */
+.breath-safe { line-height: 1.4; }
+.breath-launch .li { align-items: flex-start; }
+.breath-overlay .wrap { padding-bottom: calc(28px + env(safe-area-inset-bottom)); }
+.breathcard { align-items: center; text-align: center; }
+.breath-ring { width: min(250px, 72vw); }
+.breath-ring .ring2 .prg { transition: stroke-dashoffset .12s linear; }
+.breath-orb { position: absolute; inset: 18%; border-radius: 50%;
+  background: radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--accent) 42%, transparent), color-mix(in srgb, var(--accent) 10%, transparent) 62%, transparent 70%);
+  transform: scale(.86); transition: transform .12s linear; pointer-events: none; }
+.breathcard.paused .rc-time, .breathcard.paused .rc-eye { color: var(--warn); }
+.breathcard.paused .ring2 .prg { stroke: var(--warn); }
+.breathcard.done .ring2 .prg, .breathcard.done .rc-time { stroke: var(--accent); color: var(--accent); }
+.breath-bar { width: 100%; height: 8px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.breath-bar span { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 999px; transition: width .12s linear; }
+.breath-cue { font-size: 16px; font-weight: 600; min-height: 24px; }
+.breathcard .rc-ctl { grid-template-columns: 1.2fr 1fr 1fr; }
+.callus-meter .simple-targets { margin-top: 2px; }
+.callus-log.on { border-color: color-mix(in srgb, var(--accent) 42%, var(--line)); }
+.callus-note { width: 100%; min-height: 44px; padding: 10px 12px; border-radius: 12px; background: var(--card2); border: 1px solid var(--line); }
+@media (prefers-reduced-motion: reduce) {
+  .breath-orb, .breath-bar span, .breath-ring .ring2 .prg { transition: none; }
+}
