@@ -7,7 +7,7 @@ Craig's offline-first training PWA. Plain static files, no build step, no server
     open http://localhost:8765/
 
 ## What's inside
-- `index.html`, `styles.css`, `js/app.js`: the app (Today, Tomorrow pack list, Train, Simple / Pro mode, rest timer, Settings, backup)
+- `index.html`, `styles.css`, `js/app.js`: the app (Today, Tomorrow pack list, Train, Eat, Smart Timing, Simple / Pro mode, rest timer, Settings, backup)
 - `data/plan.json`: **the synced plan**: meals, phase timings, shop items, tips, sessions, week plan, quotes
 - `js/plan.js`: exercise metadata and calibration seeds, plus a bundled fallback copy of sessions, week plan and quotes
 - `js/library.js`: the 31 exercise loops (generated from `exercises/exercises.json`)
@@ -56,7 +56,7 @@ Where things live in `data/plan.json`:
 - `sessions`, `weekPlan`: training sessions (exercise ids must exist in the app's library or the session is ignored) and the session for each weekday.
 
 Things that stay on the phone and are never touched by a plan push: logged sessions, working weights, settings,
-the rota anchor, week swaps, day-type overrides, tomorrow session switches and shop ticks (`localStorage` key `totem.v1`). Tomorrow pack ticks live under `totem.pack.YYYY-MM-DD` (tomorrow’s date) and reset when the date rolls over.
+the rota anchor, week swaps, day-type overrides, tomorrow session switches and shop ticks (`localStorage` key `totem.v1`). Tomorrow pack ticks live under `totem.pack.YYYY-MM-DD` (tomorrow’s date) and reset when the date rolls over. Workout time and bedtime live under `totem.timing`. Daily Smart Timing ticks live under `totem.timing.ticks.YYYY-MM-DD`.
 
 ## Tomorrow
 Open the **Tomorrow** tab in the evening. It shows the next session (with target sets, reps and weights from your logs), the food to pack, and the supplement and kit checklist. Switch tomorrow’s session — for example Home 1 legs, Home 2 push, or Rest day — and the food and supplements update with it. Tick items as they go in the bag; when every box is ticked the screen shows **Ready for tomorrow**.
@@ -68,6 +68,11 @@ The header has a one-tap **Simple | Pro** switch. The choice is saved in `localS
 - **Simple** is for low-energy days. Today and Train offer a **15–20 min Express** session taken from that day’s planned workout (3–4 moves, 2 sets). Eat and Tomorrow show protein plus the core daily supplements. Extra detail stays one tap away. An Express session still saves to history and counts as showing up; it is labelled Express.
 
 Switching mode never reloads the page and does not wipe a session in progress.
+
+## Smart Timing
+Eat (Pro) shows clock-time windows built from two anchors: **Workout** (default 17:30, with Early / Afternoon / Evening presets) and **Bedtime** (default 22:30). Change either time and the windows move with it. Legs / hard days add the bicarb window (9g starter, skip salt under the tongue). Training days add pre-workout carbs and caffeine, optional collagen + vitamin C, and intra-workout fuel on legs or sessions over 60 min. Rest days keep fish oil + D3 with a fat meal, protein pacing, pre-bed slow protein, and the any-time habits (creatine, magnesium). If the workout sits too close to bedtime, TOTEM warns that caffeine is past the ~8 hour cut-off.
+
+Today shows the next timing window. Tomorrow lists the next day’s cues. Simple Mode keeps a single Next Up cue, with one tap to expand the full timeline. Tap a window for a short Why note. Tick windows as you go; ticks are stored per date.
 
 The shift rota itself is set on the phone: Settings → Shift rotation sets the anchor week, and it rolls each Monday
 Earlies → Lates → Week off. "This week is" on the Eat tab swaps a single week.

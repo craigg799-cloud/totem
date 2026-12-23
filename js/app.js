@@ -77,11 +77,11 @@ function loadMode() {
 }
 let MODE = loadMode();
 const isSimple = () => MODE === "simple";
-const simpleOpen = { today: false, train: false, eat: false, tomorrow: false, cues: false };
+const simpleOpen = { today: false, train: false, eat: false, tomorrow: false, cues: false, timing: false };
 function setMode(m) {
   MODE = m === "simple" ? "simple" : "pro";
   try { localStorage.setItem(MODE_KEY, MODE); } catch (e) {}
-  simpleOpen.today = simpleOpen.train = simpleOpen.eat = simpleOpen.tomorrow = simpleOpen.cues = false;
+  simpleOpen.today = simpleOpen.train = simpleOpen.eat = simpleOpen.tomorrow = simpleOpen.cues = simpleOpen.timing = false;
   render();
 }
 function renderModeToggle() {
@@ -484,6 +484,8 @@ function viewTodaySimple() {
       <button class="btn primary block" data-act="startexpress" data-v="${key || ""}">Start Express session</button></div>`;
   }
   h += simpleFuelCard();
+  h += timingNextCard(new Date(), { expand: true, eatLink: true });
+  if (simpleOpen.timing) h += timingFullCard(new Date(), { tickable: true, anchors: true });
   h += tomorrowPrepCard(true);
   if (simpleOpen.today) {
     if (S.settings.deload) h += `<div class="card"><div class="row"><span class="pill warn">Deload week</span></div><p class="muted">Knees-over-toes work, lighter loads. Let the joints catch up.</p></div>`;
@@ -532,6 +534,7 @@ function viewToday() {
   if (S.lastSummary && !S.active) h += summaryCard(S.lastSummary);
   h += backupNudge();
   h += nextMealCard();
+  h += timingNextCard(new Date(), { eatLink: true });
   h += `<div class="card"><h3>Pick a different session</h3><div class="chips">${Object.entries(SESSIONS).map(([k, t]) =>
     `<button class="chip ${k === key ? "on" : ""}" data-act="start" data-v="${k}">${t.name}${k.startsWith("home") || k.startsWith("gym") ? " · " + t.sub : ""}</button>`).join("")}</div></div>`;
   h += `<p class="muted small" style="text-align:center">${esc(QUOTES[new Date().getDate() % QUOTES.length])}</p>`;
@@ -851,6 +854,223 @@ const planFoot = () => `<p class="muted small" style="text-align:center">${PLAN?
 const tipCard = (kind) => { const t = PLAN.tips?.[kind] || []; return t.length ? `<div class="card tip"><span class="muted small">Tip of the day</span><p>${esc(t[dayOfYear() % t.length])}</p></div>` : ""; };
 const barRow = (label, val, target, txt) => `<div class="meter"><div class="row between small"><span>${label}</span><span>${txt}</span></div><div class="bar"><span style="width:${Math.min(100, Math.round((val / target) * 100))}%"></span></div></div>`;
 
+// ---------- smart timing (workout + bedtime anchors) ----------
+const TIMING_KEY = "totem.timing";
+const TIMING_TICK_PREFIX = "totem.timing.ticks.";
+const TIMING_DEFAULTS = { workout: "17:30", bedtime: "22:30" };
+const WORKOUT_PRESETS = [["10:30", "Early"], ["15:30", "Afternoon"], ["17:30", "Evening"]];
+const CAFFEINE_CUTOFF_H = 8;
+const validHM = (s) => /^([01]\d|2[0-3]):[0-5]\d$/.test(String(s || ""));
+function loadTiming() {
+  try {
+    const t = JSON.parse(localStorage.getItem(TIMING_KEY));
+    if (t && typeof t === "object") return {
+      workout: validHM(t.workout) ? t.workout : TIMING_DEFAULTS.workout,
+      bedtime: validHM(t.bedtime) ? t.bedtime : TIMING_DEFAULTS.bedtime,
+    };
+  } catch (e) {}
+  return { ...TIMING_DEFAULTS };
+}
+let TIMING = loadTiming();
+const saveTiming = () => { try { localStorage.setItem(TIMING_KEY, JSON.stringify(TIMING)); } catch (e) {} };
+function setTiming(patch) {
+  TIMING = { ...TIMING, ...patch };
+  if (!validHM(TIMING.workout)) TIMING.workout = TIMING_DEFAULTS.workout;
+  if (!validHM(TIMING.bedtime)) TIMING.bedtime = TIMING_DEFAULTS.bedtime;
+  saveTiming(); render();
+}
+const hmMins = (s) => { const [h, m] = String(s || "0:0").split(":").map(Number); return (h || 0) * 60 + (m || 0); };
+const fmtHM = (mins) => { const n = ((Math.round(mins) % 1440) + 1440) % 1440; return `${pad(Math.floor(n / 60))}:${pad(n % 60)}`; };
+const winLabel = (a, b) => (b == null || Math.round(a) === Math.round(b) ? fmtHM(a) : `${fmtHM(a)}–${fmtHM(b)}`);
+function sessionMinsMax(key) {
+  const nums = String((key && SESSIONS[key]?.mins) || "").match(/\d+/g);
+  return nums ? Math.max(...nums.map(Number)) : 0;
+}
+function breakfastMins(date) {
+  try {
+    const slots = dayPlan(date).slots || [];
+    const b = slots.find((s) => s.id === "breakfast") || slots.find((s) => !s.m?.note);
+    if (b?.time && validHM(b.time)) return hmMins(b.time);
+  } catch (e) {}
+  return 8 * 60;
+}
+function proteinMealBits(date) {
+  try {
+    return (dayPlan(date).slots || []).filter((s) => !s.m?.note && (s.m.protein || 0) >= 20).map((s) => `${s.time} · ${s.m.protein}g`);
+  } catch (e) { return []; }
+}
+function caffeineCutoffMins() {
+  const bed = hmMins(TIMING.bedtime), work = hmMins(TIMING.workout);
+  return (bed <= work ? bed + 1440 : bed) - CAFFEINE_CUTOFF_H * 60;
+}
+const caffeineTooLate = () => hmMins(TIMING.workout) - 60 > caffeineCutoffMins();
+function timingTicks(date) {
+  try { const t = JSON.parse(localStorage.getItem(TIMING_TICK_PREFIX + iso(date))); return t && typeof t === "object" ? t : {}; } catch (e) { return {}; }
+}
+function saveTimingTicks(date, ticks) { localStorage.setItem(TIMING_TICK_PREFIX + iso(date), JSON.stringify(ticks)); }
+function pruneTimingTicks() {
+  const keep = iso(addDays(new Date(), -14));
+  for (let i = localStorage.length - 1; i >= 0; i--) {
+    const k = localStorage.key(i);
+    if (k && k.startsWith(TIMING_TICK_PREFIX) && k.slice(TIMING_TICK_PREFIX.length) < keep) localStorage.removeItem(k);
+  }
+}
+let timingWhy = "";
+function timingTickDate() {
+  if (tab === "eat") return selectedDay();
+  if (tab === "tomorrow") return tomorrowDate();
+  return new Date();
+}
+function timingSchedule(date) {
+  const type = PLAN ? dayType(date) : "rest";
+  const key = plannedSession(date);
+  const work = hmMins(TIMING.workout), bed = hmMins(TIMING.bedtime);
+  const bedAbs = bed <= work ? bed + 1440 : bed;
+  const train = type === "train" || type === "legs", legs = type === "legs";
+  const used = PLAN ? bicarbDaysThisWeek(date) : 0;
+  const bicarbOk = legs && used < 3;
+  const intra = legs || (train && sessionMinsMax(key) >= 60);
+  const brk = breakfastMins(date), feeds = proteinMealBits(date);
+  const cut = caffeineCutoffMins(), lateCaf = train && caffeineTooLate();
+  const items = [];
+  items.push({
+    id: "fish", start: brk, end: brk + 45, clock: true, time: fmtHM(brk),
+    title: "Fish oil + vitamin D3 with a fat-containing meal",
+    why: "Omega-3 and vitamin D3 absorb far better with a meal that contains fat. Milk, eggs, yoghurt, cheese or oily fish all count. Taking them fasted is the weak option.",
+    safety: "Food-first timing, not a prescription. Check with a GP if you take blood thinners or other medication.",
+  });
+  if (bicarbOk) items.push({
+    id: "bicarb", start: work - 180, end: work - 60, clock: true, highlight: true,
+    time: winLabel(work - 180, work - 60),
+    title: "Bicarb 9g starter · skip salt under the tongue today",
+    why: "On legs or other hard sessions, sodium bicarbonate 60–180 min before training can help buffer hard efforts. Start at 9g in water with food so you can judge gut tolerance. Keep it to 2–3 times a week.",
+    safety: "Weigh the dose, never guess. Ramp slowly if your stomach complains. Not medical advice — speak to a GP if you have blood pressure, kidney issues, or take medication.",
+  });
+  if (train) {
+    items.push({
+      id: "pre", start: work - 90, end: work - 60, clock: true, warn: lateCaf,
+      time: winLabel(work - 90, work - 60),
+      title: lateCaf ? "Pre-workout carbs 30–60g · skip caffeine (past cut-off)" : "Pre-workout carbs 30–60g + caffeine",
+      why: "A 30–60g carb hit about an hour before training tops up fuel. Caffeine around 60 min pre-workout can help output. Keep the last caffeine about 8 hours before bedtime so sleep stays intact.",
+      safety: lateCaf ? `Caffeine cut-off is ${fmtHM(cut)}. This workout sits too close to bedtime for a pre-session coffee.` : "If caffeine makes you jittery or keeps you awake, drop the dose or skip it.",
+    });
+    items.push({
+      id: "collagen", start: work - 60, end: work - 30, clock: true, highlight: legs,
+      time: winLabel(work - 60, work - 30),
+      title: legs ? "Tendon prep · 15g collagen + vitamin C" : "Optional tendon prep · 15g collagen + vitamin C",
+      why: "Collagen or gelatin plus vitamin C 30–60 min before loading is practical tendon and knee prep, especially on slant-board and knees-over-toes days. Optional on other sessions.",
+      safety: "Optional habit, not injury treatment. Get pain checked rather than training through it.",
+    });
+  }
+  if (intra) items.push({
+    id: "intra", start: work, end: work + Math.max(45, sessionMinsMax(key) || 60), clock: true,
+    time: winLabel(work, work + Math.max(45, sessionMinsMax(key) || 60)),
+    title: "Intra-workout dextrose + clear whey",
+    why: "During hard, long (over 60 min) or leg sessions, sipping dextrose plus clear whey keeps carbs coming when the work runs long. Short easy sessions can skip it.",
+  });
+  const paceStart = feeds.length ? hmMins(String(feeds[0]).slice(0, 5)) : 7 * 60;
+  const preBedStart = bedAbs - 60, preBedEnd = bedAbs - 30;
+  items.push({
+    id: "protein", start: paceStart, end: Math.min(preBedStart, 24 * 60 - 1), clock: true,
+    time: "All day", span: true,
+    title: "Protein pacing · 4–5 feeds of 25–40g every 3–4h",
+    why: `Daily total beats a fake 30-minute anabolic window. Space 4–5 feeds of 25–40g every 3–4 hours toward 180–200g.${feeds.length ? " Today’s protein meals: " + feeds.join(" · ") + "." : ""} One feed can sit 1–2 hours either side of training.`,
+  });
+  items.push({
+    id: "prebed", start: preBedStart, end: preBedEnd, clock: true,
+    time: winLabel(preBedStart, preBedEnd),
+    title: "Pre-bed slow protein 30–40g · casein, Greek yoghurt or cottage cheese",
+    why: "A 30–40g slow protein feed 30–60 min before bed helps overnight muscle repair. Casein, Greek yoghurt or cottage cheese all work.",
+  });
+  items.sort((a, b) => a.start - b.start);
+  const anytime = [
+    { id: "creatine", time: "Any time", title: "Creatine 3–5g · any time today", why: "Creatine works by daily consistency, not clock time. 3–5g whenever you remember is enough. With a meal is a slight bonus." },
+    { id: "mag", time: "Any time", title: "Magnesium · daily, evening helps wind-down", why: "Magnesium is a daily habit. Evening or pre-bed is a convenient slot and can help you wind down. Missing a perfect hour does not matter." },
+  ];
+  return { type, key, train, legs, bicarbOk, used, lateCaf, cut, items, anytime, work, bed };
+}
+function nextTimingItem(date, now = new Date()) {
+  const sch = timingSchedule(date), ticks = timingTicks(date);
+  const discrete = sch.items.filter((x) => !x.span);
+  const pool = [...discrete, ...sch.anytime.map((a) => ({ ...a, clock: false, start: 24 * 60, end: 24 * 60 }))];
+  if (iso(date) !== iso(now)) return pool.find((x) => !ticks[x.id]) || pool[0];
+  const mins = now.getHours() * 60 + now.getMinutes();
+  return pool.find((x) => x.clock && !ticks[x.id] && mins >= x.start - 5 && mins <= x.end + 10)
+    || pool.find((x) => x.clock && !ticks[x.id] && x.start >= mins - 5)
+    || pool.find((x) => !ticks[x.id])
+    || pool[pool.length - 1];
+}
+function timingWhyBlock(item) {
+  if (!item || timingWhy !== item.id) return "";
+  return `<div class="why"><p>${esc(item.why)}</p>${item.safety ? `<p class="muted small">${esc(item.safety)}</p>` : ""}<p class="muted small">General training guidance, not medical advice.</p></div>`;
+}
+function timingRow(item, ticks, tickable) {
+  const on = !!ticks[item.id], open = timingWhy === item.id;
+  return `<div class="twin ${on ? "on" : ""} ${item.warn ? "warn" : ""} ${item.highlight ? "hot" : ""} ${open ? "open" : ""}">
+    <div class="twin-main">
+      ${tickable ? `<button class="tix" data-act="ttick" data-v="${esc(item.id)}" aria-label="${on ? "Undo" : "Mark done"}"><span class="box">${on ? "✓" : ""}</span></button>` : ""}
+      <button class="twin-body" data-act="twhy" data-v="${esc(item.id)}">
+        <span class="tt">${esc(item.time || "Any time")}</span>
+        <span class="tb"><strong>${esc(item.title)}</strong><span class="muted small">${open ? "Hide why" : "Why?"}</span></span>
+      </button>
+    </div>${timingWhyBlock(item)}</div>`;
+}
+function timingAnchors() {
+  return `<div class="tanchors">
+      <label>Workout<input type="time" data-act="twork" value="${esc(TIMING.workout)}"></label>
+      <label>Bedtime<input type="time" data-act="tbed" value="${esc(TIMING.bedtime)}"></label>
+    </div>
+    <div class="chips">${WORKOUT_PRESETS.map(([t, n]) => `<button class="chip ${TIMING.workout === t ? "on" : ""}" data-act="tpreset" data-v="${t}">${n}</button>`).join("")}</div>`;
+}
+function caffeineWarnBanner(sch) {
+  if (!sch.lateCaf) return "";
+  return `<div class="flag warn">Caffeine cut-off ${esc(fmtHM(sch.cut))} · workout is too close to bedtime. Skip pre-workout caffeine so sleep isn’t wrecked.</div>`;
+}
+function timingFullCard(date, { tickable = true, anchors = true } = {}) {
+  pruneTimingTicks();
+  const sch = timingSchedule(date), ticks = tickable ? timingTicks(date) : {};
+  const typeWord = { train: "Training", legs: "Legs / hard", rest: "Rest" };
+  let h = `<div class="card timing"><div class="row between"><h3>Smart Timing</h3><span class="pill ${sch.type === "rest" ? "" : "solid"}">${typeWord[sch.type]}</span></div>
+    <p class="muted small">Windows follow workout ${esc(TIMING.workout)} and bedtime ${esc(TIMING.bedtime)}. Rest days drop the training-only slots.</p>`;
+  if (anchors) h += timingAnchors();
+  h += caffeineWarnBanner(sch);
+  if (sch.bicarbOk) h += `<div class="flag warn">Legs / hard day · bicarb window open. Skip added salt today.</div>`;
+  else if (sch.legs && sch.used >= 3) h += `<div class="flag warn">Already ${sch.used} bicarb days this week · skip bicarb. Salt under the tongue instead.</div>`;
+  h += `<div class="tlist">${sch.items.map((it) => timingRow(it, ticks, tickable)).join("")}</div>
+    <h4 class="anytime">Any-time daily habits</h4>
+    <p class="muted small">No clock-watching. Consistency beats timing.</p>
+    <div class="tlist">${sch.anytime.map((it) => timingRow(it, ticks, tickable)).join("")}</div>
+    <p class="muted small">General food and supplement timing, not medical advice. If you take medication or manage a health condition, check with a GP.</p></div>`;
+  return h;
+}
+function timingNextCard(date, { expand = false, eatLink = false } = {}) {
+  if (!PLAN) return "";
+  try {
+    const it = nextTimingItem(date), sch = timingSchedule(date);
+    if (!it) return "";
+    return `<div class="card timing-next"><div class="row between"><h3>Next timing window</h3><span class="pill">${esc(it.time || "Any time")}</span></div>
+      <p><strong>${esc(it.title)}</strong></p>
+      ${sch.lateCaf ? `<div class="flag warn">Caffeine cut-off ${esc(fmtHM(sch.cut))} · skip caffeine if this session is late.</div>` : ""}
+      <div class="row">
+        ${eatLink ? `<button class="chip" data-act="tab" data-v="eat">Eat</button>` : ""}
+        ${expand ? `<button class="chip" data-act="timingmore">${simpleOpen.timing ? "Hide full timing" : "Show full timing"}</button>` : `<button class="chip" data-act="twhy" data-v="${esc(it.id)}">Why?</button>`}
+      </div>
+      ${timingWhy === it.id ? timingWhyBlock(it) : ""}</div>`;
+  } catch (e) { return ""; }
+}
+function tomorrowTimingCard() {
+  if (!PLAN) return "";
+  try {
+    const tmr = tomorrowDate(), sch = timingSchedule(tmr);
+    const keys = sch.items.filter((x) => ["bicarb", "pre", "collagen", "intra", "fish", "prebed"].includes(x.id));
+    const dayWord = sch.type === "legs" ? "legs / hard" : sch.type === "train" ? "training" : "rest";
+    return `<div class="card"><div class="row between"><h3>Tomorrow’s timing</h3><span class="muted small">Workout ${esc(TIMING.workout)}</span></div>
+      <p class="muted small">Cues follow tomorrow’s ${dayWord} day, using the same workout and bedtime anchors.</p>
+      ${caffeineWarnBanner(sch)}
+      <div class="list small">${keys.map((x) => `<div class="li"><span>${esc(x.title)}</span><span class="muted">${esc(x.time)}</span></div>`).join("")}</div></div>`;
+  } catch (e) { return ""; }
+}
+
 function viewEatSimple() {
   if (!PLAN) return `<h1>Eat</h1><div class="card"><p class="muted">Loading the plan… open TOTEM once with signal.</p></div>`;
   const dp = dayPlan(new Date()), T = PLAN.targets || {}, supps = coreSupplements();
@@ -859,6 +1079,8 @@ function viewEatSimple() {
   h += `<div class="card"><div class="row between"><h2>Protein</h2><span class="pill solid">${T.proteinMin || 180}–${T.proteinMax || 200}g</span></div>
     ${barRow("Protein", dp.protein, T.proteinMin || 180, `${dp.protein}g planned · target ${T.proteinMin || 180}–${T.proteinMax || 200}g`)}
     <p class="muted small">${esc(prepPlan().proteinNote || "180–200g protein, shakes included.")}</p></div>`;
+  h += timingNextCard(new Date(), { expand: true });
+  if (simpleOpen.timing) h += timingFullCard(new Date(), { tickable: true, anchors: true });
   h += `<div class="card"><h3>Core daily supplements</h3>
     <div class="supp-pills">${supps.map((s) => `<span>${esc(s.name)}</span>`).join("")}</div>
     <div class="list small">${supps.map((s) => `<div class="li"><span>${esc(s.name)}</span><span class="muted">${esc(s.dose)}</span></div>`).join("")}</div></div>`;
@@ -885,6 +1107,7 @@ function viewEat() {
       <div class="row between"><span class="small muted">${esc(s.label)}${s.where ? ` · <span class="where">${esc(s.where)}</span>` : ""}</span>${s.m.note ? "" : `<span class="small muted">${s.m.kcal} kcal · ${s.m.protein}g</span>`}</div>
       <strong>${esc(s.name)}</strong>${s.desc ? `<p class="small muted">${esc(s.desc)}</p>` : ""}</div></div>`).join("")}</div>
     ${T.supplementsNote ? `<p class="muted small">${esc(T.supplementsNote)}</p>` : ""}</div>`;
+  h += timingFullCard(sel, { tickable: true, anchors: true });
   if (dp.batch) h += `<div class="card"><div class="row between"><h3>${esc(fill(dp.batch.title, dp.mk))}</h3><span class="pill">Batch cook</span></div><ol class="cues">${(dp.batch.steps || []).map((x) => `<li>${esc(fill(x, dp.mk))}</li>`).join("")}</ol></div>`;
   h += tipCard("eat") + planFoot();
   if (isSimple()) h += `<button class="btn ghost block" data-act="simplemore" data-k="eat">Hide full meal plan</button>`;
@@ -1056,6 +1279,7 @@ function viewTomorrowSimple() {
   h += `<div class="card"><h3>Core daily supplements</h3>
     <div class="ticks">${core.map((s) => tickRow("supp:" + s.id, ticks, s.name, s.dose)).join("")}</div>
     ${extra.length ? `<p class="muted small">Training extras stay on the full pack list.</p>` : ""}</div>`;
+  h += tomorrowTimingCard();
   h += `<button class="btn ghost block" data-act="simplemore" data-k="tomorrow">Show full pack list</button>`;
   return h;
 }
@@ -1092,6 +1316,7 @@ function viewTomorrowFull() {
   else if (dp.type === "legs" && used >= 3) h += `<div class="flag warn">Already ${used} bicarb days this week · skip bicarb tomorrow. Salt under the tongue instead.</div>`;
   else h += `<div class="flag">Salt under the tongue · bicarb stays packed away.</div>`;
   h += `<div class="ticks">${supps.map((s) => tickRow("supp:" + s.id, ticks, s.name, [s.dose, s.timing, s.optional, s.note].filter(Boolean).join(" · "))).join("")}</div></div>`;
+  h += tomorrowTimingCard();
   if (kit.length) h += `<div class="card"><h3>Kit</h3><div class="ticks">${kit.map((name, i) => tickRow("kit:" + i, ticks, name, "")).join("")}</div></div>`;
   h += `<div class="card ${ready ? "ready" : ""}"><div class="row between"><h3>${ready ? "Ready for tomorrow" : "Pack checklist"}</h3><span class="pill ${ready ? "solid" : ""}">${done} / ${list.length}</span></div>
     <p class="muted small">${ready ? "Everything for tomorrow is packed." : "Tick each item as it goes in the bag. This list resets tomorrow night."}</p>
@@ -1337,6 +1562,10 @@ document.addEventListener("click", (ev) => {
   if (a === "tab") { tab = v; overlay = null; render(); scrollTo(0, 0); }
   else if (a === "mode") { setMode(v); scrollTo(0, 0); }
   else if (a === "simplemore") { simpleOpen[b.dataset.k] = !simpleOpen[b.dataset.k]; render(); }
+  else if (a === "timingmore") { simpleOpen.timing = !simpleOpen.timing; render(); }
+  else if (a === "tpreset") setTiming({ workout: v });
+  else if (a === "twhy") { timingWhy = timingWhy === v ? "" : v; render(); }
+  else if (a === "ttick") { const d = timingTickDate(); const t = timingTicks(d); if (t[v]) delete t[v]; else t[v] = 1; saveTimingTicks(d, t); pruneTimingTicks(); render(); }
   else if (a === "simplecues") { simpleOpen.cues = !simpleOpen.cues; render(); }
   else if (a === "startexpress") {
     if (S.active && !confirm("You have a session in progress. Replace it?")) return;
@@ -1402,6 +1631,8 @@ document.addEventListener("change", (ev) => {
   const t = ev.target;
   if (t.dataset.act === "swap") swapTo(t.value);
   if (t.dataset.act === "phase") { S.settings.anchor = { week: iso(mondayOf(new Date())), phase: Number(t.value) }; delete S.settings.weekOverride[iso(mondayOf(new Date()))]; save(); render(); }
+  if (t.dataset.act === "twork" && t.value) setTiming({ workout: t.value });
+  if (t.dataset.act === "tbed" && t.value) setTiming({ bedtime: t.value });
 });
 
 // ---------- offline ----------
@@ -1422,4 +1653,4 @@ render();
 renderRestUI();
 tickRest();
 syncPlan();
-window.__totem = { get state() { return S; }, get plan() { return PLAN; }, EX, dayPlan, weekShop, buildBackup, parseBackup, get backupMeta() { return BK; }, packTicks, plannedSession, get mode() { return MODE; }, expressMeta };
+window.__totem = { get state() { return S; }, get plan() { return PLAN; }, EX, dayPlan, weekShop, buildBackup, parseBackup, get backupMeta() { return BK; }, packTicks, plannedSession, get mode() { return MODE; }, expressMeta, timingSchedule, nextTimingItem, get timing() { return TIMING; } };

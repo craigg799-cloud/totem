@@ -285,3 +285,26 @@ select.sel { width: 100%; padding: 12px; border-radius: 12px; background: var(--
 .supp-pills { display: flex; flex-wrap: wrap; gap: 8px; }
 .supp-pills span { border-radius: 999px; padding: 7px 11px; font-size: 13px; font-weight: 600;
   background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); }
+
+/* smart timing */
+.tanchors { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.tanchors label { display: flex; flex-direction: column; gap: 6px; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.tanchors input[type="time"] { width: 100%; min-height: 44px; padding: 8px 10px; border-radius: 12px; background: var(--card2); border: 1px solid var(--line); color: var(--text); }
+.tlist { display: flex; flex-direction: column; }
+.twin { border-top: 1px solid var(--line); padding: 4px 0; }
+.twin:first-child { border-top: 0; }
+.twin-main { display: grid; grid-template-columns: 36px minmax(0,1fr); gap: 8px; align-items: start; }
+.tix { width: 36px; height: 36px; border: 0; background: none; padding: 0; cursor: pointer; display: grid; place-items: center; }
+.tix .box { width: 24px; height: 24px; border-radius: 7px; border: 2px solid var(--line); display: grid; place-items: center; font-size: 14px; font-weight: 800; color: var(--on-accent); }
+.twin.on .tix .box { background: var(--accent); border-color: var(--accent); }
+.twin-body { display: grid; grid-template-columns: 92px minmax(0,1fr); gap: 8px; align-items: start; text-align: left; background: none; border: 0; padding: 6px 0; cursor: pointer; width: 100%; }
+.twin .tt { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--accent); font-size: 13px; padding-top: 2px; }
+.twin .tb { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.twin .tb strong { font-size: 14px; font-weight: 650; line-height: 1.3; }
+.twin.on .tb strong { color: var(--muted); text-decoration: line-through; }
+.twin.warn .tt, .twin.warn .tb strong { color: var(--warn); }
+.twin.hot { background: color-mix(in srgb, var(--accent) 8%, transparent); margin: 0 -10px; padding: 4px 10px; border-radius: 12px; border-top-color: transparent; }
+.why { margin: 0 0 10px 44px; padding: 10px 12px; border-radius: 12px; background: var(--card2); display: flex; flex-direction: column; gap: 8px; }
+.why p { font-size: 14px; }
+.anytime { margin: 8px 0 0; font-size: 15px; font-weight: 700; color: var(--accent); }
+.timing-next .flag { margin-top: 2px; }
