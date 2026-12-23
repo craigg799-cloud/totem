@@ -201,7 +201,7 @@
    "kcal": 0,
    "protein": 0,
    "note": true,
-   "desc": "Weigh it. 9g for the first 2 sessions, then 18g, never over 27g. Swallow in 500ml water with food, 1–2 hours before training. Max 2–3 times a week. No extra salt today."
+   "desc": "Weigh it. 9g starter, then 18g, never over 27g. 1–2 hours before training, with food. Sublingual mix: 1/3rd bicarb + a pinch of salt under the tongue. Max 2–3 times a week. Judge gut tolerance and stop if your stomach complains. Not medical advice."
   }
  },
  "phases": {
@@ -729,7 +729,7 @@
    { "id": "mct", "name": "C8 MCT", "dose": "1 tsp (building toward 1 tbsp)", "when": "always", "timing": "With breakfast" },
    { "id": "fish", "name": "Fish oil", "dose": "5–7.5 ml", "when": "always", "timing": "With breakfast", "optional": "Flaxseed oil if you want it" },
    { "id": "intra", "name": "Dextrose + clear whey", "dose": "30–50g dextrose + 1 scoop clear whey", "when": "train", "timing": "Intra-workout" },
-   { "id": "bicarb", "name": "Bicarb", "dose": "9g in 500 ml water", "when": "legs", "timing": "1–2 hours before training, with food", "note": "Max 2–3 times a week. Skip added salt today." },
+   { "id": "bicarb", "name": "Bicarb", "dose": "9g starter", "when": "legs", "timing": "1–2 hours before training, with food", "note": "Sublingual mix: 1/3rd bicarb + a pinch of salt under the tongue. Max 2–3 times a week." },
    { "id": "salt", "name": "Salt under the tongue", "dose": "Pinch of salt", "when": "nobicarb", "timing": "Before training, or with a meal on rest days" }
   ],
   "kit": {
