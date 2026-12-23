@@ -7,7 +7,7 @@ Craig's offline-first training PWA. Plain static files, no build step, no server
     open http://localhost:8765/
 
 ## What's inside
-- `index.html`, `styles.css`, `js/app.js`, `js/breath.js`, `js/cleanfood.js`: the app (Today, Tomorrow pack list, Train, Eat, Clean Food guide, Smart Timing, Simple / Pro mode, rest timer, guided breathing, Focus, Settings, backup). Reloading (pull-to-refresh, manual reload, or a service-worker update) stays on the tab and Eat sub-view you were on, including when an installed PWA reloads `start_url` or the original shortcut URL.
+- `index.html`, `styles.css`, `js/app.js`, `js/breath.js`, `js/cleanfood.js`, `js/posture.js`: the app (Today, Tomorrow pack list, Train, Posture check-in, Eat, Clean Food guide, Smart Timing, Simple / Pro mode, rest timer, guided breathing, Focus, Settings, backup). Reloading (pull-to-refresh, manual reload, or a service-worker update) stays on the tab and Eat / Train sub-view you were on, including when an installed PWA reloads `start_url` or the original shortcut URL.
 - `data/plan.json`: **the synced plan**: meals, phase timings, shop items, tips, sessions, week plan, quotes
 - `js/plan.js`: exercise metadata and calibration seeds, plus a bundled fallback copy of sessions, week plan and quotes
 - `js/library.js`: the 31 exercise loops (generated from `exercises/exercises.json`)
@@ -56,7 +56,7 @@ Where things live in `data/plan.json`:
 - `sessions`, `weekPlan`: training sessions (exercise ids must exist in the app's library or the session is ignored) and the session for each weekday.
 
 Things that stay on the phone and are never touched by a plan push: logged sessions, working weights, settings,
-the rota anchor, week swaps, day-type overrides, tomorrow session switches, shop ticks and Focus logs (`localStorage` key `totem.v1`). Tomorrow pack ticks live under `totem.pack.YYYY-MM-DD` (tomorrow’s date) and reset when the date rolls over. Workout time and bedtime live under `totem.timing`. Daily Smart Timing ticks live under `totem.timing.ticks.YYYY-MM-DD`. Breathing cue prefs live under `totem.breath`.
+the rota anchor, week swaps, day-type overrides, tomorrow session switches, shop ticks and Focus logs (`localStorage` key `totem.v1`). Tomorrow pack ticks live under `totem.pack.YYYY-MM-DD` (tomorrow’s date) and reset when the date rolls over. Workout time and bedtime live under `totem.timing`. Daily Smart Timing ticks live under `totem.timing.ticks.YYYY-MM-DD`. Breathing cue prefs live under `totem.breath`. Posture check-in areas, stature, and daily drill ticks live under `totem.posture`.
 
 ## Tomorrow
 Open the **Tomorrow** tab in the evening. It shows the next session (with target sets, reps and weights from your logs), the food to pack, and the supplement and kit checklist. Switch tomorrow’s session — for example Home 1 legs, Home 2 push, or Rest day — and the food and supplements update with it. Tick items as they go in the bag; when every box is ticked the screen shows **Ready for tomorrow**.
@@ -84,6 +84,18 @@ Eat has two pills: **Plan** (the existing meal plan) and **Clean Food**. The cho
 - **Pro Mode:** tap-to-expand Why? notes on oils and staples, plus four 10–20 min shift-prep templates with steps and a packing tip.
 
 The notes are general kitchen guidance, not medical or dietetic advice.
+
+## Alignment & Posture Check-In
+Train has two pills: **Workout** (the existing session screen) and **Posture**. The choice is saved with the rest of the tab state in `totem.nav` / `sessionStorage`, so a pull-to-refresh stays on Posture.
+
+Toggle the areas that feel tight, stiff, or in need of attention. TOTEM then builds a short corrective warm-up. Daily ticks reset each day. Selections live under `totem.posture` and travel with the Google Drive backup.
+
+- **Simple Mode:** a 3–5 min Quick Reset with the top 3–4 drills, clear rep or hold targets, and checkboxes.
+- **Pro Mode:** full Check-In toggles, optional Stature & limb proportions setup cues, and tap-to-expand Why + Form cue plus DIY / Equipment notes on every drill.
+
+When one or more areas are selected, Workout shows a single compact cue (`Posture warm-up: 3 drills ready →`) that jumps to Posture.
+
+The notes are general mobility and movement-prep guidance, not medical or diagnostic advice. Stop if you feel sharp pain, pinching, or numbness, and see a physio or GP for persistent pain or injury.
 
 ## Exercise drawings: fix one or add one
 

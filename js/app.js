@@ -8,6 +8,10 @@ import {
   breathRunning, breathActive, breathEnded, breathPrefs, saveBreathPrefs,
 } from "./breath.js";
 import { cleanFoodSimpleHTML, cleanFoodProHTML } from "./cleanfood.js";
+import {
+  postureSimpleHTML, postureProHTML, postureCueHTML, loadPosture,
+  toggleArea, setStature, toggleTick,
+} from "./posture.js";
 
 // ---------- exercise catalogue ----------
 const EX = {};
@@ -136,6 +140,7 @@ function saveNav() {
     viewWeek: viewWeek === 1 ? 1 : 0,
     eatDay: Number.isInteger(eat) && eat >= 0 && eat <= 6 ? eat : null,
     eatView: eatView === "clean" ? "clean" : "plan",
+    trainView: trainView === "posture" ? "posture" : "workout",
     tmrMore: !!tmrMore,
   };
   try { localStorage.setItem(NAV_KEY, JSON.stringify(snap)); } catch (e) {}
@@ -926,11 +931,21 @@ document.addEventListener("keydown", (ev) => {
   else if (overlay === "breath") closeBreath();
 });
 document.addEventListener("pointerup", endDrag); document.addEventListener("pointercancel", endDrag);
+const trainViewPills = () => `<div class="chips eat-views train-views">
+    <button class="chip ${trainView === "workout" ? "on" : ""}" data-act="trainview" data-v="workout">Workout</button>
+    <button class="chip ${trainView === "posture" ? "on" : ""}" data-act="trainview" data-v="posture">Posture</button>
+  </div>`;
+function viewPosture() {
+  const opts = { pills: trainViewPills(), openId: postureOpen, esc };
+  return isSimple() ? postureSimpleHTML(opts) : postureProHTML(opts);
+}
 function viewTrain() {
+  if (trainView === "posture") return viewPosture();
+  const cue = postureCueHTML(loadPosture());
   if (!S.active) {
     if (isSimple()) {
       const key = plannedSession(), xp = expressMeta(key);
-      let h = `<h1>Train</h1><p class="muted small">Simple Mode · 15–20 min Express. Get the blood pumping.</p>`;
+      let h = `<h1>Train</h1>${trainViewPills()}${cue}<p class="muted small">Simple Mode · 15–20 min Express. Get the blood pumping.</p>`;
       if (S.lastSummary) h += summaryCard(S.lastSummary);
       h += callusMeterCard({ compact: true });
       h += callusLogCard({ simple: true });
@@ -951,7 +966,7 @@ function viewTrain() {
       }
       return h;
     }
-    let h = `<h1>Train</h1>`;
+    let h = `<h1>Train</h1>${trainViewPills()}${cue}`;
     if (S.lastSummary) h += summaryCard(S.lastSummary);
     h += callusMeterCard({ compact: true });
     h += callusLogCard();
@@ -967,7 +982,7 @@ function viewTrain() {
   const word = { light: "Too light", spot: "Spot on", heavy: "Too heavy" };
   const range = it.lo === it.hi ? `${it.lo}` : `${it.lo}–${it.hi}`;
   const simple = isSimple();
-  let h = `<div class="row between"><div><h2>${esc(A.name)} <span class="muted" style="font-weight:500">· ${esc(A.sub)}</span></h2>
+  let h = `${trainViewPills()}${cue}<div class="row between"><div><h2>${esc(A.name)} <span class="muted" style="font-weight:500">· ${esc(A.sub)}</span></h2>
     <p class="muted small">Exercise ${A.idx + 1} of ${A.items.length}${A.express ? " · Express" : ""}</p></div>${A.express ? `<span class="pill solid">Express</span>` : A.calibration || !st.calibrated ? `<span class="pill">Calibrating</span>` : ""}</div>
     <div class="progress-dots">${A.items.map((x, i) => `<span class="${x.log.length >= x.sets ? "done" : i === A.idx ? "cur" : ""}"></span>`).join("")}</div>
     <div class="chips">${simple
@@ -1046,6 +1061,8 @@ let viewWeek = NAV_BOOT.viewWeek === 1 ? 1 : 0;   // 0 = this week, 1 = next wee
 let eatDay = Number.isInteger(NAV_BOOT.eatDay) && NAV_BOOT.eatDay >= 0 && NAV_BOOT.eatDay <= 6 ? NAV_BOOT.eatDay : null;  // 0 = Monday … 6 = Sunday; null = today
 let eatView = NAV_BOOT.eatView === "clean" ? "clean" : "plan";  // Eat sub-view: meal plan, or Clean Food guide
 let cleanOpen = "";  // tap-to-expand card on the Clean Food guide; in-memory only
+let trainView = NAV_BOOT.trainView === "posture" ? "posture" : "workout";  // Train sub-view: Workout, or Posture check-in
+let postureOpen = "";  // tap-to-expand Why + Form cue on a posture drill; in-memory only
 const PH_KEYS = ["earlies", "lates", "off"];
 const weekStart = () => addDays(mondayOf(new Date()), viewWeek * 7);
 const selectedDay = () => addDays(weekStart(), eatDay == null ? (new Date().getDay() + 6) % 7 : eatDay);
@@ -1910,6 +1927,11 @@ document.addEventListener("click", (ev) => {
   else if (a === "eatday") { eatDay = Number(v); saveNav(); render(); }
   else if (a === "eatview") { eatView = v === "clean" ? "clean" : "plan"; cleanOpen = ""; saveNav(); render(); scrollTo(0, 0); }
   else if (a === "cfopen") { cleanOpen = cleanOpen === v ? "" : v; render(); }
+  else if (a === "trainview") { trainView = v === "posture" ? "posture" : "workout"; postureOpen = ""; saveNav(); render(); scrollTo(0, 0); }
+  else if (a === "posturearea") { toggleArea(v); render(); }
+  else if (a === "posturestature") { setStature(v); render(); }
+  else if (a === "posturetick") { toggleTick(v); render(); }
+  else if (a === "postureopen") { postureOpen = postureOpen === v ? "" : v; render(); }
   else if (a === "swapweek") { const d = weekStart(), auto = phaseAuto(d), k = iso(d); if (Number(v) === auto) delete S.settings.weekOverride[k]; else S.settings.weekOverride[k] = Number(v); save(); render(); }
   else if (a === "daytype") { const d = iso(selectedDay()); if (v === "auto") delete S.dayType[d]; else S.dayType[d] = v; save(); render(); }
   else if (a === "tick") { const k = iso(weekStart()); const t = (S.shopTicks[k] ||= {}); if (t[v]) delete t[v]; else t[v] = 1; pruneTicks(); save(); render(); }
@@ -1972,4 +1994,4 @@ render();
 renderRestUI();
 tickRest();
 syncPlan();
-window.__totem = { get state() { return S; }, get plan() { return PLAN; }, EX, dayPlan, weekShop, buildBackup, parseBackup, get backupMeta() { return BK; }, packTicks, plannedSession, get mode() { return MODE; }, expressMeta, timingSchedule, nextTimingItem, get timing() { return TIMING; }, get tab() { return tab; }, get eatView() { return eatView; }, callusTotal, callusStreak, get breath() { return breathActive(); } };
+window.__totem = { get state() { return S; }, get plan() { return PLAN; }, EX, dayPlan, weekShop, buildBackup, parseBackup, get backupMeta() { return BK; }, packTicks, plannedSession, get mode() { return MODE; }, expressMeta, timingSchedule, nextTimingItem, get timing() { return TIMING; }, get tab() { return tab; }, get eatView() { return eatView; }, get trainView() { return trainView; }, loadPosture, callusTotal, callusStreak, get breath() { return breathActive(); } };
