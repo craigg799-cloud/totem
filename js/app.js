@@ -70,6 +70,32 @@ save();
 let tab = new URLSearchParams(location.search).get("tab") || "today";
 let overlay = null; // "settings" | "rest" | "library:<id>"
 
+// ---------- simple / pro mode ----------
+const MODE_KEY = "totem.mode";
+function loadMode() {
+  try { return localStorage.getItem(MODE_KEY) === "simple" ? "simple" : "pro"; } catch (e) { return "pro"; }
+}
+let MODE = loadMode();
+const isSimple = () => MODE === "simple";
+const simpleOpen = { today: false, train: false, eat: false, tomorrow: false, cues: false };
+function setMode(m) {
+  MODE = m === "simple" ? "simple" : "pro";
+  try { localStorage.setItem(MODE_KEY, MODE); } catch (e) {}
+  simpleOpen.today = simpleOpen.train = simpleOpen.eat = simpleOpen.tomorrow = simpleOpen.cues = false;
+  render();
+}
+function renderModeToggle() {
+  const seg = document.getElementById("modeSeg");
+  if (!seg) return;
+  seg.querySelectorAll("button").forEach((b) => {
+    const on = b.dataset.v === MODE;
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+  document.documentElement.classList.toggle("simple", isSimple());
+  document.documentElement.classList.toggle("pro", !isSimple());
+}
+
 // ---------- schedule ----------
 function phaseIndex(date = new Date()) {
   const o = S.settings.weekOverride?.[iso(mondayOf(date))];
@@ -122,12 +148,36 @@ function fmtLoad(e, w) {
 const unit = (e) => (e.type === "time" ? "sec" : "reps");
 
 // ---------- session flow ----------
-function startSession(key) {
-  const t = SESSIONS[key];
+const EXPRESS_FALLBACK = [
+  { id: "bodyweight-squat", sets: 2, lo: 12, hi: 20 },
+  { id: "push-up", sets: 2, lo: 8, hi: 15 },
+  { id: "plank", sets: 2, lo: 20, hi: 40 },
+  { id: "bird-dog", sets: 2, lo: 8, hi: 12, note: "each side" },
+];
+function expressItemsFor(key) {
+  const src = (key && SESSIONS[key] ? SESSIONS[key].items : EXPRESS_FALLBACK).filter((it) => EX[it.id]);
+  const compounds = src.filter((it) => EX[it.id].section === "compound");
+  const pick = (compounds.length >= 3 ? compounds : src).slice(0, 4);
+  return pick.map((it) => ({ id: it.id, sets: Math.min(2, Math.max(1, it.sets || 2)), lo: it.lo, hi: it.hi, note: it.note || "" }));
+}
+function expressMeta(key) {
+  const t = key && SESSIONS[key];
+  return {
+    key: key || "core",
+    name: `${t ? t.name : "Core"} Express`,
+    sub: `15–20 min · ${t ? t.sub : "blood pump"}`,
+    items: expressItemsFor(key),
+  };
+}
+function startSession(key, express = false) {
+  const t = key && SESSIONS[key];
+  const meta = express ? expressMeta(key) : null;
+  if (express ? !meta.items.length : !t) return;
+  const items = express ? meta.items : t.items;
   S.active = {
-    id: Date.now().toString(36), tpl: key, name: t.name, sub: t.sub, date: iso(new Date()), started: Date.now(), idx: 0,
-    calibration: inCalibration(),
-    items: t.items.map((it) => ({ planned: it.id, exId: it.id, sets: it.sets, lo: it.lo, hi: it.hi, note: it.note || "", log: [], next: null })),
+    id: Date.now().toString(36), tpl: express ? meta.key : key, name: express ? meta.name : t.name, sub: express ? meta.sub : t.sub,
+    date: iso(new Date()), started: Date.now(), idx: 0, calibration: inCalibration(), express: !!express,
+    items: items.map((it) => ({ planned: it.id, exId: it.id, sets: it.sets, lo: it.lo, hi: it.hi, note: it.note || "", log: [], next: null })),
   };
   S.active.items.forEach((it) => (it.next = suggest(it)));
   save(); tab = "train"; overlay = null; render();
@@ -212,7 +262,7 @@ function finishSession() {
   const A = S.active;
   const changes = A.items.map(progress).filter(Boolean);
   S.sessions.unshift({ id: A.id, tpl: A.tpl, name: A.name, sub: A.sub, date: A.date, mins: Math.round((Date.now() - A.started) / 60000),
-    calibration: A.calibration, items: A.items.filter((i) => i.log.length).map((i) => ({ exId: i.exId, planned: i.planned, log: i.log })) });
+    calibration: A.calibration, express: !!A.express, items: A.items.filter((i) => i.log.length).map((i) => ({ exId: i.exId, planned: i.planned, log: i.log })) });
   S.lastSummary = { name: `${A.name} · ${A.sub}`, date: A.date, changes };
   S.active = null; save(); closeRest(); render();
 }
@@ -391,7 +441,71 @@ function renderTabs() {
 }
 function greeting() { const h = new Date().getHours(); return h < 12 ? "Morning" : h < 18 ? "Afternoon" : "Evening"; }
 
+function expressList(items) {
+  return `<div class="list small">${items.map((i) => `<div class="li"><span>${esc(EX[i.id].name)}</span><span class="muted">${i.sets} × ${i.lo === i.hi ? i.lo : i.lo + "–" + i.hi}${EX[i.id].type === "time" ? "s" : ""}</span></div>`).join("")}</div>`;
+}
+function coreSupplements() {
+  return (prepPlan().supplements || []).filter((s) => s.when === "always");
+}
+function simpleFuelCard() {
+  if (!PLAN) return "";
+  try {
+    const dp = dayPlan(new Date()), T = PLAN.targets || {};
+    const supps = coreSupplements();
+    return `<div class="card"><div class="row between"><h3>Today’s targets</h3><span class="pill">${dp.protein}g planned</span></div>
+      <div class="simple-targets">
+        <div class="st"><span class="muted small">Protein</span><strong>${T.proteinMin || 180}–${T.proteinMax || 200}g</strong></div>
+        <div class="st"><span class="muted small">Core supplements</span><strong>${supps.length} daily</strong></div>
+      </div>
+      <div class="supp-pills">${supps.map((s) => `<span>${esc(s.name)}</span>`).join("")}</div>
+      <button class="chip" data-act="tab" data-v="eat">Eat</button></div>`;
+  } catch (e) { return ""; }
+}
+function viewTodaySimple() {
+  const p = phaseIndex(), key = plannedSession(), today = iso(new Date());
+  const doneToday = S.sessions.filter((s) => s.date === today);
+  const xp = expressMeta(key);
+  let h = `<div class="row between"><h1>${greeting()}, Craig</h1><span class="pill">${PHASES[p]}</span></div>`;
+  h += `<p class="muted small">Simple Mode · showing up counts. Keep the streak alive.</p>`;
+  if (S.active) {
+    const A = S.active, done = A.items.filter((i) => i.log.length >= i.sets).length;
+    h += `<div class="card express"><div class="row between"><h2>${esc(A.name)}</h2><span class="pill">${A.express ? "Express" : "In progress"}</span></div>
+      <p class="muted">${esc(A.sub)} · ${done} of ${A.items.length} exercises done</p>
+      <button class="btn primary block" data-act="tab" data-v="train">Resume session</button></div>`;
+  } else if (doneToday.length) {
+    const s = doneToday[0];
+    h += `<div class="card"><div class="row between"><h2>${esc(s.name)}</h2><span class="pill solid">${s.express ? "Express done" : "Done"}</span></div>
+      <p class="muted">${esc(s.sub)} · ${s.items.length} exercises · ${s.mins} min. Streak kept.</p></div>`;
+  } else {
+    h += `<div class="card express"><div class="row between"><h2>${esc(xp.name)}</h2><span class="pill solid">15–20 min</span></div>
+      <p class="muted">${key ? `Short version of today’s ${esc(SESSIONS[key].name)}.` : "Rest day blood-pump. Four moves, then done."} Fewer sets, clear pacing.</p>
+      <div class="pace"><span>3–4 moves</span><span>2 sets each</span><span>Log it, keep the chain</span></div>
+      ${expressList(xp.items)}
+      <button class="btn primary block" data-act="startexpress" data-v="${key || ""}">Start Express session</button></div>`;
+  }
+  h += simpleFuelCard();
+  h += tomorrowPrepCard(true);
+  if (simpleOpen.today) {
+    if (S.settings.deload) h += `<div class="card"><div class="row"><span class="pill warn">Deload week</span></div><p class="muted">Knees-over-toes work, lighter loads. Let the joints catch up.</p></div>`;
+    if (inCalibration()) h += `<div class="card"><div class="row between"><h3>Calibration week</h3><span class="pill">Day ${calibrationDay()} of 7</span></div>
+      <p class="muted small">Starting weights are cautious guesses. Tap Too light, Spot on or Too heavy honestly and TOTEM sets your real working weights.</p></div>`;
+    if (key && !S.active && !doneToday.length) {
+      const t = SESSIONS[key];
+      h += `<div class="card"><div class="row between"><h3>Full session</h3><span class="muted small">${t.mins}</span></div><p class="muted">${t.sub}</p>
+        ${expressList(t.items.map((i) => ({ ...i, id: i.id })))}
+        <button class="btn ghost block" data-act="start" data-v="${key}">Start full session</button></div>`;
+    }
+    h += backupNudge();
+    h += `<div class="card"><h3>Pick a different session</h3><div class="chips">${Object.entries(SESSIONS).map(([k, t]) =>
+      `<button class="chip ${k === key ? "on" : ""}" data-act="start" data-v="${k}">${t.name}</button>`).join("")}</div></div>`;
+    h += `<button class="btn ghost block" data-act="simplemore" data-k="today">Hide extra detail</button>`;
+  } else {
+    h += `<button class="btn ghost block" data-act="simplemore" data-k="today">Show full plan</button>`;
+  }
+  return h;
+}
 function viewToday() {
+  if (isSimple()) return viewTodaySimple();
   const p = phaseIndex(), key = plannedSession(), today = iso(new Date());
   const doneToday = S.sessions.filter((s) => s.date === today);
   let h = `<div class="row between"><h1>${greeting()}, Craig</h1><span class="pill">${PHASES[p]}</span></div>`;
@@ -402,11 +516,11 @@ function viewToday() {
   if (p === 0 && new Date().getDay() !== 6) h += `<div class="card"><div class="row between"><h3>Earlies tomorrow</h3><span class="pill">05:30</span></div><p class="muted small">Pack kit and lunch tonight so the morning is just shoes and go.</p></div>`;
   if (S.active) {
     const A = S.active, done = A.items.filter((i) => i.log.length >= i.sets).length;
-    h += `<div class="card"><div class="row between"><h2>${esc(A.name)}</h2><span class="pill">In progress</span></div><p class="muted">${esc(A.sub)} · ${done} of ${A.items.length} exercises done</p>
+    h += `<div class="card"><div class="row between"><h2>${esc(A.name)}</h2><span class="pill">${A.express ? "Express" : "In progress"}</span></div><p class="muted">${esc(A.sub)} · ${done} of ${A.items.length} exercises done</p>
       <button class="btn primary block" data-act="tab" data-v="train">Resume session</button></div>`;
   } else if (doneToday.length) {
     const s = doneToday[0];
-    h += `<div class="card"><div class="row between"><h2>${esc(s.name)}</h2><span class="pill solid">Done</span></div><p class="muted">${esc(s.sub)} · ${s.items.length} exercises · ${s.mins} min</p></div>`;
+    h += `<div class="card"><div class="row between"><h2>${esc(s.name)}</h2><span class="pill solid">${s.express ? "Express done" : "Done"}</span></div><p class="muted">${esc(s.sub)} · ${s.items.length} exercises · ${s.mins} min</p></div>`;
   } else if (key) {
     const t = SESSIONS[key];
     h += `<div class="card"><div class="row between"><h2>${t.name}</h2><span class="muted small">${t.mins}</span></div><p class="muted">${t.sub}</p>
@@ -562,6 +676,26 @@ document.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && overla
 document.addEventListener("pointerup", endDrag); document.addEventListener("pointercancel", endDrag);
 function viewTrain() {
   if (!S.active) {
+    if (isSimple()) {
+      const key = plannedSession(), xp = expressMeta(key);
+      let h = `<h1>Train</h1><p class="muted small">Simple Mode · 15–20 min Express. Get the blood pumping.</p>`;
+      if (S.lastSummary) h += summaryCard(S.lastSummary);
+      h += `<div class="card express"><div class="row between"><h2>${esc(xp.name)}</h2><span class="pill solid">15–20 min</span></div>
+        <p class="muted">${esc(xp.sub)}</p>
+        <div class="pace"><span>3–4 moves</span><span>2 sets</span><span>Keep the streak</span></div>
+        ${expressList(xp.items)}
+        <button class="btn primary block" data-act="startexpress" data-v="${key || ""}">Start Express session</button></div>`;
+      if (simpleOpen.train) {
+        h += exploreCards();
+        h += `<div class="card"><h3>Start a full session</h3><div class="list">${Object.entries(SESSIONS).map(([k, t]) =>
+          `<div class="li"><span><strong>${t.name}</strong> <span class="muted small">· ${t.sub}</span></span><button class="chip" data-act="start" data-v="${k}">Start</button></div>`).join("")}</div></div>`;
+        h += libraryCard();
+        h += `<button class="btn ghost block" data-act="simplemore" data-k="train">Hide explore and library</button>`;
+      } else {
+        h += `<button class="btn ghost block" data-act="simplemore" data-k="train">Show explore and library</button>`;
+      }
+      return h;
+    }
     let h = `<h1>Train</h1>`;
     if (S.lastSummary) h += summaryCard(S.lastSummary);
     h += exploreCards();
@@ -574,15 +708,18 @@ function viewTrain() {
   const done = it.log.length >= it.sets, lastEx = A.idx === A.items.length - 1;
   const word = { light: "Too light", spot: "Spot on", heavy: "Too heavy" };
   const range = it.lo === it.hi ? `${it.lo}` : `${it.lo}–${it.hi}`;
+  const simple = isSimple();
   let h = `<div class="row between"><div><h2>${esc(A.name)} <span class="muted" style="font-weight:500">· ${esc(A.sub)}</span></h2>
-    <p class="muted small">Exercise ${A.idx + 1} of ${A.items.length}</p></div>${A.calibration || !st.calibrated ? `<span class="pill">Calibrating</span>` : ""}</div>
+    <p class="muted small">Exercise ${A.idx + 1} of ${A.items.length}${A.express ? " · Express" : ""}</p></div>${A.express ? `<span class="pill solid">Express</span>` : A.calibration || !st.calibrated ? `<span class="pill">Calibrating</span>` : ""}</div>
     <div class="progress-dots">${A.items.map((x, i) => `<span class="${x.log.length >= x.sets ? "done" : i === A.idx ? "cur" : ""}"></span>`).join("")}</div>
     <div class="card">${loopBlock(e)}
       <div><h1 style="font-size:24px">${esc(e.name)}</h1><p class="muted small">${esc(e.equipment)}${it.exId !== it.planned ? ` · swapped from ${esc(EX[it.planned].name)}` : ""}</p></div>
       <p class="target"><strong>${it.sets} sets · ${range} ${unit(e)}</strong>${e.type === "load" ? ` · ${fmtLoad(e, nx.w)}` : ""}${it.note ? ` <span class="muted">· ${esc(it.note)}</span>` : ""}</p>
-      <ol class="cues">${e.cues.map((c) => `<li>${esc(c)}</li>`).join("")}</ol>
+      ${simple && !simpleOpen.cues
+        ? `<button class="chip" data-act="simplecues">Form tips</button>`
+        : `<ol class="cues">${e.cues.map((c) => `<li>${esc(c)}</li>`).join("")}</ol>
       <p class="feel small"><strong>Feel it:</strong> ${esc(e.feel)}</p>
-      ${e.kit ? `<p class="muted small">Kit later: ${esc(e.kit)}</p>` : ""}
+      ${e.kit ? `<p class="muted small">Kit later: ${esc(e.kit)}</p>` : ""}`}
     </div>`;
   if (it.log.length) h += `<div class="sets">${it.log.map((s, i) => `<div class="set"><span class="muted">Set ${i + 1}</span><span>${s.reps} ${unit(e)}</span><span>${e.type === "load" ? fmtLoad(e, s.w) : ""}</span><span class="fb-${s.fb} small">${word[s.fb]}</span></div>`).join("")}</div>`;
   h += `<div id="restslot"></div>`;   // the Rest card is drawn here by renderRestCard()
@@ -591,13 +728,15 @@ function viewTrain() {
       ${e.type === "load" ? `<div class="stepper"><label>${e.plus ? "Added kg" : e.perHand ? "kg each hand" : "kg"}</label><div class="ctl"><button data-act="step" data-f="inW" data-d="-${e.step}">−</button><input id="inW" type="number" inputmode="decimal" step="${e.step}" value="${nx.w}"><button data-act="step" data-f="inW" data-d="${e.step}">+</button></div></div>` : ""}
       <div class="stepper"><label>${e.type === "time" ? "Seconds" : "Reps"}</label><div class="ctl"><button data-act="step" data-f="inR" data-d="-${e.type === "time" ? 5 : 1}">−</button><input id="inR" type="number" inputmode="numeric" value="${nx.reps}"><button data-act="step" data-f="inR" data-d="${e.type === "time" ? 5 : 1}">+</button></div></div>
     </div>
-    <p class="muted small">Change the numbers to what you actually did, then tap how it felt. That logs the set.</p>
+    ${simple ? "" : `<p class="muted small">Change the numbers to what you actually did, then tap how it felt. That logs the set.</p>`}
     <div class="fb"><button class="light" data-act="fb" data-v="light">Too light</button><button class="spot" data-act="fb" data-v="spot">Spot on</button><button class="heavy" data-act="fb" data-v="heavy">Too heavy</button></div>
   </div>`;
-  h += `<div class="restinfo"><span class="muted small">Rest after each set</span><span class="ri-val">${restFor(it.exId) ? mmss(restFor(it.exId)) : "No timer"}</span><span class="muted small">${restUserSet(it.exId) ? `· your setting (default ${restDefault(it.exId) ? mmss(restDefault(it.exId)) : "none"})` : `· ${esc(LIB_SECTIONS.find((x) => x[0] === e.section)?.[1] ?? "")} default`}</span>${restUserSet(it.exId) ? `<button class="chip" data-act="rreset" data-v="${it.exId}">Reset</button>` : ""}</div>`;
-  const alts = Object.values(EX).filter((x) => x.id !== it.exId).sort((a, b) => (b.group === e.group) - (a.group === e.group) || a.name.localeCompare(b.name));
-  h += `<div class="card"><h3>Swap exercise</h3><select class="sel" id="swapSel" data-act="swap"><option value="">Choose a replacement…</option>
-    ${alts.map((x) => `<option value="${x.id}">${esc(x.name)}${x.group === e.group ? "" : " (other)"}</option>`).join("")}</select></div>`;
+  if (!simple) {
+    h += `<div class="restinfo"><span class="muted small">Rest after each set</span><span class="ri-val">${restFor(it.exId) ? mmss(restFor(it.exId)) : "No timer"}</span><span class="muted small">${restUserSet(it.exId) ? `· your setting (default ${restDefault(it.exId) ? mmss(restDefault(it.exId)) : "none"})` : `· ${esc(LIB_SECTIONS.find((x) => x[0] === e.section)?.[1] ?? "")} default`}</span>${restUserSet(it.exId) ? `<button class="chip" data-act="rreset" data-v="${it.exId}">Reset</button>` : ""}</div>`;
+    const alts = Object.values(EX).filter((x) => x.id !== it.exId).sort((a, b) => (b.group === e.group) - (a.group === e.group) || a.name.localeCompare(b.name));
+    h += `<div class="card"><h3>Swap exercise</h3><select class="sel" id="swapSel" data-act="swap"><option value="">Choose a replacement…</option>
+      ${alts.map((x) => `<option value="${x.id}">${esc(x.name)}${x.group === e.group ? "" : " (other)"}</option>`).join("")}</select></div>`;
+  }
   h += `<div class="row" style="gap:8px">
     <button class="btn ghost" style="flex:1" data-act="prev" ${A.idx === 0 ? "disabled" : ""}>Back</button>
     ${lastEx ? `<button class="btn primary" style="flex:2" data-act="finish">Finish session</button>` : `<button class="btn ${done ? "primary" : "ghost"}" style="flex:2" data-act="next">Next exercise</button>`}
@@ -612,7 +751,7 @@ function viewPlaceholder(title, phase, lines) {
 function viewProgress() {
   let h = viewPlaceholder("Progress", "Coming in phase 3", ["Fresh PB totem to climb", "Weekly check-in and smoothed weight trend", "Weekly muscle-mannequin summary"]);
   if (S.sessions.length) h += `<div class="card"><h3>Logged sessions</h3><div class="list small">${S.sessions.slice(0, 20).map((s) =>
-    `<div class="li"><span>${esc(s.name)} · ${esc(s.sub)}${s.calibration ? ' <span class="muted">· calibration</span>' : ""}</span><span class="muted">${fmtDate(s.date)}</span></div>`).join("")}</div></div>`;
+    `<div class="li"><span>${esc(s.name)} · ${esc(s.sub)}${s.express ? ' <span class="muted">· Express</span>' : ""}${s.calibration ? ' <span class="muted">· calibration</span>' : ""}</span><span class="muted">${fmtDate(s.date)}</span></div>`).join("")}</div></div>`;
   const known = Object.entries(S.ex).filter(([, v]) => v.n > 0);
   if (known.length) h += `<div class="card"><h3>Working weights</h3><div class="list small">${known.map(([id, v]) => { const e = EX[id];
     return `<div class="li"><span>${esc(e.name)}${v.calibrated ? "" : ' <span class="muted">· calibrating</span>'}</span><span>${e.type === "load" ? fmtLoad(e, v.w) + " × " + v.reps : v.reps + " " + unit(e)}</span></div>`; }).join("")}</div></div>`;
@@ -622,6 +761,7 @@ function render() {
   document.documentElement.classList.toggle("light", !!S.settings.light);
   document.documentElement.style.setProperty("--accent", S.settings.accent);
   document.querySelector('meta[name="theme-color"]').content = S.settings.light ? "#F4F6F8" : "#0B0F12";
+  renderModeToggle();
   renderTabs();
   const m = document.getElementById("main");
   m.innerHTML = tab === "today" ? viewToday() : tab === "tomorrow" ? viewTomorrow() : tab === "train" ? viewTrain()
@@ -711,8 +851,23 @@ const planFoot = () => `<p class="muted small" style="text-align:center">${PLAN?
 const tipCard = (kind) => { const t = PLAN.tips?.[kind] || []; return t.length ? `<div class="card tip"><span class="muted small">Tip of the day</span><p>${esc(t[dayOfYear() % t.length])}</p></div>` : ""; };
 const barRow = (label, val, target, txt) => `<div class="meter"><div class="row between small"><span>${label}</span><span>${txt}</span></div><div class="bar"><span style="width:${Math.min(100, Math.round((val / target) * 100))}%"></span></div></div>`;
 
+function viewEatSimple() {
+  if (!PLAN) return `<h1>Eat</h1><div class="card"><p class="muted">Loading the plan… open TOTEM once with signal.</p></div>`;
+  const dp = dayPlan(new Date()), T = PLAN.targets || {}, supps = coreSupplements();
+  let h = `<div class="row between"><h1>Eat</h1><span class="pill">${esc(phaseLabel(dp.pi))}</span></div>`;
+  h += `<p class="muted small">Simple Mode · hit protein and take the daily supplements.</p>`;
+  h += `<div class="card"><div class="row between"><h2>Protein</h2><span class="pill solid">${T.proteinMin || 180}–${T.proteinMax || 200}g</span></div>
+    ${barRow("Protein", dp.protein, T.proteinMin || 180, `${dp.protein}g planned · target ${T.proteinMin || 180}–${T.proteinMax || 200}g`)}
+    <p class="muted small">${esc(prepPlan().proteinNote || "180–200g protein, shakes included.")}</p></div>`;
+  h += `<div class="card"><h3>Core daily supplements</h3>
+    <div class="supp-pills">${supps.map((s) => `<span>${esc(s.name)}</span>`).join("")}</div>
+    <div class="list small">${supps.map((s) => `<div class="li"><span>${esc(s.name)}</span><span class="muted">${esc(s.dose)}</span></div>`).join("")}</div></div>`;
+  h += `<button class="btn ghost block" data-act="simplemore" data-k="eat">Show full meal plan</button>`;
+  return h;
+}
 function viewEat() {
   if (!PLAN) return `<h1>Eat</h1><div class="card"><p class="muted">Loading the plan… open TOTEM once with signal.</p></div>`;
+  if (isSimple() && !simpleOpen.eat) return viewEatSimple();
   const ws = weekStart(), sel = selectedDay(), dp = dayPlan(sel), today = iso(new Date()), T = PLAN.targets || {};
   let h = foodHeader("Eat");
   h += `<div class="card"><div class="row between"><h3>This week is</h3><span class="muted small">swap just this week</span></div><div class="chips">${[0, 1, 2].map((i) =>
@@ -732,6 +887,7 @@ function viewEat() {
     ${T.supplementsNote ? `<p class="muted small">${esc(T.supplementsNote)}</p>` : ""}</div>`;
   if (dp.batch) h += `<div class="card"><div class="row between"><h3>${esc(fill(dp.batch.title, dp.mk))}</h3><span class="pill">Batch cook</span></div><ol class="cues">${(dp.batch.steps || []).map((x) => `<li>${esc(fill(x, dp.mk))}</li>`).join("")}</ol></div>`;
   h += tipCard("eat") + planFoot();
+  if (isSimple()) h += `<button class="btn ghost block" data-act="simplemore" data-k="eat">Hide full meal plan</button>`;
   return h;
 }
 function viewShop() {
@@ -862,7 +1018,7 @@ function tickRow(id, ticks, name, detail) {
   const on = !!ticks[id];
   return `<button class="tickrow ${on ? "on" : ""}" data-act="packt" data-v="${esc(id)}"><span class="box">${on ? "✓" : ""}</span><span class="nm">${esc(name)}${detail ? `<span class="small muted">${esc(detail)}</span>` : ""}</span><span class="q"></span></button>`;
 }
-function tomorrowPrepCard() {
+function tomorrowPrepCard(simple = false) {
   const tmr = tomorrowDate(), key = plannedSession(tmr), t = key && SESSIONS[key];
   const date = iso(tmr), ticks = packTicks(date);
   let ready = false, total = 0, done = 0;
@@ -873,11 +1029,43 @@ function tomorrowPrepCard() {
       total = list.length; done = list.filter((x) => ticks[x.id]).length; ready = total > 0 && done === total;
     }
   } catch (e) {}
+  if (simple) {
+    return `<div class="card ${ready ? "ready" : ""}"><div class="row between"><h3>Tomorrow</h3><span class="pill ${ready ? "solid" : ""}">${ready ? "Ready" : t ? esc(t.name) : "Rest day"}</span></div>
+      <p class="muted small">${fmtDate(date)}${t ? ` · ${esc(t.sub)}` : " · rest day"}. Pack protein and daily supplements tonight.</p>
+      <button class="btn ghost block" data-act="tab" data-v="tomorrow">${ready ? "Ready for tomorrow" : "Open Tomorrow"}</button></div>`;
+  }
   return `<div class="card ${ready ? "ready" : ""}"><div class="row between"><h3>Pack for tomorrow</h3><span class="pill ${ready ? "solid" : ""}">${ready ? "Ready" : t ? esc(t.name) : "Rest day"}</span></div>
     <p class="muted small">${fmtDate(date)}${t ? ` · ${esc(t.sub)}` : " · rest day"}. Food, supplements and kit — tick them off tonight.${total ? ` ${done} of ${total} packed.` : ""}</p>
     <button class="btn primary block" data-act="tab" data-v="tomorrow">${ready ? "Ready for tomorrow" : "Open Tomorrow"}</button></div>`;
 }
+function viewTomorrowSimple() {
+  if (!PLAN) return `<h1>Tomorrow</h1><div class="card"><p class="muted">Loading the plan… open TOTEM once with signal.</p></div>`;
+  prunePackTicks();
+  const tmr = tomorrowDate(), date = iso(tmr), dp = dayPlan(tmr), key = plannedSession(tmr), t = key && SESSIONS[key];
+  const T = PLAN.targets || {}, ticks = packTicks(date), xp = expressMeta(key);
+  const used = bicarbDaysThisWeek(tmr), bicarbOk = dp.type === "legs" && used < 3;
+  const core = coreSupplements();
+  const extra = tomorrowSupplements(dp, bicarbOk).filter((s) => s.when !== "always");
+  let h = `<div class="row between"><h1>Tomorrow</h1><span class="pill">${esc(phaseLabel(dp.pi))}</span></div>`;
+  h += `<p class="muted small">${tmr.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "short" })} · Simple Mode</p>`;
+  h += `<div class="card express"><div class="row between"><h2>${t ? esc(t.name) : "Rest day"}</h2><span class="pill solid">${t ? "Express option" : "Rest"}</span></div>
+    <p class="muted">${t ? `${esc(xp.name)} · 15–20 min if energy is low. Full session is ${esc(t.mins)}.` : "Walk, stretch, drink water. Optional Express blood-pump."}</p>
+    ${expressList(xp.items)}</div>`;
+  h += `<div class="card"><div class="row between"><h3>Protein</h3><span class="pill solid">${T.proteinMin || 180}–${T.proteinMax || 200}g</span></div>
+    ${barRow("Protein", dp.protein, T.proteinMin || 180, `${dp.protein}g planned · target ${T.proteinMin || 180}–${T.proteinMax || 200}g`)}</div>`;
+  h += `<div class="card"><h3>Core daily supplements</h3>
+    <div class="ticks">${core.map((s) => tickRow("supp:" + s.id, ticks, s.name, s.dose)).join("")}</div>
+    ${extra.length ? `<p class="muted small">Training extras stay on the full pack list.</p>` : ""}</div>`;
+  h += `<button class="btn ghost block" data-act="simplemore" data-k="tomorrow">Show full pack list</button>`;
+  return h;
+}
 function viewTomorrow() {
+  if (!PLAN) return `<h1>Tomorrow</h1><div class="card"><p class="muted">Loading the plan… open TOTEM once with signal.</p></div>`;
+  if (isSimple() && !simpleOpen.tomorrow) return viewTomorrowSimple();
+  const h = viewTomorrowFull();
+  return isSimple() ? h + `<button class="btn ghost block" data-act="simplemore" data-k="tomorrow">Hide full pack list</button>` : h;
+}
+function viewTomorrowFull() {
   if (!PLAN) return `<h1>Tomorrow</h1><div class="card"><p class="muted">Loading the plan… open TOTEM once with signal.</p></div>`;
   prunePackTicks();
   const tmr = tomorrowDate(), date = iso(tmr), dp = dayPlan(tmr), key = plannedSession(tmr), t = key && SESSIONS[key];
@@ -1147,6 +1335,13 @@ document.addEventListener("click", (ev) => {
   const b = ev.target.closest("[data-act]"); if (!b || b.tagName === "SELECT") return;
   const a = b.dataset.act, v = b.dataset.v;
   if (a === "tab") { tab = v; overlay = null; render(); scrollTo(0, 0); }
+  else if (a === "mode") { setMode(v); scrollTo(0, 0); }
+  else if (a === "simplemore") { simpleOpen[b.dataset.k] = !simpleOpen[b.dataset.k]; render(); }
+  else if (a === "simplecues") { simpleOpen.cues = !simpleOpen.cues; render(); }
+  else if (a === "startexpress") {
+    if (S.active && !confirm("You have a session in progress. Replace it?")) return;
+    startSession(v || null, true); scrollTo(0, 0);
+  }
   else if (a === "start") {
     if (S.active && !confirm("You have a session in progress. Replace it?")) return;
     startSession(v); scrollTo(0, 0);
@@ -1227,4 +1422,4 @@ render();
 renderRestUI();
 tickRest();
 syncPlan();
-window.__totem = { get state() { return S; }, get plan() { return PLAN; }, EX, dayPlan, weekShop, buildBackup, parseBackup, get backupMeta() { return BK; }, packTicks, plannedSession };
+window.__totem = { get state() { return S; }, get plan() { return PLAN; }, EX, dayPlan, weekShop, buildBackup, parseBackup, get backupMeta() { return BK; }, packTicks, plannedSession, get mode() { return MODE; }, expressMeta };

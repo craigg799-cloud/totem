@@ -7,7 +7,7 @@ Craig's offline-first training PWA. Plain static files, no build step, no server
     open http://localhost:8765/
 
 ## What's inside
-- `index.html`, `styles.css`, `js/app.js`: the app (Today, Tomorrow pack list, Train, rest timer, Settings, backup)
+- `index.html`, `styles.css`, `js/app.js`: the app (Today, Tomorrow pack list, Train, Simple / Pro mode, rest timer, Settings, backup)
 - `data/plan.json`: **the synced plan**: meals, phase timings, shop items, tips, sessions, week plan, quotes
 - `js/plan.js`: exercise metadata and calibration seeds, plus a bundled fallback copy of sessions, week plan and quotes
 - `js/library.js`: the 31 exercise loops (generated from `exercises/exercises.json`)
@@ -60,6 +60,14 @@ the rota anchor, week swaps, day-type overrides, tomorrow session switches and s
 
 ## Tomorrow
 Open the **Tomorrow** tab in the evening. It shows the next session (with target sets, reps and weights from your logs), the food to pack, and the supplement and kit checklist. Switch tomorrow’s session — for example Home 1 legs, Home 2 push, or Rest day — and the food and supplements update with it. Tick items as they go in the bag; when every box is ticked the screen shows **Ready for tomorrow**.
+
+## Simple Mode and Pro Mode
+The header has a one-tap **Simple | Pro** switch. The choice is saved in `localStorage` as `totem.mode` (default **Pro**) and updates the screen immediately.
+
+- **Pro** is the full TOTEM view: complete sessions, history weights, Tomorrow pack list, meal plan, macros and supplement checklist.
+- **Simple** is for low-energy days. Today and Train offer a **15–20 min Express** session taken from that day’s planned workout (3–4 moves, 2 sets). Eat and Tomorrow show protein plus the core daily supplements. Extra detail stays one tap away. An Express session still saves to history and counts as showing up; it is labelled Express.
+
+Switching mode never reloads the page and does not wipe a session in progress.
 
 The shift rota itself is set on the phone: Settings → Shift rotation sets the anchor week, and it rolls each Monday
 Earlies → Lates → Week off. "This week is" on the Eat tab swaps a single week.
