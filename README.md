@@ -7,7 +7,7 @@ Craig's offline-first training PWA. Plain static files, no build step, no server
     open http://localhost:8765/
 
 ## What's inside
-- `index.html`, `styles.css`, `js/app.js`, `js/breath.js`: the app (Today, Tomorrow pack list, Train, Eat, Smart Timing, Simple / Pro mode, rest timer, guided breathing, Focus, Settings, backup). Reloading (pull-to-refresh, manual reload, or a service-worker update) stays on the tab you were on, including when an installed PWA reloads `start_url` or the original shortcut URL.
+- `index.html`, `styles.css`, `js/app.js`, `js/breath.js`, `js/cleanfood.js`: the app (Today, Tomorrow pack list, Train, Eat, Clean Food guide, Smart Timing, Simple / Pro mode, rest timer, guided breathing, Focus, Settings, backup). Reloading (pull-to-refresh, manual reload, or a service-worker update) stays on the tab and Eat sub-view you were on, including when an installed PWA reloads `start_url` or the original shortcut URL.
 - `data/plan.json`: **the synced plan**: meals, phase timings, shop items, tips, sessions, week plan, quotes
 - `js/plan.js`: exercise metadata and calibration seeds, plus a bundled fallback copy of sessions, week plan and quotes
 - `js/library.js`: the 31 exercise loops (generated from `exercises/exercises.json`)
@@ -76,6 +76,14 @@ Today shows the next timing window. Tomorrow lists the next day’s cues. Simple
 
 The shift rota itself is set on the phone: Settings → Shift rotation sets the anchor week, and it rolls each Monday
 Earlies → Lates → Week off. "This week is" on the Eat tab swaps a single week.
+
+## Clean Food
+Eat has two pills: **Plan** (the existing meal plan) and **Clean Food**. The choice is saved with the rest of the tab state in `totem.nav` / `sessionStorage`, so a pull-to-refresh stays on Clean Food.
+
+- **Simple Mode:** Cook / Cold / Skip oil swaps, three zero-thought meal builders, and a 3-point UK supermarket label check.
+- **Pro Mode:** tap-to-expand Why? notes on oils and staples, plus four 10–20 min shift-prep templates with steps and a packing tip.
+
+The notes are general kitchen guidance, not medical or dietetic advice.
 
 ## Exercise drawings: fix one or add one
 

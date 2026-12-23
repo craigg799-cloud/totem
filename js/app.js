@@ -7,6 +7,7 @@ import {
   startBreathSession, pauseBreathSession, resetBreathSession, stopBreathSession, tickBreath,
   breathRunning, breathActive, breathEnded, breathPrefs, saveBreathPrefs,
 } from "./breath.js";
+import { cleanFoodSimpleHTML, cleanFoodProHTML } from "./cleanfood.js";
 
 // ---------- exercise catalogue ----------
 const EX = {};
@@ -134,6 +135,7 @@ function saveNav() {
     y: navScrollPending ? Math.max(0, Math.round(Number(NAV_BOOT.y) || 0)) : Math.max(0, Math.round(window.scrollY || 0)),
     viewWeek: viewWeek === 1 ? 1 : 0,
     eatDay: Number.isInteger(eat) && eat >= 0 && eat <= 6 ? eat : null,
+    eatView: eatView === "clean" ? "clean" : "plan",
     tmrMore: !!tmrMore,
   };
   try { localStorage.setItem(NAV_KEY, JSON.stringify(snap)); } catch (e) {}
@@ -1042,6 +1044,8 @@ function render() {
 // ---------- eat & shop (driven by data/plan.json) ----------
 let viewWeek = NAV_BOOT.viewWeek === 1 ? 1 : 0;   // 0 = this week, 1 = next week (shared by Eat and Shop)
 let eatDay = Number.isInteger(NAV_BOOT.eatDay) && NAV_BOOT.eatDay >= 0 && NAV_BOOT.eatDay <= 6 ? NAV_BOOT.eatDay : null;  // 0 = Monday … 6 = Sunday; null = today
+let eatView = NAV_BOOT.eatView === "clean" ? "clean" : "plan";  // Eat sub-view: meal plan, or Clean Food guide
+let cleanOpen = "";  // tap-to-expand card on the Clean Food guide; in-memory only
 const PH_KEYS = ["earlies", "lates", "off"];
 const weekStart = () => addDays(mondayOf(new Date()), viewWeek * 7);
 const selectedDay = () => addDays(weekStart(), eatDay == null ? (new Date().getDay() + 6) % 7 : eatDay);
@@ -1332,10 +1336,20 @@ function tomorrowTimingCard() {
   } catch (e) { return ""; }
 }
 
+const eatViewPills = () => `<div class="chips eat-views">
+    <button class="chip ${eatView === "plan" ? "on" : ""}" data-act="eatview" data-v="plan">Plan</button>
+    <button class="chip ${eatView === "clean" ? "on" : ""}" data-act="eatview" data-v="clean">Clean Food</button>
+  </div>`;
+function viewCleanFood() {
+  const phase = PLAN ? phaseLabel(phaseIndex()) : "";
+  const opts = { pills: eatViewPills(), phase, openId: cleanOpen, esc };
+  return isSimple() ? cleanFoodSimpleHTML(opts) : cleanFoodProHTML(opts);
+}
 function viewEatSimple() {
-  if (!PLAN) return `<h1>Eat</h1><div class="card"><p class="muted">Loading the plan… open TOTEM once with signal.</p></div>`;
+  if (!PLAN) return `<h1>Eat</h1>${eatViewPills()}<div class="card"><p class="muted">Loading the plan… open TOTEM once with signal.</p></div>`;
   const dp = dayPlan(new Date()), T = PLAN.targets || {}, supps = coreSupplements();
   let h = `<div class="row between"><h1>Eat</h1><span class="pill">${esc(phaseLabel(dp.pi))}</span></div>`;
+  h += eatViewPills();
   h += `<p class="muted small">Simple Mode · hit protein and take the daily supplements.</p>`;
   h += `<div class="card"><div class="row between"><h2>Protein</h2><span class="pill solid">${T.proteinMin || 180}–${T.proteinMax || 200}g</span></div>
     ${barRow("Protein", dp.protein, T.proteinMin || 180, `${dp.protein}g planned · target ${T.proteinMin || 180}–${T.proteinMax || 200}g`)}
@@ -1349,10 +1363,12 @@ function viewEatSimple() {
   return h;
 }
 function viewEat() {
-  if (!PLAN) return `<h1>Eat</h1><div class="card"><p class="muted">Loading the plan… open TOTEM once with signal.</p></div>`;
+  if (eatView === "clean") return viewCleanFood();
+  if (!PLAN) return `<h1>Eat</h1>${eatViewPills()}<div class="card"><p class="muted">Loading the plan… open TOTEM once with signal.</p></div>`;
   if (isSimple() && !simpleOpen.eat) return viewEatSimple();
   const ws = weekStart(), sel = selectedDay(), dp = dayPlan(sel), today = iso(new Date()), T = PLAN.targets || {};
   let h = foodHeader("Eat");
+  h += eatViewPills();
   h += `<div class="card"><div class="row between"><h3>This week is</h3><span class="muted small">swap just this week</span></div><div class="chips">${[0, 1, 2].map((i) =>
     `<button class="chip ${phaseIndex(ws) === i ? "on" : ""}" data-act="swapweek" data-v="${i}">${esc(phaseLabel(i))}</button>`).join("")}</div></div>`;
   h += `<div class="daychips">${[0, 1, 2, 3, 4, 5, 6].map((i) => { const d = addDays(ws, i), on = iso(d) === iso(sel);
@@ -1892,6 +1908,8 @@ document.addEventListener("click", (ev) => {
   else if (a === "accent") { S.settings.accent = v; save(); render(); }
   else if (a === "week") { viewWeek = Number(v); eatDay = viewWeek ? 0 : null; saveNav(); render(); }
   else if (a === "eatday") { eatDay = Number(v); saveNav(); render(); }
+  else if (a === "eatview") { eatView = v === "clean" ? "clean" : "plan"; cleanOpen = ""; saveNav(); render(); scrollTo(0, 0); }
+  else if (a === "cfopen") { cleanOpen = cleanOpen === v ? "" : v; render(); }
   else if (a === "swapweek") { const d = weekStart(), auto = phaseAuto(d), k = iso(d); if (Number(v) === auto) delete S.settings.weekOverride[k]; else S.settings.weekOverride[k] = Number(v); save(); render(); }
   else if (a === "daytype") { const d = iso(selectedDay()); if (v === "auto") delete S.dayType[d]; else S.dayType[d] = v; save(); render(); }
   else if (a === "tick") { const k = iso(weekStart()); const t = (S.shopTicks[k] ||= {}); if (t[v]) delete t[v]; else t[v] = 1; pruneTicks(); save(); render(); }
@@ -1954,4 +1972,4 @@ render();
 renderRestUI();
 tickRest();
 syncPlan();
-window.__totem = { get state() { return S; }, get plan() { return PLAN; }, EX, dayPlan, weekShop, buildBackup, parseBackup, get backupMeta() { return BK; }, packTicks, plannedSession, get mode() { return MODE; }, expressMeta, timingSchedule, nextTimingItem, get timing() { return TIMING; }, get tab() { return tab; }, callusTotal, callusStreak, get breath() { return breathActive(); } };
+window.__totem = { get state() { return S; }, get plan() { return PLAN; }, EX, dayPlan, weekShop, buildBackup, parseBackup, get backupMeta() { return BK; }, packTicks, plannedSession, get mode() { return MODE; }, expressMeta, timingSchedule, nextTimingItem, get timing() { return TIMING; }, get tab() { return tab; }, get eatView() { return eatView; }, callusTotal, callusStreak, get breath() { return breathActive(); } };
