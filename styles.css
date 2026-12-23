@@ -310,6 +310,34 @@ select.sel { width: 100%; padding: 12px; border-radius: 12px; background: var(--
 .anytime { margin: 8px 0 0; font-size: 15px; font-weight: 700; color: var(--accent); }
 .timing-next .flag { margin-top: 2px; }
 
+/* eat: Clean Food guide */
+.eat-views { margin-top: -2px; }
+.oilgrid { display: flex; flex-direction: column; gap: 10px; }
+.oilcard { background: var(--card2); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; }
+.oilcard.cook { border-color: color-mix(in srgb, var(--accent) 42%, var(--line)); }
+.oilcard.skip { border-color: color-mix(in srgb, var(--warn) 36%, var(--line)); }
+.oilcard .eyebrow { color: var(--accent); }
+.oilcard.skip .eyebrow { color: var(--warn); }
+.cflist { display: flex; flex-direction: column; }
+.cfrow { border-top: 1px solid var(--line); padding: 4px 0; }
+.cfrow:first-child { border-top: 0; }
+.cfbtn { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; width: 100%; text-align: left; background: none; border: 0; padding: 8px 0; cursor: pointer; }
+.cfbtn .cfb { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.cfbtn .cfb strong { font-size: 15px; font-weight: 650; line-height: 1.3; }
+.cfrow.skip .eyebrow { color: var(--warn); }
+.cf-why { margin: 0 0 10px; }
+.cfmeal { flex-direction: column; align-items: flex-start; gap: 4px; }
+.cfmeal .muted { display: block; margin-top: 2px; }
+.lablist { display: flex; flex-direction: column; gap: 10px; }
+.lablist.inset { margin-top: 4px; padding-top: 12px; border-top: 1px solid var(--line); }
+.labrow { display: grid; grid-template-columns: 28px minmax(0,1fr); gap: 10px; align-items: start; }
+.labn { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 800;
+  background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); }
+.cftpl { gap: 10px; }
+.cfbtn.tpl { padding: 0; gap: 8px; }
+.cfmeta { display: flex; flex-wrap: wrap; gap: 6px; }
+.cfmeta span { border-radius: 999px; padding: 5px 10px; font-size: 12px; font-weight: 650; background: var(--card2); color: var(--muted); }
+
 /* guided breathing + Focus */
 .breath-safe { line-height: 1.4; }
 .breath-launch .li { align-items: flex-start; }
