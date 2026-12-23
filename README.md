@@ -7,7 +7,7 @@ Craig's offline-first training PWA. Plain static files, no build step, no server
     open http://localhost:8765/
 
 ## What's inside
-- `index.html`, `styles.css`, `js/app.js`: the app (Today, Train, rest timer, Settings, backup)
+- `index.html`, `styles.css`, `js/app.js`: the app (Today, Tomorrow pack list, Train, rest timer, Settings, backup)
 - `data/plan.json`: **the synced plan**: meals, phase timings, shop items, tips, sessions, week plan, quotes
 - `js/plan.js`: exercise metadata and calibration seeds, plus a bundled fallback copy of sessions, week plan and quotes
 - `js/library.js`: the 31 exercise loops (generated from `exercises/exercises.json`)
@@ -15,7 +15,7 @@ Craig's offline-first training PWA. Plain static files, no build step, no server
 - `art/`: the source drawings: `<id>-start.jpg` and `<id>-end.jpg` (864×1152) for every loop. Not cached by the phone
 - `tools/`: `build_sw.py` (cache version), `make_loop.py` (drawings → GIF), `add_exercise.py` (new exercise in one command)
 - `sw.js`: offline cache (relative paths, so it works under `https://<user>.github.io/<repo>/`)
-- `manifest.webmanifest`: install to the Android home screen, with Today and Train shortcuts
+- `manifest.webmanifest`: install to the Android home screen, with Today, Tomorrow and Train shortcuts
 
 Data is stored in `localStorage` on the phone. Settings → Backup has **Back up to Google Drive** (one `totem-backup-YYYY-MM-DD.json` file, shared through the Android share sheet, or downloaded if file sharing isn't supported) and **Restore from backup** (validates the file, shows its date and session/set counts, keeps a safety copy so the restore can be undone). The Today screen nudges after 7 days without a backup. Backup files carry `backupVersion` (currently 1); older exports without it are still read.
 
@@ -31,7 +31,7 @@ When app files change (anything except `data/`), rerun `python3 tools/build_sw.p
 
 ## How to update the plan
 
-Everything Craig sees on Eat and Shop (and the training sessions, week plan and quotes) comes from **`data/plan.json`**.
+Everything Craig sees on Eat, Shop and Tomorrow (and the training sessions, week plan and quotes) comes from **`data/plan.json`**.
 The app fetches it network-first every time it opens or comes back online, and falls back to the cached copy offline.
 A plan edit needs **no** service-worker bump and no code change.
 
@@ -52,10 +52,14 @@ Where things live in `data/plan.json`:
 - `items`: shop items (`aisle`, `unit`, `pack`, `packLabel`, `topup`, `note`, `protein` per unit for meat and fish). `staples` adds fixed weekly amounts.
 - `tips.eat` / `tips.shop`: one shows per day, rotating.
 - `training.trainDays` / `legDays`: which sessions get the training drink and bicarb.
+- `prep`: Tomorrow tab supplements (`when`: always / train / legs / nobicarb) and kit lists by session family (`gym`, `home`, `ferry`, `core`, `deload`, `rest`).
 - `sessions`, `weekPlan`: training sessions (exercise ids must exist in the app's library or the session is ignored) and the session for each weekday.
 
 Things that stay on the phone and are never touched by a plan push: logged sessions, working weights, settings,
-the rota anchor, week swaps, day-type overrides and shop ticks (`localStorage` key `totem.v1`).
+the rota anchor, week swaps, day-type overrides, tomorrow session switches and shop ticks (`localStorage` key `totem.v1`). Tomorrow pack ticks live under `totem.pack.YYYY-MM-DD` (tomorrow’s date) and reset when the date rolls over.
+
+## Tomorrow
+Open the **Tomorrow** tab in the evening. It shows the next session (with target sets, reps and weights from your logs), the food to pack, and the supplement and kit checklist. Switch tomorrow’s session — for example Home 1 legs, Home 2 push, or Rest day — and the food and supplements update with it. Tick items as they go in the bag; when every box is ticked the screen shows **Ready for tomorrow**.
 
 The shift rota itself is set on the phone: Settings → Shift rotation sets the anchor week, and it rolls each Monday
 Earlies → Lates → Week off. "This week is" on the Eat tab swaps a single week.

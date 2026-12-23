@@ -1,6 +1,6 @@
 {
  "_readme": "TOTEM plan. Edit this file, bump 'updated', commit and push. The app picks it up next time it opens with signal. See README 'How to update the plan'.",
- "updated": "2026-12-09",
+  "updated": "2026-12-23",
  "targets": {
   "kcal": 3000,
   "proteinMin": 180,
@@ -720,6 +720,26 @@
    "gym1",
    "gym4"
   ]
+ },
+ "prep": {
+  "_note": "Tomorrow tab: supplements and kit to pack tonight. when = always | train | legs | nobicarb.",
+  "proteinNote": "180–200g protein, shakes included.",
+  "supplements": [
+   { "id": "egg", "name": "Egg white powder", "dose": "1–2 × 30g servings", "when": "always", "timing": "Shakes through the day" },
+   { "id": "mct", "name": "C8 MCT", "dose": "1 tsp (building toward 1 tbsp)", "when": "always", "timing": "With breakfast" },
+   { "id": "fish", "name": "Fish oil", "dose": "5–7.5 ml", "when": "always", "timing": "With breakfast", "optional": "Flaxseed oil if you want it" },
+   { "id": "intra", "name": "Dextrose + clear whey", "dose": "30–50g dextrose + 1 scoop clear whey", "when": "train", "timing": "Intra-workout" },
+   { "id": "bicarb", "name": "Bicarb", "dose": "9g in 500 ml water", "when": "legs", "timing": "1–2 hours before training, with food", "note": "Max 2–3 times a week. Skip added salt today." },
+   { "id": "salt", "name": "Salt under the tongue", "dose": "Pinch of salt", "when": "nobicarb", "timing": "Before training, or with a meal on rest days" }
+  ],
+  "kit": {
+   "gym": ["Gym kit", "Training shoes", "Water bottle", "Towel"],
+   "home": ["Training shoes", "Water bottle"],
+   "ferry": ["Water bottle"],
+   "core": ["Water bottle"],
+   "deload": ["Training shoes", "Water bottle"],
+   "rest": ["Water bottle"]
+  }
  },
  "weekPlan": {
   "_note": "Session for each weekday. shift = earlies and lates weeks, off = week off. null = rest.",

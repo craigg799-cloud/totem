@@ -45,6 +45,8 @@ const mondayOf = (d) => { const x = new Date(d.getFullYear(), d.getMonth(), d.ge
 const DAY = 86400000;
 const daysBetween = (a, b) => Math.round((parseISO(b) - parseISO(a)) / DAY);
 const fmtDate = (s) => parseISO(s).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+const addDays = (d, n) => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() + n); return x; };
+const tomorrowDate = () => addDays(new Date(), 1);
 
 // ---------- state ----------
 const KEY = "totem.v1";
@@ -53,7 +55,7 @@ function fresh() {
     version: 1,
     startDate: iso(new Date()),
     settings: { accent: "#00E8C4", light: false, deload: false, anchor: { week: iso(mondayOf(new Date())), phase: 0 } },
-    ex: {}, sessions: [], active: null, lastSummary: null,
+    ex: {}, sessions: [], active: null, lastSummary: null, sessionOverride: {},
   };
 }
 function load() {
@@ -61,7 +63,7 @@ function load() {
   return null;
 }
 let S = load() || fresh();
-S.settings.weekOverride ||= {}; S.dayType ||= {}; S.shopTicks ||= {};
+S.settings.weekOverride ||= {}; S.dayType ||= {}; S.shopTicks ||= {}; S.sessionOverride ||= {};
 const save = () => localStorage.setItem(KEY, JSON.stringify(S));
 save();
 
@@ -79,11 +81,18 @@ function phaseAuto(date = new Date()) {
   return (((a.phase + weeks) % 3) + 3) % 3;
 }
 function plannedSession(date = new Date()) {
+  const ov = S.sessionOverride?.[iso(date)];
+  if (ov === "rest") return null;
+  if (ov && SESSIONS[ov]) return ov;
   const p = phaseIndex(date);
   const key = (p === 2 ? WEEK_PLAN.off : WEEK_PLAN.shift)[date.getDay()];
   if (!key || !SESSIONS[key]) return null;
   if (S.settings.deload && key !== "core") return "deload";
   return key;
+}
+function sessionDayType(key) {
+  const tr = PLAN?.training || {}, legs = tr.legDays || [], train = tr.trainDays || [];
+  return legs.includes(key) ? "legs" : train.includes(key) ? "train" : "rest";
 }
 const calibrationDay = () => daysBetween(S.startDate, iso(new Date())) + 1;
 const inCalibration = () => calibrationDay() <= 7;
@@ -369,12 +378,13 @@ addEventListener("pageshow", () => tickRest());
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const ICONS = {
   today: '<path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
+  tomorrow: '<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v4M16 3v4M4 11h16M9 16l2 2 4-4"/>',
   train: '<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/>',
   eat: '<path d="M7 3v8M4.5 3v5a2.5 2.5 0 0 0 5 0V3M7 11v10M17 21V3c-2 1.5-3 4-3 7v3h3"/>',
   shop: '<path d="M5 8h14l-1 13H6zM9 8V6a3 3 0 0 1 6 0v2"/>',
   progress: '<path d="M3 17l6-6 4 4 8-8M15 7h6v6"/>',
 };
-const TABS = [["today", "Today"], ["train", "Train"], ["eat", "Eat"], ["shop", "Shop"], ["progress", "Progress"]];
+const TABS = [["today", "Today"], ["tomorrow", "Tomorrow"], ["train", "Train"], ["eat", "Eat"], ["shop", "Shop"], ["progress", "Progress"]];
 function renderTabs() {
   document.getElementById("tabs").innerHTML = `<div class="inner">${TABS.map(([k, l]) =>
     `<button class="tab ${tab === k ? "on" : ""}" data-act="tab" data-v="${k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${ICONS[k]}</svg>${l}</button>`).join("")}</div>`;
@@ -385,6 +395,7 @@ function viewToday() {
   const p = phaseIndex(), key = plannedSession(), today = iso(new Date());
   const doneToday = S.sessions.filter((s) => s.date === today);
   let h = `<div class="row between"><h1>${greeting()}, Craig</h1><span class="pill">${PHASES[p]}</span></div>`;
+  h += tomorrowPrepCard();
   if (S.settings.deload) h += `<div class="card"><div class="row"><span class="pill warn">Deload week</span></div><p class="muted">Knees-over-toes work, lighter loads. Let the joints catch up.</p></div>`;
   if (inCalibration()) h += `<div class="card"><div class="row between"><h3>Calibration week</h3><span class="pill">Day ${calibrationDay()} of 7</span></div>
     <p class="muted small">Starting weights are cautious guesses for a 6ft, 89 kg man back after a year off. Tap Too light, Spot on or Too heavy honestly and TOTEM sets your real working weights.</p></div>`;
@@ -613,7 +624,7 @@ function render() {
   document.querySelector('meta[name="theme-color"]').content = S.settings.light ? "#F4F6F8" : "#0B0F12";
   renderTabs();
   const m = document.getElementById("main");
-  m.innerHTML = tab === "today" ? viewToday() : tab === "train" ? viewTrain()
+  m.innerHTML = tab === "today" ? viewToday() : tab === "tomorrow" ? viewTomorrow() : tab === "train" ? viewTrain()
     : tab === "eat" ? viewEat()
     : tab === "shop" ? viewShop()
     : viewProgress();
@@ -628,7 +639,6 @@ function render() {
 let viewWeek = 0;   // 0 = this week, 1 = next week (shared by Eat and Shop)
 let eatDay = null;  // 0 = Monday … 6 = Sunday; null = today
 const PH_KEYS = ["earlies", "lates", "off"];
-const addDays = (d, n) => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() + n); return x; };
 const weekStart = () => addDays(mondayOf(new Date()), viewWeek * 7);
 const selectedDay = () => addDays(weekStart(), eatDay == null ? (new Date().getDay() + 6) % 7 : eatDay);
 const weekNo = (mk) => Math.floor(daysBetween("2026-01-05", mk) / 7);
@@ -740,6 +750,167 @@ function viewShop() {
   h += tipCard("shop") + planFoot();
   return h;
 }
+// ---------- tomorrow prep (pack tonight) ----------
+const PACK_PREFIX = "totem.pack.";
+const PREP_FALLBACK = {
+  proteinNote: "180–200g protein, shakes included.",
+  supplements: [
+    { id: "egg", name: "Egg white powder", dose: "1–2 × 30g servings", when: "always", timing: "Shakes through the day" },
+    { id: "mct", name: "C8 MCT", dose: "1 tsp (building toward 1 tbsp)", when: "always", timing: "With breakfast" },
+    { id: "fish", name: "Fish oil", dose: "5–7.5 ml", when: "always", timing: "With breakfast", optional: "Flaxseed oil if you want it" },
+    { id: "intra", name: "Dextrose + clear whey", dose: "30–50g dextrose + 1 scoop clear whey", when: "train", timing: "Intra-workout" },
+    { id: "bicarb", name: "Bicarb", dose: "9g in 500 ml water", when: "legs", timing: "1–2 hours before training, with food", note: "Max 2–3 times a week. Skip added salt today." },
+    { id: "salt", name: "Salt under the tongue", dose: "Pinch of salt", when: "nobicarb", timing: "Before training, or with a meal on rest days" },
+  ],
+  kit: { gym: ["Gym kit", "Training shoes", "Water bottle", "Towel"], home: ["Training shoes", "Water bottle"], ferry: ["Water bottle"], core: ["Water bottle"], deload: ["Training shoes", "Water bottle"], rest: ["Water bottle"] },
+};
+const prepPlan = () => ({ ...PREP_FALLBACK, ...(PLAN?.prep || {}), supplements: PLAN?.prep?.supplements || PREP_FALLBACK.supplements, kit: { ...PREP_FALLBACK.kit, ...(PLAN?.prep?.kit || {}) } });
+function packTicks(date) {
+  try { const t = JSON.parse(localStorage.getItem(PACK_PREFIX + date)); return t && typeof t === "object" ? t : {}; } catch (e) { return {}; }
+}
+function savePackTicks(date, ticks) { localStorage.setItem(PACK_PREFIX + date, JSON.stringify(ticks)); }
+function prunePackTicks() {
+  const keep = iso(addDays(new Date(), -7));
+  for (let i = localStorage.length - 1; i >= 0; i--) {
+    const k = localStorage.key(i);
+    if (k && k.startsWith(PACK_PREFIX) && k.slice(PACK_PREFIX.length) < keep) localStorage.removeItem(k);
+  }
+}
+function moveTarget(it) {
+  const e = EX[it.id]; if (!e) return "";
+  const nx = suggest({ exId: it.id, lo: it.lo, hi: it.hi });
+  const range = it.lo === it.hi ? `${it.lo}` : `${it.lo}–${it.hi}`;
+  const reps = `${it.sets} × ${range}${e.type === "time" ? "s" : ""}`;
+  if (e.type === "load") return `${reps} @ ${fmtLoad(e, nx.w)}`;
+  return `${reps} · target ${nx.reps} ${unit(e)}`;
+}
+function kitFor(key) {
+  const kit = prepPlan().kit;
+  if (!key) return kit.rest || [];
+  if (kit[key]) return kit[key];
+  if (String(key).startsWith("gym")) return kit.gym || [];
+  if (String(key).startsWith("home")) return kit.home || [];
+  return kit.home || kit.rest || [];
+}
+function bicarbDaysThisWeek(date) {
+  const mon = mondayOf(date), skip = iso(date);
+  let n = 0;
+  for (let i = 0; i < 7; i++) { const d = addDays(mon, i); if (iso(d) !== skip && dayType(d) === "legs") n++; }
+  return n;
+}
+function tomorrowFoodItems(dp) {
+  return (dp.slots || []).filter((s) => !s.m?.note).map((s) => {
+    const packed = !!(s.m.pack || s.where);
+    const bits = [s.time, s.label];
+    if (s.where) bits.push(s.where);
+    bits.push(packed ? "Pack" : "Prep");
+    if (s.m.protein) bits.push(`${s.m.protein}g protein`);
+    return { id: "food:" + s.id, name: s.name, detail: bits.join(" · "), packed };
+  });
+}
+function tomorrowSupplements(dp, bicarbOk) {
+  const train = dp.type === "train" || dp.type === "legs";
+  return (prepPlan().supplements || []).filter((s) => {
+    if (s.when === "always") return true;
+    if (s.when === "train") return train;
+    if (s.when === "legs") return bicarbOk;
+    if (s.when === "nobicarb") return !bicarbOk;
+    return false;
+  });
+}
+function tomorrowChecklist(dp, key, bicarbOk) {
+  const food = tomorrowFoodItems(dp).map((f) => ({ id: f.id, group: "food" }));
+  const supps = tomorrowSupplements(dp, bicarbOk).map((s) => ({ id: "supp:" + s.id, group: "supp" }));
+  const kit = kitFor(key).map((name, i) => ({ id: "kit:" + i, group: "kit", name }));
+  return [...food, ...supps, ...kit];
+}
+function setTomorrowSession(v) {
+  const d = iso(tomorrowDate());
+  S.sessionOverride ||= {};
+  if (v === "auto") { delete S.sessionOverride[d]; delete S.dayType[d]; }
+  else {
+    S.sessionOverride[d] = v;
+    S.dayType[d] = v === "rest" ? "rest" : sessionDayType(v);
+  }
+  save(); render();
+}
+let tmrMore = false;
+function tomorrowSessionChips(date, key) {
+  const p = phaseIndex(date);
+  const weekKeys = [...new Set((p === 2 ? WEEK_PLAN.off : WEEK_PLAN.shift).filter((k) => k && SESSIONS[k]))];
+  const extra = Object.keys(SESSIONS).filter((k) => !weekKeys.includes(k));
+  const showExtra = tmrMore || (key && extra.includes(key));
+  const chips = [`<button class="chip ${!key ? "on" : ""}" data-act="tmrsess" data-v="rest">Rest day</button>`];
+  for (const k of weekKeys) {
+    const t = SESSIONS[k];
+    chips.push(`<button class="chip ${k === key ? "on" : ""}" data-act="tmrsess" data-v="${k}">${esc(t.name)}</button>`);
+  }
+  if (showExtra) for (const k of extra) {
+    const t = SESSIONS[k];
+    chips.push(`<button class="chip ${k === key ? "on" : ""}" data-act="tmrsess" data-v="${k}">${esc(t.name)}</button>`);
+  } else if (extra.length) chips.push(`<button class="chip" data-act="tmrmore">More sessions</button>`);
+  if (S.sessionOverride?.[iso(date)]) chips.push(`<button class="chip" data-act="tmrsess" data-v="auto">Back to plan</button>`);
+  return chips.join("");
+}
+function tomorrowTypePill(t, type) {
+  if (!t) return "Rest";
+  if (type === "legs") return "Legs / hard";
+  if (type === "train") return "Training";
+  return "Light";
+}
+function tickRow(id, ticks, name, detail) {
+  const on = !!ticks[id];
+  return `<button class="tickrow ${on ? "on" : ""}" data-act="packt" data-v="${esc(id)}"><span class="box">${on ? "✓" : ""}</span><span class="nm">${esc(name)}${detail ? `<span class="small muted">${esc(detail)}</span>` : ""}</span><span class="q"></span></button>`;
+}
+function tomorrowPrepCard() {
+  const tmr = tomorrowDate(), key = plannedSession(tmr), t = key && SESSIONS[key];
+  const date = iso(tmr), ticks = packTicks(date);
+  let ready = false, total = 0, done = 0;
+  try {
+    if (PLAN) {
+      const dp = dayPlan(tmr), bicarbOk = dp.type === "legs" && bicarbDaysThisWeek(tmr) < 3;
+      const list = tomorrowChecklist(dp, key, bicarbOk);
+      total = list.length; done = list.filter((x) => ticks[x.id]).length; ready = total > 0 && done === total;
+    }
+  } catch (e) {}
+  return `<div class="card ${ready ? "ready" : ""}"><div class="row between"><h3>Pack for tomorrow</h3><span class="pill ${ready ? "solid" : ""}">${ready ? "Ready" : t ? esc(t.name) : "Rest day"}</span></div>
+    <p class="muted small">${fmtDate(date)}${t ? ` · ${esc(t.sub)}` : " · rest day"}. Food, supplements and kit — tick them off tonight.${total ? ` ${done} of ${total} packed.` : ""}</p>
+    <button class="btn primary block" data-act="tab" data-v="tomorrow">${ready ? "Ready for tomorrow" : "Open Tomorrow"}</button></div>`;
+}
+function viewTomorrow() {
+  if (!PLAN) return `<h1>Tomorrow</h1><div class="card"><p class="muted">Loading the plan… open TOTEM once with signal.</p></div>`;
+  prunePackTicks();
+  const tmr = tomorrowDate(), date = iso(tmr), dp = dayPlan(tmr), key = plannedSession(tmr), t = key && SESSIONS[key];
+  const T = PLAN.targets || {}, ticks = packTicks(date);
+  const used = bicarbDaysThisWeek(tmr), bicarbOk = dp.type === "legs" && used < 3;
+  const food = tomorrowFoodItems(dp), supps = tomorrowSupplements(dp, bicarbOk), kit = kitFor(key);
+  const list = tomorrowChecklist(dp, key, bicarbOk);
+  const done = list.filter((x) => ticks[x.id]).length, ready = list.length > 0 && done === list.length;
+  const trainSlot = dp.slots.find((s) => s.id === "train");
+  let h = `<div class="row between"><h1>Tomorrow</h1><span class="pill">${esc(phaseLabel(dp.pi))}</span></div>`;
+  h += `<p class="muted">${tmr.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "short" })}${dp.shift ? ` · Shift ${esc(dp.shift)}` : ""}</p>`;
+  if (ready) h += `<div class="card ready"><div class="row between"><h2>Ready for tomorrow</h2><span class="pill solid">Packed</span></div><p class="muted small">Bag, food and supplements are ticked. Morning is just shoes and go.</p></div>`;
+  h += `<div class="card"><div class="row between"><h2>${t ? esc(t.name) : "Rest day"}</h2><span class="pill ${dp.type === "rest" ? "" : "solid"}">${esc(tomorrowTypePill(t, dp.type))}</span></div>
+    <p class="muted">${t ? `${esc(t.sub)} · ${esc(t.mins)}` : "Walk, stretch, drink water. Pack tomorrow’s food tonight."}${trainSlot ? ` · Train ${esc(trainSlot.time)}` : ""}</p>`;
+  if (t) h += `<div class="list small">${t.items.map((i) => `<div class="li"><span>${esc(EX[i.id]?.name || i.id)}${i.note ? ` <span class="muted">· ${esc(i.note)}</span>` : ""}</span><span class="muted">${esc(moveTarget(i))}</span></div>`).join("")}</div>`;
+  h += `<p class="muted small">Switch tomorrow’s session and the food and supplement list updates with it.</p>
+    <div class="chips">${tomorrowSessionChips(tmr, key)}</div></div>`;
+  h += `<div class="card"><div class="row between"><h3>Food to pack tonight</h3><span class="muted small">${done} of ${list.length} packed</span></div>
+    ${barRow("Protein", dp.protein, T.proteinMin || 180, `${dp.protein}g planned · target ${T.proteinMin || 180}–${T.proteinMax || 200}g`)}
+    <p class="muted small">${esc(prepPlan().proteinNote || "180–200g protein, shakes included.")} ${dp.kcal.toLocaleString("en-GB")} kcal on tomorrow’s plan.</p>
+    <div class="ticks">${food.map((f) => tickRow(f.id, ticks, f.name, f.detail)).join("")}</div></div>`;
+  h += `<div class="card"><h3>Supplements</h3>`;
+  if (bicarbOk) h += `<div class="flag warn">Bicarb day · skip added salt. Weigh 9g, never guess.</div>`;
+  else if (dp.type === "legs" && used >= 3) h += `<div class="flag warn">Already ${used} bicarb days this week · skip bicarb tomorrow. Salt under the tongue instead.</div>`;
+  else h += `<div class="flag">Salt under the tongue · bicarb stays packed away.</div>`;
+  h += `<div class="ticks">${supps.map((s) => tickRow("supp:" + s.id, ticks, s.name, [s.dose, s.timing, s.optional, s.note].filter(Boolean).join(" · "))).join("")}</div></div>`;
+  if (kit.length) h += `<div class="card"><h3>Kit</h3><div class="ticks">${kit.map((name, i) => tickRow("kit:" + i, ticks, name, "")).join("")}</div></div>`;
+  h += `<div class="card ${ready ? "ready" : ""}"><div class="row between"><h3>${ready ? "Ready for tomorrow" : "Pack checklist"}</h3><span class="pill ${ready ? "solid" : ""}">${done} / ${list.length}</span></div>
+    <p class="muted small">${ready ? "Everything for tomorrow is packed." : "Tick each item as it goes in the bag. This list resets tomorrow night."}</p>
+    ${done ? `<button class="chip" data-act="clearpack">Clear ticks</button>` : ""}</div>`;
+  return h;
+}
+
 function nextMealCard() {
   if (!PLAN) return "";
   try {
@@ -844,7 +1015,7 @@ function bkApply(snap) {
   for (const k of extra) if (!(snap.keys && k in snap.keys)) localStorage.removeItem(k);
   for (const [k, v] of Object.entries(snap.keys || {})) if (bkIsExtra(k) && typeof v === "string") localStorage.setItem(k, v);
   const d = JSON.parse(JSON.stringify(snap.data));
-  d.settings.weekOverride ||= {}; d.dayType ||= {}; d.shopTicks ||= {}; d.ex ||= {}; d.sessions ||= [];
+  d.settings.weekOverride ||= {}; d.dayType ||= {}; d.shopTicks ||= {}; d.sessionOverride ||= {}; d.ex ||= {}; d.sessions ||= [];
   S = d; save();
   if (snap.rest && typeof snap.rest === "object") {
     RP = { mute: !!snap.rest.mute, asked: !!snap.rest.asked, byEx: snap.rest.byEx && typeof snap.rest.byEx === "object" ? snap.rest.byEx : {} };
@@ -1018,6 +1189,10 @@ document.addEventListener("click", (ev) => {
   else if (a === "daytype") { const d = iso(selectedDay()); if (v === "auto") delete S.dayType[d]; else S.dayType[d] = v; save(); render(); }
   else if (a === "tick") { const k = iso(weekStart()); const t = (S.shopTicks[k] ||= {}); if (t[v]) delete t[v]; else t[v] = 1; pruneTicks(); save(); render(); }
   else if (a === "clearticks") { delete S.shopTicks[iso(weekStart())]; save(); render(); }
+  else if (a === "tmrsess") setTomorrowSession(v);
+  else if (a === "tmrmore") { tmrMore = true; render(); }
+  else if (a === "packt") { const d = iso(tomorrowDate()); const t = packTicks(d); if (t[v]) delete t[v]; else t[v] = 1; savePackTicks(d, t); prunePackTicks(); render(); }
+  else if (a === "clearpack") { localStorage.removeItem(PACK_PREFIX + iso(tomorrowDate())); render(); }
   else if (a === "import") document.getElementById("importFile").click();
   else if (a === "backup") prepareBackup();
   else if (a === "bkshare") shareBackup();
@@ -1026,7 +1201,7 @@ document.addEventListener("click", (ev) => {
   else if (a === "bkundo") undoRestore();
   else if (a === "bklater") { BK.nudgeHidden = iso(new Date()); saveBK(); render(); }
   else if (a === "bkcancel") { const back = overlay === "restore" || overlay === "backup" ? bkBack : null; bkPending = null; bkRestore = null; overlay = back; render(); }
-  else if (a === "reset") { if (confirm("Wipe all TOTEM data on this phone?")) { S = fresh(); save(); overlay = null; tab = "today"; render(); } }
+  else if (a === "reset") { if (confirm("Wipe all TOTEM data on this phone?")) { S = fresh(); S.sessionOverride = {}; save(); overlay = null; tab = "today"; render(); } }
 });
 document.addEventListener("change", (ev) => {
   const t = ev.target;
@@ -1052,4 +1227,4 @@ render();
 renderRestUI();
 tickRest();
 syncPlan();
-window.__totem = { get state() { return S; }, get plan() { return PLAN; }, EX, dayPlan, weekShop, buildBackup, parseBackup, get backupMeta() { return BK; } };
+window.__totem = { get state() { return S; }, get plan() { return PLAN; }, EX, dayPlan, weekShop, buildBackup, parseBackup, get backupMeta() { return BK; }, packTicks, plannedSession };
