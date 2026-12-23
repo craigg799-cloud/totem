@@ -69,6 +69,7 @@ save();
 
 const TAB_IDS = ["today", "tomorrow", "train", "eat", "shop", "progress"];
 const NAV_KEY = "totem.nav";
+const NAV_SESSION = "totem.nav.session";
 const validTab = (v) => (TAB_IDS.includes(v) ? v : "");
 function loadNav() {
   try {
@@ -77,11 +78,36 @@ function loadNav() {
   } catch (e) {}
   return {};
 }
+function loadNavSession() {
+  try {
+    const n = JSON.parse(sessionStorage.getItem(NAV_SESSION));
+    if (n && typeof n === "object") return n;
+  } catch (e) {}
+  return null;
+}
+function navType() {
+  try { return performance.getEntriesByType("navigation")[0]?.type || "navigate"; } catch (e) { return "navigate"; }
+}
 const NAV = loadNav();
+const NAV_SESS = loadNavSession();
+const NAV_BOOT = NAV_SESS && typeof NAV_SESS === "object" ? { ...NAV, ...NAV_SESS } : NAV;
+// Capture the launch query before replaceState rewrites it. Installed PWAs often reload start_url
+// or the original shortcut URL (?tab=train) on pull-to-refresh, which must not beat the in-session tab.
+const BOOT_URL_TAB = validTab(new URLSearchParams(location.search).get("tab"));
 function bootTab() {
-  const q = new URLSearchParams(location.search).get("tab");
-  if (q != null && q !== "") return validTab(q) || "today";
-  return validTab(NAV.tab) || "today";
+  const saved = validTab(NAV.tab);
+  const sessTab = validTab(NAV_SESS?.tab);
+  const type = navType();
+  if (sessTab) {
+    if (type === "reload" || type === "back_forward") return sessTab;
+    const launch = validTab(NAV_SESS.launch) || "";
+    // Same PWA session, fresh navigation back to the original launch/shortcut URL.
+    if (BOOT_URL_TAB && launch && BOOT_URL_TAB === launch && sessTab !== BOOT_URL_TAB) return sessTab;
+    if (BOOT_URL_TAB) return BOOT_URL_TAB;
+    return sessTab;
+  }
+  if (type === "reload" && saved) return saved;
+  return BOOT_URL_TAB || saved || "today";
 }
 let tab = bootTab();
 let overlay = null; // "settings" | "rest" | "library:<id>"
@@ -99,12 +125,17 @@ function saveNav() {
   const eat = eatDay == null ? null : eatDay;
   const snap = {
     tab,
-    y: navScrollPending ? Math.max(0, Math.round(Number(NAV.y) || 0)) : Math.max(0, Math.round(window.scrollY || 0)),
+    y: navScrollPending ? Math.max(0, Math.round(Number(NAV_BOOT.y) || 0)) : Math.max(0, Math.round(window.scrollY || 0)),
     viewWeek: viewWeek === 1 ? 1 : 0,
     eatDay: Number.isInteger(eat) && eat >= 0 && eat <= 6 ? eat : null,
     tmrMore: !!tmrMore,
   };
   try { localStorage.setItem(NAV_KEY, JSON.stringify(snap)); } catch (e) {}
+  try {
+    const prev = loadNavSession();
+    const launch = prev && "launch" in prev ? (validTab(prev.launch) || "") : BOOT_URL_TAB;
+    sessionStorage.setItem(NAV_SESSION, JSON.stringify({ ...snap, launch }));
+  } catch (e) {}
 }
 function setTab(next, { scroll = true } = {}) {
   tab = validTab(next) || "today";
@@ -117,7 +148,7 @@ function setTab(next, { scroll = true } = {}) {
 }
 function restoreNavScroll() {
   if (!navScrollPending) return;
-  const y = Number(NAV.y);
+  const y = Number(NAV_BOOT.y);
   if (!(y > 0) || restScrollPending) { navScrollPending = false; return; }
   const go = () => scrollTo(0, y);
   requestAnimationFrame(() => {
@@ -843,8 +874,8 @@ function render() {
 }
 
 // ---------- eat & shop (driven by data/plan.json) ----------
-let viewWeek = NAV.viewWeek === 1 ? 1 : 0;   // 0 = this week, 1 = next week (shared by Eat and Shop)
-let eatDay = Number.isInteger(NAV.eatDay) && NAV.eatDay >= 0 && NAV.eatDay <= 6 ? NAV.eatDay : null;  // 0 = Monday … 6 = Sunday; null = today
+let viewWeek = NAV_BOOT.viewWeek === 1 ? 1 : 0;   // 0 = this week, 1 = next week (shared by Eat and Shop)
+let eatDay = Number.isInteger(NAV_BOOT.eatDay) && NAV_BOOT.eatDay >= 0 && NAV_BOOT.eatDay <= 6 ? NAV_BOOT.eatDay : null;  // 0 = Monday … 6 = Sunday; null = today
 const PH_KEYS = ["earlies", "lates", "off"];
 const weekStart = () => addDays(mondayOf(new Date()), viewWeek * 7);
 const selectedDay = () => addDays(weekStart(), eatDay == null ? (new Date().getDay() + 6) % 7 : eatDay);
@@ -1277,7 +1308,7 @@ function setTomorrowSession(v) {
   }
   save(); render();
 }
-let tmrMore = !!NAV.tmrMore;
+let tmrMore = !!NAV_BOOT.tmrMore;
 function tomorrowSessionChips(date, key) {
   const p = phaseIndex(date);
   const weekKeys = [...new Set((p === 2 ? WEEK_PLAN.off : WEEK_PLAN.shift).filter((k) => k && SESSIONS[k]))];

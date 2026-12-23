@@ -7,7 +7,7 @@ Craig's offline-first training PWA. Plain static files, no build step, no server
     open http://localhost:8765/
 
 ## What's inside
-- `index.html`, `styles.css`, `js/app.js`: the app (Today, Tomorrow pack list, Train, Eat, Smart Timing, Simple / Pro mode, rest timer, Settings, backup). Reloading (pull-to-refresh, manual reload, or a service-worker update) stays on the tab you were on.
+- `index.html`, `styles.css`, `js/app.js`: the app (Today, Tomorrow pack list, Train, Eat, Smart Timing, Simple / Pro mode, rest timer, Settings, backup). Reloading (pull-to-refresh, manual reload, or a service-worker update) stays on the tab you were on, including when an installed PWA reloads `start_url` or the original shortcut URL.
 - `data/plan.json`: **the synced plan**: meals, phase timings, shop items, tips, sessions, week plan, quotes
 - `js/plan.js`: exercise metadata and calibration seeds, plus a bundled fallback copy of sessions, week plan and quotes
 - `js/library.js`: the 31 exercise loops (generated from `exercises/exercises.json`)
