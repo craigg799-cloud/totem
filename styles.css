@@ -174,7 +174,6 @@ select.sel { width: 100%; padding: 12px; border-radius: 12px; background: var(--
 @keyframes tickpop { 0% { transform: scale(.86); } 55% { transform: scale(1.12); } 100% { transform: scale(1); } }
 .sets .set.just { animation: setpop .32s ease; }
 @keyframes setpop { 0% { transform: scale(.98); opacity: .7; } 100% { transform: scale(1); opacity: 1; } }
-.callus-log.on { animation: setpop .32s ease; }
 
 /* library filters: chips wrap onto extra lines so nothing sits off-screen on a phone */
 .filter { display: flex; align-items: flex-start; gap: 10px; margin: 10px 0; }
@@ -505,8 +504,6 @@ main.train-live .posture-cue { padding: 8px 12px; font-size: 12px; }
 .breath-cue { font-size: 16px; font-weight: 600; min-height: 24px; }
 .breathcard .rc-ctl { grid-template-columns: 1.2fr 1fr 1fr; }
 .callus-meter .simple-targets { margin-top: 2px; }
-.callus-log.on { border-color: color-mix(in srgb, var(--accent) 42%, var(--line)); }
-.callus-note { width: 100%; min-height: 44px; padding: 10px 12px; border-radius: 12px; background: var(--card2); border: 1px solid var(--line); }
 
 /* schedule & split */
 .sched-pill { font-size: 12px; max-width: 100%; }
@@ -529,8 +526,12 @@ main.train-live .posture-cue { padding: 8px 12px; font-size: 12px; }
 .seg3 button.on { background: var(--accent); color: var(--on-accent); }
 .time-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
 .time-grid .chip { width: 100%; min-height: 40px; text-align: center; }
-.breath-launch.compact { gap: 8px; padding: 12px 14px; }
-.breath-q { min-width: 32px; padding: 4px 8px; }
+.breath-launch.breath-compact { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; }
+.breath-launch-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: nowrap; width: 100%; }
+.breath-launch-head h3 { min-width: 0; flex: 1; white-space: nowrap; }
+.breath-launch.breath-compact .breath-q { flex: none; min-width: 34px; min-height: 34px; padding: 6px 10px; line-height: 1; }
+.breath-launch-pills { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; }
+.breath-launch-pills .chip { min-height: 40px; }
 .adapt-badge { border-color: color-mix(in srgb, var(--accent) 42%, var(--line)); }
 @media (prefers-reduced-motion: no-preference) {
   .adapt-badge { animation: adaptin .35s ease-out; }
@@ -539,10 +540,11 @@ main.train-live .posture-cue { padding: 8px 12px; font-size: 12px; }
 .science-tip { gap: 8px; padding: 14px 16px; }
 .science-tip .science-line { font-size: 14px; font-weight: 600; line-height: 1.4; }
 .science-tip .why { margin: 0; }
-.science-tip .chip { align-self: flex-start; }
+.science-tip .row.between { flex-wrap: nowrap; }
+.science-tip .chip { flex: none; }
 @media (prefers-reduced-motion: reduce) {
   .breath-orb, .breath-bar span, .breath-ring .ring2 .prg { transition: none; }
   .tickrow .box, .tix .box, .posture-area .pa-box, .int-check .box { transition: none; }
   .tickrow.on .box, .twin.on .tix .box, .pdrill.on .tix .box, .posture-area.on .pa-box, .int-check.on .box,
-  .sets .set.just, .callus-log.on { animation: none; }
+  .sets .set.just { animation: none; }
 }

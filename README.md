@@ -72,7 +72,7 @@ Switching mode never reloads the page and does not wipe a session in progress.
 ## Smart Timing
 Eat (Pro) shows clock-time windows built from two anchors: **Workout** (default 17:30, with Early / Afternoon / Evening presets) and **Bedtime** (default 22:30). Change either time and the windows move with it. Legs / hard days add the bicarb window (9g starter, 60–180 min before training). The cue includes **Sublingual mix: 1/3rd bicarb + a pinch of salt under the tongue**, plus the gut-tolerance and non-medical safety note. Training days add pre-workout carbs and caffeine, optional collagen + vitamin C, and intra-workout fuel on legs or sessions over 60 min. Rest days keep fish oil + D3 with a fat meal, protein pacing, pre-bed slow protein, and the any-time habits (creatine, magnesium). If the workout sits too close to bedtime, TOTEM warns that caffeine is past the ~8 hour cut-off.
 
-Today shows a compact **Daily Science Tip** that rotates by date, with a tap-to-expand Why note.
+Today shows a compact **Daily Science Tip** that rotates by date through a pool of specific training, physiology, tendon, and nutrition notes, with a tap-to-expand Why note.
 
 Today shows the next timing window. Tomorrow lists the next day’s cues. Simple Mode keeps a single Next Up cue, with one tap to expand the full timeline. Tap a window for a short Why note. Tick windows as you go; ticks are stored per date.
 
@@ -113,7 +113,7 @@ When one or more areas are selected, Train shows a single compact cue (`Posture 
 The notes are general mobility and movement-prep guidance, not medical or diagnostic advice. Stop if you feel sharp pain, pinching, or numbness, and see a physio or GP for persistent pain or injury.
 
 ## Finishers (Lengthened Partials & Rest-Pause)
-Train is one workout screen in both Simple and Pro. The header **Simple | Pro** toggle is hidden on Train and stays available on Today, Tomorrow, Eat, and Progress. Before a session starts, Train opens on the body map and today’s workout start card. The Focus streak lives on Progress. **Log Focus** and the collapsed **Finishers (optional) ▾** row sit at the bottom of Train. Tap Finishers open, tick **Baseline form and control are solid**, then unlock.
+Train is one workout screen in both Simple and Pro. The header **Simple | Pro** toggle is hidden on Train and stays available on Today, Tomorrow, Eat, and Progress. Before a session starts, Train opens on the body map and today’s workout start card. The Focus streak lives on Progress and Today. Hard-day Focus logging sits in the **Focus & Breathing** wheel, not as a standalone card. The collapsed **Finishers (optional) ▾** row sits at the bottom of Train. Tap Finishers open, tick **Baseline form and control are solid**, then unlock.
 
 When unlocked, eligible exercises show small tap-to-expand badges:
 - **+ Partials** on safe stretched-position moves (heel-elevated or deep squats, leg press, calf raises, RDLs and hamstring curls, machine presses, rows and pulldowns, overhead extensions). Never on unspotted heavy axial free-weight lifts such as the barbell squat.
@@ -176,7 +176,7 @@ Using −15s / +15s remembers the new length for that exercise in `localStorage`
 The running timer is stored under `totem.rest.run` as an end timestamp, so a reload or a hidden tab shows the right remaining time (or GO). While it runs the app asks for a screen wake lock, and, if notification permission is granted, asks the service worker to show a notification at the end. The first time a timer runs, a small question inside the card asks once whether to allow notifications. During rest, **Breathe through rest** opens Between-Set Recovery breathing without stopping the rest countdown.
 
 ## Guided breathing
-During a live session, Train shows the current exercise, a live **time into workout** clock, and one **Focus** button. Tap **Focus** to open **Focus & Breathing**: a select wheel of the guided protocols plus hard-day Focus logging. The option best suited to the current workout sits at the top, labelled **Recommended** / **Best for this workout**. Start launches the pacing ring, phase text (`Inhale` / `Hold` / `Exhale`), countdown, and Start / Pause / Reset. Today still opens guided breathing from its compact card. Three safe protocols:
+During a live session, Train shows the current exercise, a live **time into workout** clock, and one **Focus** button. Tap **Focus** to open **Focus & Breathing**: a select wheel of the guided protocols plus hard-day Focus logging. The option best suited to the current workout sits at the top, labelled **Recommended** / **Best for this workout**. Start launches the pacing ring, phase text (`Inhale` / `Hold` / `Exhale`), countdown, and Start / Pause / Reset. Today still opens the same Focus & Breathing wheel from its compact **Guided breathing** card: title on the left, `?` safety button in the top-right, protocol chips underneath. Three safe protocols:
 
 - **Pre-Set Focus** (~50s): 4s inhale / 2s brace hold / 4s exhale before a heavy set.
 - **Between-Set Recovery** (~1 min, or fitted to the rest timer): 4s nasal inhale / 7s slow exhale.
@@ -185,4 +185,4 @@ During a live session, Train shows the current exercise, a live **time into work
 Simple Mode offers Pre-Set Focus and Between-Set Recovery only. Pro Mode also lists Mental grit as box breathing or slow exhale. The panel always shows a safety note: seated or safe standing space only; stop if dizzy; never while driving or in/near water; no forced hyperventilation. Optional gentle vibration and a soft tone mark each phase change.
 
 ## Focus
-TOTEM rewards showing up on hard days. After a session is logged (Express counts), tap **Showed up on a hard day** in Pro Mode (**Log Focus**) or **Showed up today** in Simple Mode. Pro Mode can add a one-line note. Today and Progress show the Focus counter and current streak. Pro Progress also lists Focus history. The log lives in `totem.v1` and is included in Google Drive backups.
+TOTEM rewards showing up on hard days. After a session is started or logged (Express counts), open **Focus & Breathing** and choose **Log Focus** in Pro Mode or **Showed up today** in Simple Mode. Today and Progress show the Focus counter and current streak. Pro Progress also lists Focus history. Stored Focus logs stay in `totem.v1` and are included in Google Drive backups.

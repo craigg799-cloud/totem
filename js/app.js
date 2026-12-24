@@ -622,12 +622,6 @@ function toggleCallus() {
   save(); render();
   toast(t.callus ? "Focus logged. Showed up on a hard day." : "Focus removed");
 }
-function setCallusNote(note) {
-  const t = todayCallusTarget();
-  if (!t || !t.callus) return;
-  t.callusNote = String(note || "").slice(0, 80);
-  upsertCallusRep(t); save();
-}
 function callusMeterCard({ compact = false } = {}) {
   const total = callusTotal(), streak = callusStreak();
   return `<div class="card callus-meter"><div class="row between"><h3>Focus</h3><span class="pill ${total ? "solid" : ""}">${total} logged</span></div>
@@ -635,22 +629,11 @@ function callusMeterCard({ compact = false } = {}) {
       <div class="st"><span class="muted small">Focus</span><strong>${total}</strong></div>
       <div class="st"><span class="muted small">Current streak</span><strong>${streak} ${streak === 1 ? "day" : "days"}</strong></div>
     </div>
-    ${compact ? "" : `<p class="muted small">Discipline over motivation. Log Focus when you show up on a hard day — Express counts, and so does pushing safely past the quit point.</p>`}</div>`;
-}
-function callusLogCard({ simple = false } = {}) {
-  const t = todayCallusTarget();
-  const on = !!t?.callus;
-  const label = simple ? (on ? "Showed up today ✓" : "Showed up today") : (on ? "Focus logged" : "Showed up on a hard day");
-  let h = `<div class="card callus-log ${on ? "on" : ""}"><div class="row between"><h3>${simple ? "Focus" : "Log Focus"}</h3>${on ? `<span class="pill solid">Logged</span>` : ""}</div>`;
-  if (!simple) h += `<p class="muted small">Tap if today was a rough, low-energy session, or if you pushed safely past the mental quit point.</p>`;
-  h += `<button class="btn ${on ? "primary" : "ghost"} block" data-act="callus">${label}</button>`;
-  if (!simple && on) h += `<input class="callus-note" id="callusNote" maxlength="80" placeholder="Optional one-line note" value="${esc(t.callusNote || "")}">`;
-  if (!t) h += `<p class="muted small">Available after you log today’s session. Express still counts.</p>`;
-  return h + `</div>`;
+    ${compact ? "" : `<p class="muted small">Discipline over motivation. After a hard session, open Focus and mark that you showed up — Express counts, and so does pushing safely past the quit point.</p>`}</div>`;
 }
 function callusHistoryCard() {
   const reps = callusReps();
-  if (!reps.length) return `<div class="card"><h3>Focus history</h3><p class="muted small">No Focus logged yet. Mark a hard-day session on Today or Train.</p></div>`;
+  if (!reps.length) return `<div class="card"><h3>Focus history</h3><p class="muted small">No Focus logged yet. After a session, open Focus and choose Log Focus.</p></div>`;
   return `<div class="card"><h3>Focus history</h3><div class="list small">${reps.slice(0, 30).map((r) =>
     `<div class="li"><span>${esc(r.name || "Session")}${r.express ? ' <span class="muted">· Express</span>' : ""}${r.note ? `<div class="muted">${esc(r.note)}</div>` : ""}</span><span class="muted">${fmtDate(r.date)}</span></div>`).join("")}</div></div>`;
 }
@@ -1113,7 +1096,6 @@ function viewTodaySimple() {
   h += breathLaunchCard({ simple: true, compact: true, safeOpen: breathSafeOpen });
   h += scienceTipCard();
   h += callusMeterCard({ compact: true });
-  h += callusLogCard({ simple: true });
   h += timingNextCard(new Date(), { expand: true, eatLink: true });
   if (simpleOpen.timing) h += timingFullCard(new Date(), { tickable: true, anchors: true });
   h += tomorrowPrepCard(true);
@@ -1169,7 +1151,6 @@ function viewToday() {
     <p class="muted small">Starting weights are cautious guesses for a 6ft, 89 kg man back after a year off. Tap Too light, Spot on or Too heavy honestly and TOTEM sets your real working weights.</p></div>`;
   if (isDefaultShift() && p === 0 && new Date().getDay() !== 6) h += `<div class="card"><div class="row between"><h3>Earlies tomorrow</h3><span class="pill">05:30</span></div><p class="muted small">Pack kit and lunch tonight so the morning is just shoes and go.</p></div>`;
   if (S.lastSummary && !S.active) h += summaryCard(S.lastSummary);
-  if (!S.active) h += callusLogCard();
   h += backupNudge();
   h += `<p class="muted small" style="text-align:center">${esc(QUOTES[new Date().getDate() % QUOTES.length])}</p>`;
   return h;
@@ -1450,7 +1431,6 @@ function viewTrain() {
     if (S.lastSummary) h += summaryCard(S.lastSummary);
     h += breathLaunchCard();
     h += libraryCard();
-    h += callusLogCard();
     h += finishers;
     return h;
   }
@@ -1493,7 +1473,6 @@ function viewTrain() {
   const alts = Object.values(EX).filter((x) => x.id !== it.exId).sort((a, b) => (b.group === e.group) - (a.group === e.group) || a.name.localeCompare(b.name));
   h += `<div class="card"><h3>Swap exercise</h3><select class="sel" id="swapSel" data-act="swap"><option value="">Choose a replacement…</option>
     ${alts.map((x) => `<option value="${x.id}">${esc(x.name)}${x.group === e.group ? "" : " (other)"}</option>`).join("")}</select></div>`;
-  h += callusLogCard({ simple: false });
   h += `<div class="row" style="gap:8px">
     <button class="btn ghost" style="flex:1" data-act="prev" ${A.idx === 0 ? "disabled" : ""}>Back</button>
     ${lastEx ? `<button class="btn primary" style="flex:2" data-act="finish">Finish session</button>` : `<button class="btn ${done ? "primary" : "ghost"}" style="flex:2" data-act="next">Next exercise</button>`}
@@ -1647,20 +1626,21 @@ function foodHeader(title) {
 const planFoot = () => `<p class="muted small" style="text-align:center">${PLAN?.updated ? `Plan updated ${fmtDate(PLAN.updated)}` : ""}</p>`;
 const tipCard = (kind) => { const t = PLAN.tips?.[kind] || []; return t.length ? `<div class="card tip"><span class="muted small">Tip of the day</span><p>${esc(t[dayOfYear() % t.length])}</p></div>` : ""; };
 const SCIENCE_TIPS = [
-  { tip: "Load the stretch: controlled depth on squats and RDLs beats short, bouncy reps.", why: "Stretch-mediated hypertrophy is the extra growth signal from loading a muscle in a lengthened position. Own the bottom of the rep, then drive up. General training guidance, not medical advice." },
-  { tip: "Pace protein: 4–5 feeds of 25–40g beats one huge plate at night.", why: "Daily protein total still matters most, but spacing feeds every 3–4 hours keeps muscle protein synthesis ticking. Shakes count. Aim toward 180–200g." },
-  { tip: "Keep the last coffee about 8 hours before bed so sleep can repair.", why: "Caffeine has a long tail. A late pre-workout coffee can steal deep sleep even if you still drop off. Move training earlier, or skip the caffeine." },
-  { tip: "Between sets, a nasal inhale and slow nasal exhale settle the heart rate.", why: "Nasal recovery breathing is a simple way to downshift after a hard set without extra fatigue. Save mouth gasping for the last reps, then return to the nose. Stop if you feel dizzy." },
-  { tip: "Cook with olive oil, rapeseed or ghee. Save delicate seed oils for dressings.", why: "High heat is hard on fragile oils. A stable cooking fat keeps flavour cleaner and avoids a smoking pan. This is kitchen guidance, not dietetic advice." },
-  { tip: "Consistency beats a perfect week. Hit the session, even the Express version.", why: "Muscle, tendons and habits respond to repeated weeks, not heroic one-offs. Showing up on a low-energy day keeps the chain intact." },
-  { tip: "Lengthened partials are a finisher, only after full-range form is solid.", why: "Partial reps in the stretched position can add stimulus on safe machines and supported moves. Keep joint control first, and skip them on unspotted heavy free-weight lifts." },
-  { tip: "Protect bedtime like a training slot. Repair happens while you sleep.", why: "Sleep is when hormones, glycogen and tissue repair catch up. A regular wind-down beats chasing a late session and a short night." },
-  { tip: "Pair protein with fibre: veg, oats or beans keep shift-day digestion steadier.", why: "Fibre slows the meal, supports gut comfort and helps you stay fuller between feeds. It sits alongside the protein target, not instead of it." },
-  { tip: "Give compounds a proper rest. Rushing the next heavy set costs reps.", why: "Hard multi-joint sets often need around two minutes, sometimes more. Isolation work can be shorter. Quality of the next set matters more than looking busy." },
-  { tip: "Warm up through the full range before working weight, especially on knee days.", why: "Easy reps in the stretched position prepare tendons and joints. Jumping straight to the top set is how form leaks. Stop if you feel sharp pain." },
-  { tip: "Caffeine 45–60 min pre-training can help, if it still fits the sleep cut-off.", why: "The useful window is close to the session, not all afternoon. If the workout sits too near bedtime, keep the carbs and skip the coffee." },
-  { tip: "Add a rep or a little load only when the top of the range feels honest.", why: "Progressive overload works when the last reps stay controlled. A tidy extra rep beats a sloppy heavier set that you cannot repeat next week." },
-  { tip: "On sweaty shifts, water plus a measured pinch of salt can help. Weigh bicarb.", why: "Sodium losses rise with sweat. Keep electrolyte habits simple, and treat sodium bicarbonate as a weighed, occasional training aid with gut-tolerance checks. Not medical advice." },
+  { tip: "Own the bottom third of a controlled rep. Lengthened tension is where much of the growth signal lives.", why: "Muscle loaded while stretched sees high mechanical tension at long lengths. That is why the deep, controlled portion of squats, RDLs, flies and overhead extensions punches above its share of the set. Bounce out of the hole and you skip it. General training guidance, not medical advice." },
+  { tip: "Between heavy sets, take a double nasal inhale, then a long slow exhale.", why: "A physiological sigh is two inhales through the nose — a full breath, then a short top-up — followed by a slow exhale. That pattern helps drop heart rate faster than gasping through the mouth. Stop if you feel dizzy." },
+  { tip: "Before training, drink water and include sodium so blood volume, pump and drive stay up.", why: "Plasma volume depends on fluid plus sodium. A salted meal, or a measured pinch of salt with water, supports the pump, sweat losses and how hard you can drive a set. Keep it simple. Not medical advice." },
+  { tip: "Slow 3–4s lowers and heavy isometrics build tendon stiffness for knees and Achilles.", why: "Tendons adapt to time under tension, not bounce. A 3–4 second eccentric and a hard isometric hold load the patellar and Achilles tendons in a controlled way. Stop if you feel sharp pain." },
+  { tip: "Hit about 30–40g of quality protein in a meal to clear the leucine threshold.", why: "Muscle protein synthesis switches on more fully when a feed delivers enough leucine, which for most people lands around 30–40g of quality protein. Spreading that across meals beats saving it for one plate. Shakes count." },
+  { tip: "On squats and hinges, brace 360°: push ribs and obliques out into your belt or waistband.", why: "A useful brace expands the trunk in every direction — belly, sides and back — so the spine has a stiff cylinder. Drawing the stomach in shrinks that cylinder and leaks force. Breathe into the brace, then keep it for the rep." },
+  { tip: "Cook with cold-pressed extra virgin olive oil, butter, or other whole-food fats. Skip heavily refined seed oils.", why: "Whole-food fats hold up better in a hot pan than fragile, heavily refined seed oils, which oxidise more readily. Flavour stays cleaner and the kitchen stays simpler. Kitchen guidance, not dietetic advice." },
+  { tip: "Take 5g of creatine every day. Daily saturation matters far more than timing it around the workout.", why: "Creatine works by filling muscle stores over days, not by a pre-set spike. A steady 5g daily keeps those stores topped up whether you train morning or evening. General sports-nutrition guidance, not medical advice." },
+  { tip: "The first ~90 minutes of deep sleep carry the biggest overnight growth-hormone pulse. Keep a wind-down cue, even on rotating shifts.", why: "Most of that early-night pulse rides on the first deep-sleep block. A consistent wind-down — same order of lights, screens and bed — helps you reach it even when clock time moves with the rota." },
+  { tip: "Rest 2–3 minutes on heavy compounds. Rushing the next set leaks mechanical tension.", why: "Hard multi-joint sets need enough rest for the next reps to stay honest. Two to three minutes on squats, hinges, presses and rows preserves load and bar speed better than cutting rest to look busy." },
+  { tip: "Between sets, recover through the nose so you clear CO₂ without spiking adrenaline.", why: "Nasal breathing slows the inhale and lengthens the exhale, which helps heart rate settle. Mouth gasping keeps the system revved. Save the mouth for the last hard reps, then return to the nose. Stop if dizzy." },
+  { tip: "Use split squats and single-arm rows to find and fix left-right strength leaks.", why: "Bilateral lifts let the strong side hide the weak one. Unilateral work shows the gap, trains each side honestly, and often cleans up the two-sided lift afterwards." },
+  { tip: "Walk 10 minutes after a big carb meal to blunt the glucose spike and help digestion.", why: "Light walking after eating pulls glucose into working muscle and keeps the meal moving. Ten easy minutes is enough; it is not a second workout. General guidance, not medical advice." },
+  { tip: "Add 1 clean rep, or tighten the tempo, before you jump the load.", why: "Progressive overload sticks when the extra work is repeatable. One honest extra rep, or the same reps with a slower lower, earns the next weight jump. A sloppy heavier set does not." },
+  { tip: "Keep the last caffeine about 8 hours before bed so the deep-sleep block still happens.", why: "Caffeine has a long tail. A late coffee can leave you asleep but steal the deep-sleep window that does the repair. Move the pre-workout coffee earlier, or skip it." },
 ];
 let scienceOpen = false;
 function scienceTipCard() {
@@ -2617,7 +2597,6 @@ document.addEventListener("change", (ev) => {
   }
 });
 document.addEventListener("input", (ev) => {
-  if (ev.target && ev.target.id === "callusNote") setCallusNote(ev.target.value);
   if (ev.target && ev.target.dataset.act === "daynote") { ensureDayDraft(); dayDraft.note = ev.target.value; }
 });
 
