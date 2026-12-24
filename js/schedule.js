@@ -399,7 +399,7 @@ export function scheduleSheetHTML({ esc, sessions, schedule }) {
 
   if (s.pattern === "shift") {
     const lens = cycleLens(s);
-    body += `<div class="card"><h3>Shift preset</h3>
+    body += `<div class="sheet-sec"><h3>Shift preset</h3>
       <div class="chips">
         <button class="chip ${s.shiftPreset === "2on1off" ? "on" : ""}" data-act="schedshift" data-v="2on1off">2 on / 1 off</button>
         <button class="chip ${s.shiftPreset === "2on2off" ? "on" : ""}" data-act="schedshift" data-v="2on2off">2 on / 2 off</button>
@@ -435,14 +435,14 @@ export function scheduleSheetHTML({ esc, sessions, schedule }) {
   }
 
   if (s.pattern === "weekly" || s.pattern === "flex") {
-    body += `<div class="card"><h3>Split</h3><div class="chips">${Object.values(SPLITS).map((sp) =>
+    body += `<div class="sheet-sec"><h3>Split</h3><div class="chips">${Object.values(SPLITS).map((sp) =>
       `<button class="chip ${s.split === sp.id ? "on" : ""}" data-act="schedsplit" data-v="${sp.id}">${esc(sp.name)} · ${esc(sp.hint)}</button>`).join("")}</div>
       <p class="muted small">${esc(split.blurb)}</p></div>`;
   }
 
   if (s.pattern === "weekly") {
     const days = new Set(cleanDays(s.days, split.defaultDays));
-    body += `<div class="card"><h3>Training days</h3>
+    body += `<div class="sheet-sec"><h3>Training days</h3>
       <p class="muted small">Tap to add or remove a day. Sessions follow Monday-first order through the split.</p>
       <div class="chips">${[1, 2, 3, 4, 5, 6, 0].map((d) =>
         `<button class="chip ${days.has(d) ? "on" : ""}" data-act="schedday" data-v="${d}">${DOW_SHORT[d]}</button>`).join("")}</div>
@@ -450,7 +450,7 @@ export function scheduleSheetHTML({ esc, sessions, schedule }) {
   }
 
   if (s.pattern === "flex") {
-    body += `<div class="card"><div class="row between"><h3>Next Session Up</h3><span class="pill solid">${esc(sessions[next]?.name || "—")}</span></div>
+    body += `<div class="sheet-sec"><div class="row between"><h3>Next Session Up</h3><span class="pill solid">${esc(sessions[next]?.name || "—")}</span></div>
       <p class="muted small">Whenever you show up, this is the session. Mark it done to move the queue on, or tap another session to skip ahead.</p>
       <div class="list small">${q.map((k, i) => {
         const t = sessions[k];
@@ -462,10 +462,10 @@ export function scheduleSheetHTML({ esc, sessions, schedule }) {
   }
 
   return `<div class="backdrop" data-act="close"></div><div class="sheet schedsheet" role="dialog" aria-label="Schedule and Split"><div class="grab"></div><div class="sc">
-    <div class="head"><div><span class="eyebrow">Schedule &amp; Split</span><h2>${esc(scheduleLabel(s))}</h2>
-      <p class="muted small">Today, Train, and Tomorrow follow this choice. Shift Rotation (2 on / 1 off) is the default.</p></div>
+    <div class="head"><div><h2>Schedule &amp; Split</h2>
+      <p class="muted small">${esc(scheduleLabel(s))} · Today, Train, and Tomorrow follow this choice.</p></div>
       <button class="xbtn" data-act="close" aria-label="Close">✕</button></div>
-    ${body}
+    ${body.replaceAll('<div class="card">', '<div class="sheet-sec">').replaceAll('<div class="card"><div class="row between">', '<div class="sheet-sec"><div class="row between">')}
     <button class="btn ghost block" data-act="close">Done</button>
   </div></div>`;
 }
@@ -539,9 +539,7 @@ export function adjustDayControlsHTML(dateIso, label = "Adjust day") {
   if (o?.mode === "off") bits.push("Day off");
   if (o?.mode === "unavailable") bits.push("Unavailable");
   if (o?.trainTime) bits.push(o.trainTime);
-  return `<div class="adjust-row">
-    <button type="button" class="chip" data-act="adjustopen" data-v="${escAttr(dateIso)}">${label}${bits.length ? " · " + bits.join(" · ") : ""}</button>
-  </div>`;
+  return `<button type="button" class="chip" data-act="adjustopen" data-v="${escAttr(dateIso)}">${label}${bits.length ? " · " + bits.join(" · ") : ""}</button>`;
 }
 
 function escAttr(s) {
@@ -549,20 +547,20 @@ function escAttr(s) {
 }
 
 export function adjustSheetHTML({ esc, dateIso, past = false, error = "", now = new Date() }) {
+  if (past) return pastDaySheetHTML({ esc, dateIso, error });
   const o = getOverride(dateIso) || { mode: "normal", trainTime: null, note: "", outcome: null };
-  const liveToday = dateIso === iso(now) && !past;
+  const liveToday = dateIso === iso(now);
   const min = liveToday ? hmNow(now) : "";
   const pills = timePills(dateIso, now);
-  const title = past ? "Log / Alter Completed Day" : "Adjust day";
-  return `<div class="backdrop" data-act="close"></div><div class="sheet adjustsheet" role="dialog" aria-label="${title}"><div class="grab"></div><div class="sc">
-    <div class="head"><div><span class="eyebrow">${past ? "Factual day log" : "Adjust day"}</span><h2>${esc(title)}</h2>
-      <p class="muted small">${esc(dateIso)}${past ? " · past days can use any training time." : liveToday ? " · live day, times from now onward." : " · any time of day is fine."}</p></div>
+  return `<div class="backdrop" data-act="close"></div><div class="sheet adjustsheet" role="dialog" aria-label="Adjust day"><div class="grab"></div><div class="sc">
+    <div class="head"><div><h2>Adjust day</h2>
+      <p class="muted small">${esc(dateIso)}${liveToday ? " · live day, times from now onward." : " · any time of day is fine."}</p></div>
       <button class="xbtn" data-act="close" aria-label="Close">✕</button></div>
-    <div class="card"><h3>Day type</h3>
-      <div class="chips">
-        <button class="chip ${o.mode === "normal" ? "on" : ""}" data-act="daymode" data-v="normal">Normal</button>
-        <button class="chip ${o.mode === "off" ? "on" : ""}" data-act="daymode" data-v="off">Got a Day Off</button>
-        <button class="chip ${o.mode === "unavailable" ? "on" : ""}" data-act="daymode" data-v="unavailable">Unavailable / Off Grid</button>
+    <div class="sheet-sec"><h3>Day type</h3>
+      <div class="seg3">
+        <button class="${o.mode === "normal" ? "on" : ""}" data-act="daymode" data-v="normal">Normal</button>
+        <button class="${o.mode === "off" ? "on" : ""}" data-act="daymode" data-v="off">Day Off</button>
+        <button class="${o.mode === "unavailable" ? "on" : ""}" data-act="daymode" data-v="unavailable">Unavailable</button>
       </div>
       <p class="muted small">${o.mode === "off"
         ? "This day upgrades to a full off-day gym session and off-day meal / prep cues."
@@ -570,31 +568,42 @@ export function adjustSheetHTML({ esc, dateIso, past = false, error = "", now = 
           ? "Marked unavailable. Streaks stay intact. Flexible queue holds the next workout until you are back."
           : "Follows the active Schedule & Split."}</p>
     </div>
-    <div class="card"><h3>What time are you training?</h3>
+    <div class="sheet-sec"><h3>What time are you training?</h3>
       <label class="sched-date">Training time<input type="time" data-act="daytime" value="${esc(o.trainTime || "")}" ${min ? `min="${min}"` : ""}></label>
-      <div class="chips">${pills.map(([t, n]) => `<button class="chip ${o.trainTime === t ? "on" : ""}" data-act="daypill" data-v="${t}">${n} · ${t}</button>`).join("")}</div>
+      <div class="time-grid">${pills.map(([t, n]) => `<button class="chip ${o.trainTime === t ? "on" : ""}" data-act="daypill" data-v="${t}">${n}</button>`).join("")}</div>
       ${error ? `<p class="flag warn">${esc(error)}</p>` : `<p class="muted small">${liveToday ? "Pick a time from now onward." : "Smart Timing rebuilds around this time for the day."}</p>`}
       ${o.trainTime ? `<button class="chip" data-act="daytimeclear">Clear training time</button>` : ""}
     </div>
-    ${past ? `<div class="card"><h3>What actually happened</h3>
-      <div class="chips">
-        <button class="chip ${o.outcome === "trained" ? "on" : ""}" data-act="dayout" data-v="trained">Trained</button>
-        <button class="chip ${o.outcome === "off" ? "on" : ""}" data-act="dayout" data-v="off">Day Off</button>
-        <button class="chip ${o.outcome === "unavailable" ? "on" : ""}" data-act="dayout" data-v="unavailable">Unavailable</button>
-      </div>
-      <label class="sched-date">Factual note<input type="text" maxlength="80" data-act="daynote" value="${esc(o.note || "")}" placeholder="Optional one-line note"></label>
-    </div>` : ""}
     <button class="btn ghost block" data-act="close">Done</button>
   </div></div>`;
 }
 
 export function pastDaySheetHTML({ esc, dateIso, error = "" }) {
-  const sheet = adjustSheetHTML({ esc, dateIso, past: true, error });
-  return sheet.replace(
-    `<div class="card"><h3>Day type</h3>`,
-    `<label class="sched-date">Completed day<input type="date" data-act="pastdate" value="${esc(dateIso)}" max="${esc(iso(new Date()))}"></label>
-    <div class="card"><h3>Day type</h3>`,
-  );
+  const o = getOverride(dateIso) || { mode: "normal", trainTime: null, note: "", outcome: null };
+  const outcome = o.outcome || (o.mode === "off" ? "off" : o.mode === "unavailable" ? "unavailable" : "");
+  return `<div class="backdrop" data-act="close"></div><div class="sheet adjustsheet" role="dialog" aria-label="Log / Alter Completed Day"><div class="grab"></div><div class="sc">
+    <div class="head"><div><h2>Log / Alter Completed Day</h2>
+      <p class="muted small">${esc(dateIso)} · any actual training time is fine.</p></div>
+      <button class="xbtn" data-act="close" aria-label="Close">✕</button></div>
+    <div class="sheet-sec">
+      <label class="sched-date">Completed day<input type="date" data-act="pastdate" value="${esc(dateIso)}" max="${esc(iso(new Date()))}"></label>
+    </div>
+    <div class="sheet-sec"><h3>What actually happened</h3>
+      <div class="seg3">
+        <button class="${outcome === "trained" ? "on" : ""}" data-act="dayout" data-v="trained">Trained</button>
+        <button class="${outcome === "off" ? "on" : ""}" data-act="dayout" data-v="off">Day Off</button>
+        <button class="${outcome === "unavailable" ? "on" : ""}" data-act="dayout" data-v="unavailable">Unavailable</button>
+      </div>
+    </div>
+    <div class="sheet-sec"><h3>Actual training time</h3>
+      <label class="sched-date">Training time<input type="time" data-act="daytime" value="${esc(o.trainTime || "")}"></label>
+      ${error ? `<p class="flag warn">${esc(error)}</p>` : ""}
+    </div>
+    <div class="sheet-sec">
+      <label class="sched-date">Factual note<input type="text" maxlength="80" data-act="daynote" value="${esc(o.note || "")}" placeholder="Optional one-line note"></label>
+    </div>
+    <button class="btn primary block" data-act="close">Save</button>
+  </div></div>`;
 }
 
 export function adaptedBadgeHTML(info) {

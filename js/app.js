@@ -265,6 +265,16 @@ function sessionDayType(key) {
   return "rest";
 }
 const todayHeadPill = () => (isDefaultShift() ? PHASES[phaseIndex()] : scheduleLabel());
+function todayTopHTML(today) {
+  return `<div class="row between today-head"><h1 class="today-greet">${greeting()}, Craig</h1><span class="pill">${esc(todayHeadPill())}</span></div>
+    <div class="today-actions">${schedulePillHTML(esc)}${adjustDayControlsHTML(today)}</div>`;
+}
+function swapSessionHTML(key) {
+  let h = `<button type="button" class="chip swap-toggle" data-act="swaptoggle">Swap session ${swapOpen ? "▴" : "▾"}</button>`;
+  if (swapOpen) h += `<div class="swap-grid">${sessionPickEntries().map(([k, t]) =>
+    `<button class="chip ${k === key ? "on" : ""}" data-act="start" data-v="${k}">${esc(t.name)}</button>`).join("")}</div>`;
+  return h;
+}
 const restDayCopy = (date = new Date()) => {
   if (getOverride(iso(date))?.mode === "unavailable") return "Unavailable / off grid today. Recovery only — the streak stays intact.";
   return isDefaultShift()
@@ -784,17 +794,10 @@ function viewTodaySimple() {
   const p = phaseIndex(), key = plannedSession(), today = iso(new Date());
   const doneToday = S.sessions.filter((s) => s.date === today);
   const xp = expressMeta(key);
-  let h = `<div class="row between"><h1>${greeting()}, Craig</h1><span class="pill">${esc(todayHeadPill())}</span></div>`;
-  h += schedulePillHTML(esc);
-  h += adjustDayControlsHTML(today);
-  h += `<button type="button" class="chip" data-act="pastopen">Edit past day / Keep log factual</button>`;
+  let h = todayTopHTML(today);
   if (isDayRota()) h += `<p class="muted small">${esc(rotaCue(loadSchedule()))}</p>`;
   h += `<p class="muted small">Simple Mode · showing up counts. Keep the streak alive.</p>`;
-  h += scienceTipCard();
   h += flexQueueCardHTML({ esc, sessions: SESSIONS, key });
-  h += callusMeterCard({ compact: true });
-  h += callusLogCard({ simple: true });
-  h += breathLaunchCard({ simple: true });
   if (S.active) {
     const A = S.active, done = A.items.filter((i) => i.log.length >= i.sets).length;
     h += `<div class="card express"><div class="row between"><h2>${esc(A.name)}</h2><span class="pill">${A.express ? "Express" : "In progress"}</span></div>
@@ -810,9 +813,14 @@ function viewTodaySimple() {
       <p class="muted">${key ? `Short version of today’s ${esc(SESSIONS[key].name)}.` : `${esc(restDayCopy())}`} Fewer sets, clear pacing.</p>
       <div class="pace"><span>3–4 moves</span><span>2 sets each</span><span>Log it, keep the chain</span></div>
       ${expressList(xp.items)}
-      <button class="btn primary block" data-act="startexpress" data-v="${key || ""}">Start Express session</button></div>`;
+      <button class="btn primary block" data-act="startexpress" data-v="${key || ""}">Start Express session</button>
+      ${swapSessionHTML(key)}</div>`;
   }
   h += simpleFuelCard();
+  h += breathLaunchCard({ simple: true, compact: true, safeOpen: breathSafeOpen });
+  h += scienceTipCard();
+  h += callusMeterCard({ compact: true });
+  h += callusLogCard({ simple: true });
   h += timingNextCard(new Date(), { expand: true, eatLink: true });
   if (simpleOpen.timing) h += timingFullCard(new Date(), { tickable: true, anchors: true });
   h += tomorrowPrepCard(true);
@@ -827,8 +835,6 @@ function viewTodaySimple() {
         <button class="btn ghost block" data-act="start" data-v="${key}">Start full session</button></div>`;
     }
     h += backupNudge();
-    h += `<div class="card"><h3>Pick a different session</h3><div class="chips">${sessionPickEntries().map(([k, t]) =>
-      `<button class="chip ${k === key ? "on" : ""}" data-act="start" data-v="${k}">${t.name}</button>`).join("")}</div></div>`;
     h += `<button class="btn ghost block" data-act="simplemore" data-k="today">Hide extra detail</button>`;
   } else {
     h += `<button class="btn ghost block" data-act="simplemore" data-k="today">Show full plan</button>`;
@@ -839,45 +845,40 @@ function viewToday() {
   if (isSimple()) return viewTodaySimple();
   const p = phaseIndex(), key = plannedSession(), today = iso(new Date());
   const doneToday = S.sessions.filter((s) => s.date === today);
-  let h = `<div class="row between"><h1>${greeting()}, Craig</h1><span class="pill">${esc(todayHeadPill())}</span></div>`;
-  h += schedulePillHTML(esc);
-  h += adjustDayControlsHTML(today);
-  h += `<button type="button" class="chip" data-act="pastopen">Edit past day / Keep log factual</button>`;
+  let h = todayTopHTML(today);
   if (isDayRota()) h += `<p class="muted small">${esc(rotaCue(loadSchedule()))}</p>`;
-  h += scienceTipCard();
-  h += callusMeterCard();
-  h += tomorrowPrepCard();
   h += flexQueueCardHTML({ esc, sessions: SESSIONS, key });
-  if (S.settings.deload) h += `<div class="card"><div class="row"><span class="pill warn">Deload week</span></div><p class="muted">Knees-over-toes work, lighter loads. Let the joints catch up.</p></div>`;
-  if (inCalibration()) h += `<div class="card"><div class="row between"><h3>Calibration week</h3><span class="pill">Day ${calibrationDay()} of 7</span></div>
-    <p class="muted small">Starting weights are cautious guesses for a 6ft, 89 kg man back after a year off. Tap Too light, Spot on or Too heavy honestly and TOTEM sets your real working weights.</p></div>`;
-  if (isDefaultShift() && p === 0 && new Date().getDay() !== 6) h += `<div class="card"><div class="row between"><h3>Earlies tomorrow</h3><span class="pill">05:30</span></div><p class="muted small">Pack kit and lunch tonight so the morning is just shoes and go.</p></div>`;
   if (S.active) {
     const A = S.active, done = A.items.filter((i) => i.log.length >= i.sets).length;
     h += `<div class="card"><div class="row between"><h2>${esc(A.name)}</h2><span class="pill">${A.express ? "Express" : "In progress"}</span></div><p class="muted">${esc(A.sub)} · ${done} of ${A.items.length} exercises done</p>
       <button class="btn primary block" data-act="tab" data-v="train">Resume session</button></div>`;
-    h += callusLogCard();
   } else if (doneToday.length) {
     const s = doneToday[0];
     h += `<div class="card"><div class="row between"><h2>${esc(s.name)}</h2><span class="pill solid">${s.express ? "Express done" : "Done"}</span></div><p class="muted">${esc(s.sub)} · ${s.items.length} exercises · ${s.mins} min</p></div>`;
     if (S.lastSummary?.adapted) h += adaptedBadgeHTML(S.lastSummary.adapted);
-    h += callusLogCard();
   } else if (key) {
     const t = SESSIONS[key];
     h += `<div class="card"><div class="row between"><h2>${t.name}</h2><span class="muted small">${t.mins}</span></div><p class="muted">${t.sub}</p>
       <div class="list small">${t.items.map((i) => `<div class="li"><span>${esc(EX[i.id].name)}</span><span class="muted">${i.sets} × ${i.lo === i.hi ? i.lo : i.lo + "–" + i.hi}${EX[i.id].type === "time" ? "s" : ""}</span></div>`).join("")}</div>
-      <button class="btn primary block" data-act="start" data-v="${key}">Start session</button></div>`;
+      <button class="btn primary block" data-act="start" data-v="${key}">Start session</button>
+      ${swapSessionHTML(key)}</div>`;
   } else {
-    h += `<div class="card"><h2>Rest day</h2><p class="muted">${esc(restDayCopy())}</p></div>`;
+    h += `<div class="card"><h2>Rest day</h2><p class="muted">${esc(restDayCopy())}</p>${swapSessionHTML(key)}</div>`;
   }
-  if (S.lastSummary && !S.active) h += summaryCard(S.lastSummary);
-  if (!S.active && !doneToday.length) h += callusLogCard();
-  h += breathLaunchCard();
-  h += backupNudge();
   h += nextMealCard();
   h += timingNextCard(new Date(), { eatLink: true });
-  h += `<div class="card"><h3>Pick a different session</h3><div class="chips">${sessionPickEntries().map(([k, t]) =>
-    `<button class="chip ${k === key ? "on" : ""}" data-act="start" data-v="${k}">${t.name}${k.startsWith("home") || k.startsWith("gym") || /^(upper|lower|fb|push|pull|legs)/.test(k) ? " · " + t.sub : ""}</button>`).join("")}</div></div>`;
+  h += breathLaunchCard({ compact: true, safeOpen: breathSafeOpen });
+  h += scienceTipCard();
+  h += callusMeterCard();
+  h += tomorrowPrepCard();
+  if (S.settings.deload) h += `<div class="card"><div class="row"><span class="pill warn">Deload week</span></div><p class="muted">Knees-over-toes work, lighter loads. Let the joints catch up.</p></div>`;
+  if (inCalibration()) h += `<div class="card"><div class="row between"><h3>Calibration week</h3><span class="pill">Day ${calibrationDay()} of 7</span></div>
+    <p class="muted small">Starting weights are cautious guesses for a 6ft, 89 kg man back after a year off. Tap Too light, Spot on or Too heavy honestly and TOTEM sets your real working weights.</p></div>`;
+  if (isDefaultShift() && p === 0 && new Date().getDay() !== 6) h += `<div class="card"><div class="row between"><h3>Earlies tomorrow</h3><span class="pill">05:30</span></div><p class="muted small">Pack kit and lunch tonight so the morning is just shoes and go.</p></div>`;
+  if (S.lastSummary && !S.active) h += summaryCard(S.lastSummary);
+  if (!S.active) h += callusLogCard();
+  h += backupNudge();
+  h += `<button type="button" class="chip past-link" data-act="pastopen">Edit past day / Keep log factual</button>`;
   h += `<p class="muted small" style="text-align:center">${esc(QUOTES[new Date().getDate() % QUOTES.length])}</p>`;
   return h;
 }
@@ -1233,6 +1234,8 @@ let trainView = NAV_BOOT.trainView === "posture" ? "posture" : "workout";  // Tr
 let adjustDate = iso(new Date());
 let adjustPast = false;
 let adjustError = "";
+let swapOpen = false;
+let breathSafeOpen = false;
 let postureOpen = "";  // tap-to-expand Why + Form cue on a posture drill; in-memory only
 const PH_KEYS = ["earlies", "lates", "off"];
 const weekStart = () => addDays(mondayOf(new Date()), viewWeek * 7);
@@ -2160,6 +2163,8 @@ document.addEventListener("click", (ev) => {
   else if (a === "schedopen") { overlay = "schedule"; render(); }
   else if (a === "adjustopen") { adjustDate = v || iso(new Date()); adjustPast = false; adjustError = ""; overlay = "adjust"; render(); }
   else if (a === "pastopen") { const y = addDays(new Date(), -1); adjustDate = iso(y); adjustPast = true; adjustError = ""; overlay = "past"; render(); }
+  else if (a === "swaptoggle") { swapOpen = !swapOpen; render(); }
+  else if (a === "breathsafe") { breathSafeOpen = !breathSafeOpen; render(); }
   else if (a === "daymode") { setDayOverride(adjustDate, { mode: v }); adjustError = ""; render(); }
   else if (a === "daypill") {
     if (!trainTimeAllowed(adjustDate, v)) { adjustError = "Pick a time from now onward"; render(); return; }
