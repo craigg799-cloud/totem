@@ -7,7 +7,7 @@ Craig's offline-first training PWA. Plain static files, no build step, no server
     open http://localhost:8765/
 
 ## What's inside
-- `index.html`, `styles.css`, `js/app.js`, `js/breath.js`, `js/cleanfood.js`, `js/posture.js`, `js/intensity.js`, `js/schedule.js`: the app (Today, Daily Science Tip, Schedule & Split, Tomorrow pack list, Train, Posture check-in, Pro Finishers, Eat, Clean Food guide, Smart Timing, Simple / Pro mode, rest timer, guided breathing, Focus, Settings, backup). Reloading (pull-to-refresh, manual reload, or a service-worker update) stays on the tab and Eat / Train sub-view you were on, including when an installed PWA reloads `start_url` or the original shortcut URL.
+- `index.html`, `styles.css`, `js/app.js`, `js/breath.js`, `js/cleanfood.js`, `js/posture.js`, `js/intensity.js`, `js/schedule.js`, `js/hold.js`: the app (Today, Daily Science Tip, Schedule & Split, Tomorrow pack list, Train, Posture check-in, Pro Finishers, Eat, Clean Food guide, Smart Timing, Simple / Pro mode, rest timer, hold timer, guided breathing, Focus, Settings, backup). Reloading (pull-to-refresh, manual reload, or a service-worker update) stays on the tab and Eat / Train sub-view you were on, including when an installed PWA reloads `start_url` or the original shortcut URL.
 - `data/plan.json`: **the synced plan**: meals, phase timings, shop items, tips, sessions, week plan, quotes
 - `js/plan.js`: exercise metadata and calibration seeds, plus a bundled fallback copy of sessions, week plan and quotes
 - `js/library.js`: the 31 exercise loops (generated from `exercises/exercises.json`)
@@ -159,8 +159,17 @@ Every exercise lists them as `"muscles": {"main": [...], "helpers": [...]}` (on 
 2. Redo the bad frame with the image generator, giving the good frame (or the old one) as the reference, and ask for the same style and exact limb counts. Put the form cues in the prompt too (see above), and check the result against them. Fix any labels in Pillow rather than trusting generated text.
 3. Overwrite the file in `art/`, run `python3 tools/make_loop.py <id>`, open `loops/<id>.gif` and check both ends, then `python3 tools/build_sw.py`, commit and push.
 
+## Hold timer
+Timed exercises (plank, side plank, hollow hold, wall sit, stretches, and any other seconds target) show a **Hold timer** on the active set card, next to the seconds stepper. The card has a remaining-time readout, a progress ring, **Start / Pause**, and **Reset**. Per-side holds such as Side plank cue **Left side**, then a 5s **Switch sides**, then **Right side** before the set is complete.
+
+**Auto: On / Off** is saved in `localStorage` key `totem.hold`. With Auto on, Start runs Get ready (5s) → hold → auto-log → rest → Get ready for the next set (5s), or a 10s prep for the next exercise with **Start now** / **Pause**. With Auto off, Start / Pause runs the hold and hands control back so you can tap how it felt.
+
+A small **Sound / Muted** chip keeps the cues subtle. Audio and vibration are skipped if the phone blocks them.
+
+Bodyweight, timed, core, and mobility moves use **Easy / Spot on / Tough** and hide weight steppers. Loaded lifts keep kg controls and **Too light / Spot on / Too heavy**. A few bodyweight moves that can take extra load show a quiet **+ Add weight** toggle.
+
 ## Rest timer
-Logging a set (tapping Too light / Spot on / Too heavy) starts a rest countdown in a **Rest card** in the session view, directly under the logged sets and above the next-set inputs. The card has a large circular progress ring with "REST" and big digits, the next set's target and exercise name, a row of rounded −15s / pause / +15s buttons and a full-width Skip rest. When rest is over the ring fills teal and shows a big **GO** (subtle pulse) with a Done button.
+Logging a set (tapping the effort buttons) starts a rest countdown in a **Rest card** in the session view, directly under the logged sets and above the next-set inputs. The card has a large circular progress ring with "REST" and big digits, the next set's target and exercise name, a row of rounded −15s / pause / +15s buttons and a full-width Skip rest. When rest is over the ring fills teal and shows a big **GO** (subtle pulse) with a Done button.
 If the card is scrolled out of view, or you are on another tab, a small floating pill ("⏱ 1:24", or "⏱ GO") appears bottom-right; tap it to jump back to the card. When a rest starts, the card is scrolled into view.
 Defaults by library section: Compound 2:00, Isolation 1:15, Warm-up and stretch 0:30. Heavy low-rep compounds are longer: barbell squat 3:00; weighted dip, romanian deadlift, barbell row, pull-up and wide-grip pull-up 2:30 (`REST_HEAVY` in `js/app.js`).
 Using −15s / +15s remembers the new length for that exercise in `localStorage` key `totem.rest` (`{ mute, asked, byEx }`). The session screen shows the rest for the current exercise with a Reset chip, and Settings → Rest timer sound lists and resets remembered rests and mutes the beep.

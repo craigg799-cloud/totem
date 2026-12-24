@@ -27,6 +27,13 @@ import {
   getOverride, isUnavailableDay, dayTrainTime, setDayOverride, replaceDayOverride, dayDraftFrom, trainTimeAllowed,
   adjustDayControlsHTML, adjustSheetHTML, pastDaySheetHTML, adaptedBadgeHTML,
 } from "./schedule.js";
+import {
+  isTimedExercise, isLoadedExercise, isPerSideHold, canOptionalLoad, effortLabels,
+  holdPrefs, toggleHoldAuto, toggleHoldMute, bindHold, holdCardHTML, paintHoldUI,
+  startHold, pauseHold, resumeHold, resetHold, stopHold, stopHoldEarly, skipPrep,
+  startPrep, startReadyForSet, holdRunning, holdActive, holdNeedsWake, holdState,
+  syncHoldTarget, clearHoldInterval, restartHoldInterval,
+} from "./hold.js";
 
 // ---------- exercise catalogue ----------
 const EX = {};
@@ -167,9 +174,13 @@ function saveNav() {
   } catch (e) {}
 }
 function setTab(next, { scroll = true } = {}) {
+  const prev = tab;
   tab = validTab(next) || "today";
   overlay = null;
   navScrollPending = false;
+  if (prev === "train" && tab !== "train" && holdRunning()) pauseHold();
+  if (tab !== "train") clearHoldInterval();
+  else restartHoldInterval();
   syncTabUrl();
   render();
   if (scroll) scrollTo(0, 0);
@@ -406,9 +417,14 @@ function suggest(item) {
   return { w: 0, reps: Math.max(item.lo, st.reps ?? e.seed) };
 }
 function fmtLoad(e, w) {
-  if (e.type !== "load") return "";
+  if (e.type !== "load") return w > 0 ? `+${w} kg` : "";
   if (e.plus) return w > 0 ? `+${w} kg` : "Bodyweight";
   return `${w} kg${e.perHand ? " each" : ""}`;
+}
+const loadOn = {}; // optional added-weight toggle for bodyweight moves that can take a load
+function showingLoad(e, nx) {
+  if (isLoadedExercise(e)) return true;
+  return !!(canOptionalLoad(e) && (loadOn[e.id] || (nx && nx.w > 0)));
 }
 const unit = (e) => (e.type === "time" ? "sec" : "reps");
 
@@ -435,7 +451,7 @@ function expressMeta(key) {
   };
 }
 function startSession(key, express = false) {
-  intensityOpen = ""; intensityEx = ""; stopRestPauseTimer();
+  intensityOpen = ""; intensityEx = ""; stopRestPauseTimer(); stopHoldFlow();
   const t = key && SESSIONS[key];
   const meta = express ? expressMeta(key) : null;
   if (express ? !meta.items.length : !t) return;
@@ -451,10 +467,16 @@ function startSession(key, express = false) {
 }
 const cur = () => S.active && S.active.items[S.active.idx];
 
-function logSet(fb) {
+function logSet(fb, opts = {}) {
   const it = cur(), e = EX[it.exId];
-  const w = e.type === "load" ? Number(document.getElementById("inW").value) || 0 : 0;
-  const reps = Math.max(0, Math.round(Number(document.getElementById("inR").value) || 0));
+  if (holdActive() && !opts.fromHold) {
+    const early = stopHoldEarly();
+    if (isTimedExercise(e) && early.held > 0 && opts.reps == null) opts.reps = early.held;
+  }
+  const wEl = document.getElementById("inW");
+  const w = showingLoad(e, it.next) ? Number(wEl?.value) || 0 : 0;
+  const rEl = document.getElementById("inR");
+  const reps = Math.max(0, Math.round(opts.reps != null ? opts.reps : Number(rEl?.value) || 0));
   it.log.push({ w, reps, fb, t: Date.now() });
   // In-session auto-adjust for the next set.
   const mult = exState(it.exId).calibrated ? 1 : 2;
@@ -473,11 +495,15 @@ function logSet(fb) {
   const lastEx = S.active.idx === S.active.items.length - 1;
   if (!(doneAll && lastEx)) startRest(it.exId, doneAll ? nextLabel(S.active.idx + 1) : `Set ${it.log.length + 1} · ${describe(it, next)}`); else stopRest();
   render();
+  if (opts.auto && holdPrefs().auto) {
+    autoChain = true;
+    if (!RT) continueAfterRest();
+  }
 }
 function describe(it, s) { const e = EX[it.exId]; const l = fmtLoad(e, s.w); return `${s.reps} ${unit(e)}${l ? " @ " + l : ""}`; }
 function nextLabel(i) { const it = S.active.items[i]; return it ? `Next: ${EX[it.exId].name}` : "Last set done"; }
 
-function undoSet() { const it = cur(); it.log.pop(); stopRest(); const l = it.log[it.log.length - 1]; it.next = l ? { w: l.w, reps: l.reps } : suggest(it); save(); render(); }
+function undoSet() { const it = cur(); it.log.pop(); stopRest(); autoChain = false; stopHoldFlow(); const l = it.log[it.log.length - 1]; it.next = l ? { w: l.w, reps: l.reps } : suggest(it); save(); render(); }
 
 function swapTo(newId) {
   const A = S.active, it = cur();
@@ -490,7 +516,7 @@ function swapTo(newId) {
     it.exId = newId;
   }
   cur().next = suggest(cur());
-  intensityOpen = ""; intensityEx = ""; stopRestPauseTimer();
+  intensityOpen = ""; intensityEx = ""; stopRestPauseTimer(); stopHoldFlow();
   save(); render(); toast(`Swapped to ${EX[newId].name}`);
 }
 
@@ -540,9 +566,9 @@ function finishSession() {
     setDayOverride(A.date, { outcome: "trained", completedAt: Date.now() });
     S.lastSummary.adapted = { time: ov.trainTime || null, mode: ov.mode };
   }
-  S.active = null; save(); closeRest(); render();
+  S.active = null; save(); closeRest(); stopHoldFlow(); render();
 }
-function abandonSession() { if (confirm("Discard this session? Nothing will be logged.")) { if (S.active) removeCallusRep(S.active.id); S.active = null; save(); stopRest(); render(); } }
+function abandonSession() { if (confirm("Discard this session? Nothing will be logged.")) { if (S.active) removeCallusRep(S.active.id); S.active = null; save(); stopRest(); stopHoldFlow(); render(); } }
 
 // ---------- mental callus ----------
 function callusReps() { S.callus ||= { reps: [] }; if (!Array.isArray(S.callus.reps)) S.callus.reps = []; return S.callus.reps; }
@@ -715,7 +741,7 @@ async function holdWake(on) {
 }
 function syncWake() {
   const restNeed = !!(RT && !RT.ended && !RT.paused);
-  holdWake(restNeed || breathRunning());
+  holdWake(restNeed || breathRunning() || holdNeedsWake());
 }
 function swMsg(msg) { try { navigator.serviceWorker?.controller?.postMessage(msg); } catch (e) {} }
 function scheduleNotify() {
@@ -741,6 +767,7 @@ function restEnded() {
   const late = Date.now() - RT.end;
   if (late < 90000) { try { navigator.vibrate?.([400, 150, 400, 150, 600]); } catch (e) {} beep(); }
   syncWake(); renderRestUI();
+  if (autoChain && holdPrefs().auto) continueAfterRest();
 }
 function tickRest() {
   if (!RT) return;
@@ -830,6 +857,79 @@ function jumpToRest() {
   const card = document.getElementById("restcard");
   if (card) card.scrollIntoView({ behavior: "smooth", block: "center" });
 }
+
+// ---------- hold / timed-set timer ----------
+let autoChain = false;
+function holdTone(kind) {
+  if (holdPrefs().mute || RP.mute) return;
+  try {
+    unlockAudio(); if (!actx) return;
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = "sine";
+    o.frequency.value = kind === "done" ? 660 : kind === "switch" ? 494 : kind === "tick" ? 740 : kind === "ready" ? 392 : 523;
+    o.connect(g); g.connect(actx.destination);
+    const t = actx.currentTime;
+    const peak = kind === "tick" ? 0.04 : 0.07;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + 0.015); g.gain.exponentialRampToValueAtTime(0.001, t + (kind === "tick" ? 0.08 : 0.16));
+    o.start(t); o.stop(t + 0.18);
+  } catch (e) {}
+}
+function stopHoldFlow() {
+  autoChain = false;
+  stopHold();
+  clearHoldInterval();
+}
+function holdTargetSeconds() {
+  const n = Number(document.getElementById("inR")?.value);
+  if (n > 0) return n;
+  const it = cur();
+  return it?.next?.reps || EX[it?.exId]?.seed || 30;
+}
+function fillHoldSeconds(sec) {
+  const el = document.getElementById("inR");
+  if (el && sec > 0) el.value = String(Math.round(sec));
+}
+function onHoldComplete({ held, auto, early }) {
+  fillHoldSeconds(held);
+  if (auto && !early && holdPrefs().auto) logSet("spot", { reps: held, fromHold: true, auto: true });
+  else { syncWake(); render(); }
+}
+function continueAfterRest() {
+  if (!S.active || !autoChain || !holdPrefs().auto) { autoChain = false; return; }
+  stopRest();
+  const it = cur();
+  if (!it) { autoChain = false; return; }
+  if (it.log.length < it.sets) {
+    const e = EX[it.exId];
+    startReadyForSet({ exId: it.exId, target: holdTargetSeconds(), perSide: isPerSideHold(it, e), setNo: it.log.length + 1 });
+    render();
+    return;
+  }
+  if (S.active.idx < S.active.items.length - 1) {
+    S.active.idx++; intensityOpen = ""; intensityEx = ""; stopRestPauseTimer(); save();
+    const next = cur(), ne = EX[next.exId];
+    startPrep({ exId: next.exId, name: ne.name, setNo: 1 });
+    render(); scrollTo(0, 0);
+    return;
+  }
+  autoChain = false;
+}
+function onPrepDone() {
+  if (!S.active) return;
+  const it = cur(), e = EX[it.exId];
+  if (holdPrefs().auto && isTimedExercise(e)) {
+    startReadyForSet({ exId: it.exId, target: it.next?.reps || e.seed || 30, perSide: isPerSideHold(it, e), setNo: it.log.length + 1 });
+  } else autoChain = false;
+  render();
+}
+bindHold({
+  tone: holdTone,
+  wake: syncWake,
+  paint: paintHoldUI,
+  targetSeconds: holdTargetSeconds,
+  onHoldComplete,
+  onPrepDone,
+});
 let navSaveT = 0;
 addEventListener("scroll", () => {
   if (RT) renderRestUI();
@@ -837,8 +937,8 @@ addEventListener("scroll", () => {
   navSaveT = setTimeout(saveNav, 120);
 }, { passive: true });
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "hidden") saveNav();
-  if (document.visibilityState === "visible") { syncWake(); tickRest(); if (breathActive()) paintBreathUI({ simple: isSimple(), protocolId: breathPick }); }
+  if (document.visibilityState === "hidden") { saveNav(); clearHoldInterval(); }
+  if (document.visibilityState === "visible") { syncWake(); tickRest(); paintHoldUI(); if (tab === "train" && trainView === "workout") restartHoldInterval(); if (breathActive()) paintBreathUI({ simple: isSimple(), protocolId: breathPick }); }
 });
 addEventListener("pagehide", saveNav);
 addEventListener("pageshow", () => { tickRest(); if (breathActive()) paintBreathUI({ simple: isSimple(), protocolId: breathPick }); });
@@ -973,9 +1073,8 @@ function viewToday() {
   return h;
 }
 function summaryCard(sm) {
-  const word = { light: "Too light", spot: "Spot on", heavy: "Too heavy" };
   return `<div class="card changes"><div class="row between"><h3>Next time</h3><span class="muted small">${esc(sm.name)}</span></div>
-    <div class="list small">${sm.changes.map((c) => `<div class="li"><span>${esc(c.name)} <span class="fb-${c.verdict}">· ${word[c.verdict]}</span></span><span>${esc(c.after)}</span></div>`).join("")}</div></div>`;
+    <div class="list small">${sm.changes.map((c) => { const word = effortLabels(EX[c.id] || {}); return `<div class="li"><span>${esc(c.name)} <span class="fb-${c.verdict}">· ${word[c.verdict]}</span></span><span>${esc(c.after)}</span></div>`; }).join("")}</div></div>`;
 }
 
 function loopBlock(e) {
@@ -1235,9 +1334,13 @@ function viewTrain() {
   }
   const A = S.active, it = cur(), e = EX[it.exId], st = exState(it.exId), nx = it.next || suggest(it);
   const done = it.log.length >= it.sets, lastEx = A.idx === A.items.length - 1;
-  const word = { light: "Too light", spot: "Spot on", heavy: "Too heavy" };
+  const word = effortLabels(e);
   const range = it.lo === it.hi ? `${it.lo}` : `${it.lo}–${it.hi}`;
   const simple = isSimple();
+  const timed = isTimedExercise(e);
+  const perSide = isPerSideHold(it, e);
+  const loaded = showingLoad(e, nx);
+  const optionalLoad = canOptionalLoad(e);
   let h = `${schedulePillHTML(esc)}${trainViewPills()}${cue}${finishers}<div class="row between"><div><h2>${esc(A.name)} <span class="muted" style="font-weight:500">· ${esc(A.sub)}</span></h2>
     <p class="muted small">Exercise ${A.idx + 1} of ${A.items.length}${A.express ? " · Express" : ""}</p></div>${A.express ? `<span class="pill solid">Express</span>` : A.calibration || !st.calibrated ? `<span class="pill">Calibrating</span>` : ""}</div>
     <div class="progress-dots">${A.items.map((x, i) => `<span class="${x.log.length >= x.sets ? "done" : i === A.idx ? "cur" : ""}"></span>`).join("")}</div>
@@ -1246,7 +1349,7 @@ function viewTrain() {
       : `<button class="chip" data-act="breath" data-v="focus">Pre-set focus</button><button class="chip" data-act="breath" data-v="recover">Between-set</button><button class="chip" data-act="breath" data-v="grit">Mental grit</button>`}</div>
     <div class="card">${loopBlock(e)}
       <div><h1 style="font-size:24px">${esc(e.name)}</h1><p class="muted small">${esc(e.equipment)}${it.exId !== it.planned ? ` · swapped from ${esc(EX[it.planned].name)}` : ""}</p></div>
-      <p class="target"><strong>${it.sets} sets · ${range} ${unit(e)}</strong>${e.type === "load" ? ` · ${fmtLoad(e, nx.w)}` : ""}${it.note ? ` <span class="muted">· ${esc(it.note)}</span>` : ""}</p>
+      <p class="target"><strong>${it.sets} sets · ${range} ${unit(e)}</strong>${loaded && fmtLoad(e, nx.w) ? ` · ${fmtLoad(e, nx.w)}` : ""}${it.note ? ` <span class="muted">· ${esc(it.note)}</span>` : ""}</p>
       ${simple && !simpleOpen.cues
         ? `<button class="chip" data-act="simplecues">Form tips</button>`
         : `<ol class="cues">${e.cues.map((c) => `<li>${esc(c)}</li>`).join("")}</ol>
@@ -1254,15 +1357,19 @@ function viewTrain() {
       ${e.kit ? `<p class="muted small">Kit later: ${esc(e.kit)}</p>` : ""}`}
       ${intensityWorkoutHTML(it.exId)}
     </div>`;
-  if (it.log.length) h += `<div class="sets">${it.log.map((s, i) => `<div class="set${i === it.log.length - 1 ? " just" : ""}"><span class="muted">Set ${i + 1}</span><span>${s.reps} ${unit(e)}</span><span>${e.type === "load" ? fmtLoad(e, s.w) : ""}</span><span class="fb-${s.fb} small">${word[s.fb]}</span></div>`).join("")}</div>`;
+  if (it.log.length) h += `<div class="sets">${it.log.map((s, i) => `<div class="set${i === it.log.length - 1 ? " just" : ""}"><span class="muted">Set ${i + 1}</span><span>${s.reps} ${unit(e)}</span><span>${loaded || s.w ? fmtLoad(e, s.w) : ""}</span><span class="fb-${s.fb} small">${word[s.fb]}</span></div>`).join("")}</div>`;
   h += `<div id="restslot"></div>`;   // the Rest card is drawn here by renderRestCard()
-  h += `<div class="card"><div class="row between"><h3>${done ? "Extra set?" : `Set ${it.log.length + 1} of ${it.sets}`}</h3>${it.log.length ? `<button class="chip" data-act="undo">Undo last</button>` : ""}</div>
-    <div class="steppers ${e.type === "load" ? "" : "one"}">
-      ${e.type === "load" ? `<div class="stepper"><label>${e.plus ? "Added kg" : e.perHand ? "kg each hand" : "kg"}</label><div class="ctl"><button data-act="step" data-f="inW" data-d="-${e.step}">−</button><input id="inW" type="number" inputmode="decimal" step="${e.step}" value="${nx.w}"><button data-act="step" data-f="inW" data-d="${e.step}">+</button></div></div>` : ""}
-      <div class="stepper"><label>${e.type === "time" ? "Seconds" : "Reps"}</label><div class="ctl"><button data-act="step" data-f="inR" data-d="-${e.type === "time" ? 5 : 1}">−</button><input id="inR" type="number" inputmode="numeric" value="${nx.reps}"><button data-act="step" data-f="inR" data-d="${e.type === "time" ? 5 : 1}">+</button></div></div>
+  const hs = holdState();
+  const prepHold = !!(hs && hs.phase === "prep");
+  h += `<div class="card" id="setcard" data-i="${A.idx}" data-ex="${esc(it.exId)}" data-n="${it.log.length}"><div class="row between"><h3>${done ? "Extra set?" : `Set ${it.log.length + 1} of ${it.sets}`}</h3>${it.log.length ? `<button class="chip" data-act="undo">Undo last</button>` : ""}</div>
+    <div class="steppers ${loaded ? "" : "one"}">
+      ${loaded ? `<div class="stepper"><label>${e.plus || optionalLoad ? "Added kg" : e.perHand ? "kg each hand" : "kg"}</label><div class="ctl"><button data-act="step" data-f="inW" data-d="-${e.step || 1}">−</button><input id="inW" type="number" inputmode="decimal" step="${e.step || 1}" value="${nx.w || 0}"><button data-act="step" data-f="inW" data-d="${e.step || 1}">+</button></div></div>` : ""}
+      <div class="stepper"><label>${timed ? "Seconds" : "Reps"}</label><div class="ctl"><button data-act="step" data-f="inR" data-d="-${timed ? 5 : 1}">−</button><input id="inR" type="number" inputmode="numeric" value="${nx.reps}"><button data-act="step" data-f="inR" data-d="${timed ? 5 : 1}">+</button></div></div>
     </div>
-    ${simple ? "" : `<p class="muted small">Change the numbers to what you actually did, then tap how it felt. That logs the set.</p>`}
-    <div class="fb"><button class="light" data-act="fb" data-v="light">Too light</button><button class="spot" data-act="fb" data-v="spot">Spot on</button><button class="heavy" data-act="fb" data-v="heavy">Too heavy</button></div>
+    ${optionalLoad ? `<button type="button" class="chip hold-load ${loaded ? "on" : ""}" data-act="hload">${loaded ? "Hide added weight" : "+ Add weight"}</button>` : ""}
+    ${timed || prepHold ? holdCardHTML({ timed: timed || prepHold, perSide, target: nx.reps, setNo: it.log.length + 1 }) : ""}
+    ${simple ? "" : `<p class="muted small">${isLoadedExercise(e) ? "Change the numbers to what you actually did, then tap how it felt. That logs the set." : timed ? "Start the hold, or set the seconds you actually held, then tap how it felt." : "Change the reps to what you actually did, then tap how it felt. That logs the set."}</p>`}
+    <div class="fb"><button class="light" data-act="fb" data-v="light">${word.light}</button><button class="spot" data-act="fb" data-v="spot">${word.spot}</button><button class="heavy" data-act="fb" data-v="heavy">${word.heavy}</button></div>
   </div>`;
   if (!simple) {
     h += `<div class="restinfo"><span class="muted small">Rest after each set</span><span class="ri-val">${restFor(it.exId) ? mmss(restFor(it.exId)) : "No timer"}</span><span class="muted small">${restUserSet(it.exId) ? `· your setting (default ${restDefault(it.exId) ? mmss(restDefault(it.exId)) : "none"})` : `· ${esc(LIB_SECTIONS.find((x) => x[0] === e.section)?.[1] ?? "")} default`}</span>${restUserSet(it.exId) ? `<button class="chip" data-act="rreset" data-v="${it.exId}">Reset</button>` : ""}</div>`;
@@ -1294,7 +1401,23 @@ function viewProgress() {
     return `<div class="li"><span>${esc(e.name)}${v.calibrated ? "" : ' <span class="muted">· calibrating</span>'}</span><span>${e.type === "load" ? fmtLoad(e, v.w) + " × " + v.reps : v.reps + " " + unit(e)}</span></div>`; }).join("")}</div></div>`;
   return h;
 }
+let liveSet = null;
+function captureLiveSet() {
+  const card = document.getElementById("setcard");
+  const r = document.getElementById("inR");
+  if (!card || !r) { liveSet = null; return; }
+  liveSet = { key: `${card.dataset.i}:${card.dataset.ex}:${card.dataset.n}`, r: r.value, w: document.getElementById("inW")?.value };
+}
+function restoreLiveSet() {
+  if (!liveSet || !S.active || tab !== "train") return;
+  const key = `${S.active.idx}:${cur().exId}:${cur().log.length}`;
+  if (key !== liveSet.key) return;
+  const r = document.getElementById("inR"); if (r && liveSet.r != null) r.value = liveSet.r;
+  const w = document.getElementById("inW"); if (w && liveSet.w != null) w.value = liveSet.w;
+  if (r) syncHoldTarget(Number(r.value));
+}
 function render() {
+  captureLiveSet();
   document.documentElement.classList.toggle("light", !!S.settings.light);
   document.documentElement.style.setProperty("--accent", S.settings.accent);
   document.querySelector('meta[name="theme-color"]').content = S.settings.light ? "#F4F6F8" : "#0B0F12";
@@ -1309,8 +1432,10 @@ function render() {
   paintAll();
   renderOverlay();
   if (overlay === "breath") paintBreathUI({ simple: isSimple(), protocolId: breathPick });
+  restoreLiveSet();
   renderRestUI();
   paintRestPauseTimer();
+  paintHoldUI();
   if (restScrollPending) { restScrollPending = false; const c = document.getElementById("restcard"); if (c) requestAnimationFrame(() => c.scrollIntoView({ behavior: "smooth", block: "center" })); }
   restoreNavScroll();
 }
@@ -2204,16 +2329,30 @@ document.addEventListener("click", (ev) => {
     if (S.active && !confirm("You have a session in progress. Replace it?")) return;
     startSession(v); scrollTo(0, 0);
   }
-  else if (a === "step") { const i = document.getElementById(b.dataset.f); i.value = String(Math.max(0, Math.round((Number(i.value) + Number(b.dataset.d)) * 100) / 100)); }
+  else if (a === "step") { const i = document.getElementById(b.dataset.f); i.value = String(Math.max(0, Math.round((Number(i.value) + Number(b.dataset.d)) * 100) / 100)); if (b.dataset.f === "inR") syncHoldTarget(Number(i.value)); }
   else if (a === "fb") logSet(v);
   else if (a === "undo") undoSet();
-  else if (a === "next") { S.active.idx++; intensityOpen = ""; intensityEx = ""; stopRestPauseTimer(); save(); render(); scrollTo(0, 0); }
-  else if (a === "prev") { S.active.idx--; intensityOpen = ""; intensityEx = ""; stopRestPauseTimer(); save(); render(); scrollTo(0, 0); }
-  else if (a === "finish") finishSession();
+  else if (a === "next") { S.active.idx++; intensityOpen = ""; intensityEx = ""; stopRestPauseTimer(); stopHoldFlow(); save(); render(); scrollTo(0, 0); }
+  else if (a === "prev") { S.active.idx--; intensityOpen = ""; intensityEx = ""; stopRestPauseTimer(); stopHoldFlow(); save(); render(); scrollTo(0, 0); }
+  else if (a === "hstart") {
+    const it = cur(), e = EX[it.exId];
+    const reps = holdTargetSeconds();
+    if (it.next) it.next.reps = reps;
+    startHold({ exId: it.exId, target: reps, perSide: isPerSideHold(it, e), setNo: it.log.length + 1, autoFlow: holdPrefs().auto });
+    paintHoldUI();
+  }
+  else if (a === "hpause") { pauseHold(); paintHoldUI(); }
+  else if (a === "hresume") { resumeHold(); paintHoldUI(); }
+  else if (a === "hreset") { resetHold(); paintHoldUI(); }
+  else if (a === "hauto") { toggleHoldAuto(); render(); }
+  else if (a === "hmute") { toggleHoldMute(); render(); }
+  else if (a === "hskipprep") { skipPrep(); }
+  else if (a === "hload") { const id = cur()?.exId; if (id) { loadOn[id] = !showingLoad(EX[id], cur().next); if (!loadOn[id] && cur().next) cur().next.w = 0; render(); } }
+  else if (a === "finish") { stopHoldFlow(); finishSession(); }
   else if (a === "abandon") abandonSession();
   else if (a === "radj") adjustRest(Number(v));
   else if (a === "rpause") togglePause();
-  else if (a === "rskip" || a === "rdone") stopRest();
+  else if (a === "rskip" || a === "rdone") { if (autoChain && holdPrefs().auto) continueAfterRest(); else stopRest(); }
   else if (a === "rjump") jumpToRest();
   else if (a === "breath") openBreath(v, { fromRest: b.dataset.from === "rest", auto: b.dataset.from === "rest" });
   else if (a === "breathpick") { stopBreathTimer(); stopBreathSession(); breathPick = v; breathFromRest = false; renderOverlay(); }
@@ -2256,7 +2395,7 @@ document.addEventListener("click", (ev) => {
   else if (a === "eatview") { eatView = v === "clean" ? "clean" : "plan"; cleanOpen = ""; saveNav(); render(); scrollTo(0, 0); }
   else if (a === "cfopen") { cleanOpen = cleanOpen === v ? "" : v; render(); }
   else if (a === "sciwhy") { scienceOpen = !scienceOpen; render(); }
-  else if (a === "trainview") { trainView = v === "posture" ? "posture" : "workout"; postureOpen = ""; intensityOpen = ""; intensityEx = ""; stopRestPauseTimer(); saveNav(); render(); scrollTo(0, 0); }
+  else if (a === "trainview") { trainView = v === "posture" ? "posture" : "workout"; postureOpen = ""; intensityOpen = ""; intensityEx = ""; stopRestPauseTimer(); if (trainView !== "workout") { if (holdRunning()) pauseHold(); clearHoldInterval(); } else restartHoldInterval(); saveNav(); render(); scrollTo(0, 0); }
   else if (a === "schedopen") { schedDraft = cloneSchedule(); schedConfirm = false; overlay = "schedule"; render(); }
   else if (a === "adjustopen") { adjustDate = v || iso(new Date()); adjustPast = false; adjustError = ""; dayDraft = dayDraftFrom(adjustDate); overlay = "adjust"; render(); }
   else if (a === "pastopen") { const y = addDays(new Date(), -1); adjustDate = iso(y); adjustPast = true; adjustError = ""; dayDraft = dayDraftFrom(adjustDate); overlay = "past"; render(); }
@@ -2320,7 +2459,7 @@ document.addEventListener("click", (ev) => {
   else if (a === "bkundo") undoRestore();
   else if (a === "bklater") { BK.nudgeHidden = iso(new Date()); saveBK(); render(); }
   else if (a === "bkcancel") { const back = overlay === "restore" || overlay === "backup" ? bkBack : null; bkPending = null; bkRestore = null; overlay = back; render(); }
-  else if (a === "reset") { if (confirm("Wipe all TOTEM data on this phone?")) { S = fresh(); S.sessionOverride = {}; S.callus = { reps: [] }; save(); try { localStorage.removeItem(SCHEDULE_KEY); } catch (e) {} overlay = null; setTab("today"); } }
+  else if (a === "reset") { if (confirm("Wipe all TOTEM data on this phone?")) { S = fresh(); S.sessionOverride = {}; S.callus = { reps: [] }; save(); try { localStorage.removeItem(SCHEDULE_KEY); } catch (e) {} stopHoldFlow(); overlay = null; setTab("today"); } }
 });
 document.addEventListener("change", (ev) => {
   const t = ev.target;
