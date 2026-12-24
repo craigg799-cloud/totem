@@ -274,8 +274,8 @@ const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<
 export function breathLaunchCard({ simple = false, compact = false, safeOpen = false } = {}) {
   const list = protocolsForMode(simple);
   if (simple || compact) {
-    return `<div class="card breath-launch compact"><div class="row between"><h3>Guided breathing</h3><button type="button" class="chip breath-q" data-act="breathsafe" aria-label="Breathing safety">?</button></div>
-      <div class="chips">${list.map((p) => `<button class="chip" data-act="breath" data-v="${p.id === "gritSlow" ? "grit" : p.id}">${esc(p.short)}</button>`).join("")}</div>
+    return `<div class="card breath-launch breath-compact"><div class="breath-launch-head"><h3>Guided breathing</h3><button type="button" class="chip breath-q" data-act="breathsafe" aria-label="Breathing safety">?</button></div>
+      <div class="breath-launch-pills">${list.map((p) => `<button class="chip" data-act="breath" data-v="${p.id === "gritSlow" ? "grit" : p.id}">${esc(p.short)}</button>`).join("")}</div>
       ${safeOpen ? `<p class="muted small breath-safe">${esc(BREATH_SAFETY)}</p>` : ""}</div>`;
   }
   return `<div class="card breath-launch"><div class="row between"><h3>Guided breathing</h3><span class="pill">Mind + body</span></div>
