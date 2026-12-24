@@ -41,11 +41,16 @@ export const SPLITS = {
 };
 
 export const FOUR_CYCLE = ["ferry", "home1", "ferry", "home2", "gym1", "gym2", "gym3", "gym4"];
-export const FOUR_LABELS = ["On 1", "On 2", "On 3", "On 4", "Off 1", "Off 2", "Off 3", "Off 4"];
+export const ON_SESSIONS = ["ferry", "home1", "home2", "home3", "core"];
+export const OFF_SESSIONS = ["gym1", "gym2", "gym3", "gym4", "gym5"];
 
 const PATTERNS = new Set(["shift", "weekly", "flex"]);
-const PRESETS = new Set(["2on1off", "4on4off"]);
+const PRESETS = new Set(["2on1off", "2on2off", "4on4off", "custom"]);
 const SPLIT_IDS = new Set(Object.keys(SPLITS));
+const clampDays = (n, fallback) => {
+  const v = Math.round(Number(n));
+  return Number.isInteger(v) && v >= 1 && v <= 28 ? v : fallback;
+};
 
 const pad = (n) => String(n).padStart(2, "0");
 const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -64,6 +69,10 @@ export function defaultSchedule() {
     days: [...SPLITS.upperlower.defaultDays],
     queue: 0,
     fourAnchor: null,
+    daysOn: 2,
+    daysOff: 2,
+    cycleStart: null,
+    workPhase: 0,
   };
 }
 
@@ -85,7 +94,11 @@ export function normaliseSchedule(raw) {
   if (!Number.isInteger(queue)) queue = 0;
   queue = ((queue % qLen) + qLen) % qLen;
   const fourAnchor = typeof raw.fourAnchor === "string" && parseISO(raw.fourAnchor) ? raw.fourAnchor : null;
-  return { pattern, shiftPreset, split, days, queue, fourAnchor };
+  const cycleStart = typeof raw.cycleStart === "string" && parseISO(raw.cycleStart) ? raw.cycleStart : fourAnchor;
+  const daysOn = clampDays(raw.daysOn, shiftPreset === "4on4off" ? 4 : 2);
+  const daysOff = clampDays(raw.daysOff, shiftPreset === "4on4off" ? 4 : shiftPreset === "2on1off" ? 1 : 2);
+  const workPhase = Number(raw.workPhase) === 1 ? 1 : 0;
+  return { pattern, shiftPreset, split, days, queue, fourAnchor: cycleStart, daysOn, daysOff, cycleStart, workPhase };
 }
 
 export function loadSchedule() {
@@ -130,17 +143,77 @@ export function queueSessionKey(s = loadSchedule(), sessions = {}) {
   return q[start] || null;
 }
 
+export function isDayRota(s = loadSchedule()) {
+  return s.pattern === "shift" && s.shiftPreset !== "2on1off";
+}
+
+export function cycleLens(s = loadSchedule()) {
+  if (s.shiftPreset === "2on2off") return { on: 2, off: 2 };
+  if (s.shiftPreset === "4on4off") return { on: 4, off: 4 };
+  if (s.shiftPreset === "custom") return { on: clampDays(s.daysOn, 2), off: clampDays(s.daysOff, 2) };
+  return null;
+}
+
 export function scheduleLabel(s = loadSchedule()) {
   if (s.pattern === "flex") return `Flexible · ${splitOf(s).name}`;
   if (s.pattern === "weekly") return `Weekly · ${splitOf(s).name}`;
+  if (s.shiftPreset === "2on2off") return "Shift (2 on / 2 off)";
   if (s.shiftPreset === "4on4off") return "Shift (4 on / 4 off)";
+  if (s.shiftPreset === "custom") {
+    const c = cycleLens(s);
+    return `Shift (${c.on} on / ${c.off} off)`;
+  }
   return "Shift (2 on / 1 off)";
 }
 
+export function cycleStartOf(s, date = new Date()) {
+  return s.cycleStart || s.fourAnchor || iso(date);
+}
+
+export function cycleDayIndex(s, date = new Date()) {
+  const lens = cycleLens(s);
+  if (!lens) return 0;
+  const len = lens.on + lens.off;
+  const n = daysBetween(cycleStartOf(s, date), iso(date));
+  return ((n % len) + len) % len;
+}
+
 export function fourDayIndex(s, date = new Date()) {
-  const anchor = s.fourAnchor || iso(date);
-  const n = daysBetween(anchor, iso(date));
-  return ((n % 8) + 8) % 8;
+  return cycleDayIndex({ ...s, shiftPreset: "4on4off" }, date);
+}
+
+export function isShiftWorkDay(s, date = new Date()) {
+  const lens = cycleLens(s);
+  if (!lens) return null;
+  return cycleDayIndex(s, date) < lens.on;
+}
+
+export function rotaDayLabel(s, date = new Date()) {
+  const lens = cycleLens(s);
+  if (!lens) return "";
+  const idx = cycleDayIndex(s, date);
+  return idx < lens.on ? `On ${idx + 1}` : `Off ${idx - lens.on + 1}`;
+}
+
+export function rotaMealPhase(s, date = new Date()) {
+  if (!isDayRota(s)) return null;
+  return isShiftWorkDay(s, date) ? (s.workPhase === 1 ? 1 : 0) : 2;
+}
+
+export function rotaCue(s, date = new Date()) {
+  if (!isDayRota(s)) return "";
+  const work = isShiftWorkDay(s, date);
+  const meal = work ? (s.workPhase === 1 ? "Lates" : "Earlies") : "Off";
+  return `${work ? "Work day" : "Off day"} · ${rotaDayLabel(s, date)} · ${meal}`;
+}
+
+export function cycleSessionKeys(s = loadSchedule()) {
+  if (s.shiftPreset === "4on4off") return [...new Set(FOUR_CYCLE)];
+  const lens = cycleLens(s);
+  if (!lens) return [];
+  const on = ON_SESSIONS.slice(0, Math.max(1, Math.min(lens.on, ON_SESSIONS.length)));
+  const off = OFF_SESSIONS.slice(0, Math.max(1, Math.min(lens.off, OFF_SESSIONS.length)));
+  return [...new Set([...on, ...off])];
 }
 
 export function weeklySessionKey(s, date, sessions = {}) {
@@ -158,6 +231,15 @@ export function fourSessionKey(s, date, sessions = {}) {
   return key && sessions[key] ? key : key || null;
 }
 
+export function rotaSessionKey(s, date, sessions = {}) {
+  if (s.shiftPreset === "4on4off") return fourSessionKey(s, date, sessions);
+  const lens = cycleLens(s);
+  if (!lens) return null;
+  const idx = cycleDayIndex(s, date);
+  const key = idx < lens.on ? ON_SESSIONS[idx % ON_SESSIONS.length] : OFF_SESSIONS[(idx - lens.on) % OFF_SESSIONS.length];
+  return key && sessions[key] ? key : key || null;
+}
+
 export function shiftWeekSession(date, weekPlan, phase) {
   const row = phase === 2 ? weekPlan.off : weekPlan.shift;
   return (row && row[date.getDay()]) || null;
@@ -167,7 +249,7 @@ export function shiftWeekSession(date, weekPlan, phase) {
 export function plannedKey(s, date, { weekPlan, phase, sessions }) {
   if (s.pattern === "flex") return queueSessionKey(s, sessions);
   if (s.pattern === "weekly") return weeklySessionKey(s, date, sessions);
-  if (s.pattern === "shift" && s.shiftPreset === "4on4off") return fourSessionKey(s, date, sessions);
+  if (isDayRota(s)) return rotaSessionKey(s, date, sessions);
   return shiftWeekSession(date, weekPlan, phase);
 }
 
@@ -201,16 +283,45 @@ export function applySplit(split, s = loadSchedule()) {
   return saveSchedule({ ...s, split: id, days: [...SPLITS[id].defaultDays], queue: 0 });
 }
 
+function withCycleStart(next) {
+  if (next.pattern === "shift" && next.shiftPreset !== "2on1off" && !next.cycleStart) {
+    next.cycleStart = iso(new Date());
+    next.fourAnchor = next.cycleStart;
+  }
+  if (next.shiftPreset === "2on2off") { next.daysOn = 2; next.daysOff = 2; }
+  if (next.shiftPreset === "4on4off") { next.daysOn = 4; next.daysOff = 4; }
+  return next;
+}
+
 export function setPattern(pattern, s = loadSchedule()) {
   const next = { ...s, pattern: PATTERNS.has(pattern) ? pattern : s.pattern };
-  if (next.pattern === "shift" && next.shiftPreset === "4on4off" && !next.fourAnchor) next.fourAnchor = iso(new Date());
-  return saveSchedule(next);
+  return saveSchedule(withCycleStart(next));
 }
 
 export function setShiftPreset(preset, s = loadSchedule()) {
   const next = { ...s, pattern: "shift", shiftPreset: PRESETS.has(preset) ? preset : "2on1off" };
-  if (next.shiftPreset === "4on4off" && !next.fourAnchor) next.fourAnchor = iso(new Date());
-  return saveSchedule(next);
+  if (next.shiftPreset === "custom") {
+    next.daysOn = clampDays(next.daysOn, 2);
+    next.daysOff = clampDays(next.daysOff, 2);
+  }
+  return saveSchedule(withCycleStart(next));
+}
+
+export function setDaysOn(n, s = loadSchedule()) {
+  return saveSchedule(withCycleStart({ ...s, pattern: "shift", shiftPreset: "custom", daysOn: clampDays(n, s.daysOn || 2) }));
+}
+
+export function setDaysOff(n, s = loadSchedule()) {
+  return saveSchedule(withCycleStart({ ...s, pattern: "shift", shiftPreset: "custom", daysOff: clampDays(n, s.daysOff || 2) }));
+}
+
+export function setCycleStart(date, s = loadSchedule()) {
+  const start = typeof date === "string" && parseISO(date) ? date : iso(new Date());
+  return saveSchedule({ ...s, pattern: "shift", cycleStart: start, fourAnchor: start });
+}
+
+export function setWorkPhase(phase, s = loadSchedule()) {
+  return saveSchedule({ ...s, workPhase: Number(phase) === 1 ? 1 : 0 });
 }
 
 export function toggleTrainDay(dow, s = loadSchedule()) {
@@ -221,11 +332,18 @@ export function toggleTrainDay(dow, s = loadSchedule()) {
   return saveSchedule({ ...s, days: [...days] });
 }
 
-export function setFourToday(index, s = loadSchedule()) {
-  const i = ((Number(index) % 8) + 8) % 8;
+export function setRotaToday(index, s = loadSchedule()) {
+  const lens = cycleLens(s) || { on: 4, off: 4 };
+  const len = lens.on + lens.off;
+  const i = ((Number(index) % len) + len) % len;
   const d = new Date();
   d.setDate(d.getDate() - i);
-  return saveSchedule({ ...s, pattern: "shift", shiftPreset: "4on4off", fourAnchor: iso(d) });
+  const start = iso(d);
+  return saveSchedule({ ...s, pattern: "shift", cycleStart: start, fourAnchor: start });
+}
+
+export function setFourToday(index, s = loadSchedule()) {
+  return setRotaToday(index, { ...s, pattern: "shift", shiftPreset: "4on4off", daysOn: 4, daysOff: 4 });
 }
 
 export function schedulePillHTML(esc, s = loadSchedule()) {
@@ -245,24 +363,44 @@ export function scheduleSheetHTML({ esc, sessions, schedule }) {
   let body = "";
 
   body += `<div class="sched-pats">
-    ${patternBtn("shift", "Shift Rotation", "Default is 2 weeks on / 1 week off. Optional 4-on / 4-off.", s.pattern === "shift")}
+    ${patternBtn("shift", "Shift Rotation", "Default is 2 weeks on / 1 week off. Also 2/2, 4/4, or a custom cycle.", s.pattern === "shift")}
     ${patternBtn("weekly", "Standard Weekly", "Pick a split and the days you train: 3, 4, or 5.", s.pattern === "weekly")}
     ${patternBtn("flex", "Flexible · Next Session Up", "No fixed weekday. Train when you can, then advance the queue.", s.pattern === "flex")}
   </div>`;
 
   if (s.pattern === "shift") {
+    const lens = cycleLens(s);
     body += `<div class="card"><h3>Shift preset</h3>
       <div class="chips">
         <button class="chip ${s.shiftPreset === "2on1off" ? "on" : ""}" data-act="schedshift" data-v="2on1off">2 on / 1 off</button>
+        <button class="chip ${s.shiftPreset === "2on2off" ? "on" : ""}" data-act="schedshift" data-v="2on2off">2 on / 2 off</button>
         <button class="chip ${s.shiftPreset === "4on4off" ? "on" : ""}" data-act="schedshift" data-v="4on4off">4 on / 4 off</button>
-      </div>
-      <p class="muted small">${s.shiftPreset === "4on4off"
-        ? "On days stay short (ferry or home). Off days use the gym sessions. Set which day of the cycle today is."
-        : "Craig’s current cycle: Earlies, Lates, then a week off. Today, Train, and Tomorrow stay on this split unless you change it."}</p>`;
-    if (s.shiftPreset === "4on4off") {
-      const cur = fourDayIndex(s);
-      body += `<p class="muted small">Today is ${FOUR_LABELS[cur]}.</p><div class="chips">${FOUR_LABELS.map((lab, i) =>
-        `<button class="chip ${i === cur ? "on" : ""}" data-act="schedfour" data-v="${i}">${lab}</button>`).join("")}</div>`;
+        <button class="chip ${s.shiftPreset === "custom" ? "on" : ""}" data-act="schedshift" data-v="custom">Custom</button>
+      </div>`;
+    if (s.shiftPreset === "2on1off") {
+      body += `<p class="muted small">Craig’s current cycle: Earlies, Lates, then a week off. Today, Train, and Tomorrow stay on this split unless you change it.</p>`;
+    } else {
+      body += `<p class="muted small">On days stay short (ferry or home). Off days use the gym sessions. Meal and pack cues follow work days and off days.</p>`;
+      if (s.shiftPreset === "custom") {
+        body += `<div class="sched-custom">
+          <label>Days on<input type="number" inputmode="numeric" min="1" max="28" value="${lens.on}" data-act="schedon"></label>
+          <label>Days off<input type="number" inputmode="numeric" min="1" max="28" value="${lens.off}" data-act="schedoff"></label>
+        </div>`;
+      }
+      body += `<label class="sched-date">Cycle start date<input type="date" value="${esc(cycleStartOf(s))}" data-act="schedstart"></label>
+        <p class="muted small">Today is ${esc(rotaDayLabel(s))} · ${isShiftWorkDay(s) ? "work day" : "off day"}.</p>`;
+      const len = lens.on + lens.off;
+      if (len <= 8) {
+        const cur = cycleDayIndex(s);
+        body += `<div class="chips">${Array.from({ length: len }, (_, i) => {
+          const lab = i < lens.on ? `On ${i + 1}` : `Off ${i - lens.on + 1}`;
+          return `<button class="chip ${i === cur ? "on" : ""}" data-act="schedfour" data-v="${i}">${lab}</button>`;
+        }).join("")}</div>`;
+      }
+      body += `<p class="muted small">Work-day meals</p><div class="chips">
+        <button class="chip ${s.workPhase !== 1 ? "on" : ""}" data-act="schedwork" data-v="0">Earlies</button>
+        <button class="chip ${s.workPhase === 1 ? "on" : ""}" data-act="schedwork" data-v="1">Lates</button>
+      </div>`;
     }
     body += `</div>`;
   }

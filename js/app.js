@@ -17,9 +17,10 @@ import {
   setFormOk, setUnlocked, toggleTick as toggleIntensityTick, methodsFor,
 } from "./intensity.js";
 import {
-  SCHEDULE_KEY, FOUR_CYCLE, loadSchedule, isDefaultShift, scheduleLabel,
+  SCHEDULE_KEY, loadSchedule, isDefaultShift, isDayRota, scheduleLabel, rotaMealPhase, rotaCue, cycleSessionKeys,
   plannedKey, queueKeys, advanceQueue, setQueueToKey, noteFinishedSession,
-  applySplit, setPattern, setShiftPreset, toggleTrainDay, setFourToday,
+  applySplit, setPattern, setShiftPreset, toggleTrainDay,
+  setDaysOn, setDaysOff, setCycleStart, setWorkPhase, setRotaToday,
   schedulePillHTML, scheduleSheetHTML, flexQueueCardHTML,
 } from "./schedule.js";
 
@@ -213,6 +214,8 @@ function renderModeToggle() {
 
 // ---------- schedule ----------
 function phaseIndex(date = new Date()) {
+  const meal = rotaMealPhase(loadSchedule(), date);
+  if (meal != null) return meal;
   const o = S.settings.weekOverride?.[iso(mondayOf(date))];
   return o == null ? phaseAuto(date) : o;
 }
@@ -253,9 +256,7 @@ const SPLIT_SESSION_KEYS = new Set(["fbA", "fbB", "fbC", "upperA", "lowerA", "up
 function sessionPickEntries() {
   const sched = loadSchedule();
   if (isDefaultShift(sched)) return Object.entries(SESSIONS).filter(([k]) => !SPLIT_SESSION_KEYS.has(k));
-  const keys = sched.pattern === "shift" && sched.shiftPreset === "4on4off"
-    ? [...new Set(FOUR_CYCLE)]
-    : queueKeys(sched);
+  const keys = isDayRota(sched) ? cycleSessionKeys(sched) : queueKeys(sched);
   const extra = ["core", "deload", "ferry"].filter((k) => SESSIONS[k] && !keys.includes(k));
   return [...keys, ...extra].filter((k) => SESSIONS[k]).map((k) => [k, SESSIONS[k]]);
 }
@@ -759,6 +760,7 @@ function viewTodaySimple() {
   const xp = expressMeta(key);
   let h = `<div class="row between"><h1>${greeting()}, Craig</h1><span class="pill">${esc(todayHeadPill())}</span></div>`;
   h += schedulePillHTML(esc);
+  if (isDayRota()) h += `<p class="muted small">${esc(rotaCue(loadSchedule()))}</p>`;
   h += `<p class="muted small">Simple Mode · showing up counts. Keep the streak alive.</p>`;
   h += scienceTipCard();
   h += flexQueueCardHTML({ esc, sessions: SESSIONS, key });
@@ -810,6 +812,7 @@ function viewToday() {
   const doneToday = S.sessions.filter((s) => s.date === today);
   let h = `<div class="row between"><h1>${greeting()}, Craig</h1><span class="pill">${esc(todayHeadPill())}</span></div>`;
   h += schedulePillHTML(esc);
+  if (isDayRota()) h += `<p class="muted small">${esc(rotaCue(loadSchedule()))}</p>`;
   h += scienceTipCard();
   h += callusMeterCard();
   h += tomorrowPrepCard();
@@ -1725,7 +1728,7 @@ function viewTomorrowSimple() {
   const extra = tomorrowSupplements(dp, bicarbOk).filter((s) => s.when !== "always");
   const flex = loadSchedule().pattern === "flex";
   let h = `<div class="row between"><h1>Tomorrow</h1><span class="pill">${esc(isDefaultShift() ? phaseLabel(dp.pi) : scheduleLabel())}</span></div>`;
-  h += `<p class="muted small">${tmr.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "short" })} · Simple Mode</p>`;
+  h += `<p class="muted small">${tmr.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "short" })} · Simple Mode${isDayRota() ? ` · ${esc(rotaCue(loadSchedule(), tmr))}` : ""}</p>`;
   h += `<div class="card express"><div class="row between"><h2>${flex ? (t ? `Flexible: Next Up · ${esc(t.name)}` : "Flexible") : (t ? esc(t.name) : "Rest day")}</h2><span class="pill solid">${t ? "Express option" : "Rest"}</span></div>
     <p class="muted">${t ? `${esc(xp.name)} · 15–20 min if energy is low. Full session is ${esc(t.mins)}.` : "Walk, stretch, drink water. Optional Express blood-pump."}</p>
     ${expressList(xp.items)}</div>`;
@@ -1756,7 +1759,7 @@ function viewTomorrowFull() {
   const trainSlot = dp.slots.find((s) => s.id === "train");
   const flex = loadSchedule().pattern === "flex";
   let h = `<div class="row between"><h1>Tomorrow</h1><span class="pill">${esc(isDefaultShift() ? phaseLabel(dp.pi) : scheduleLabel())}</span></div>`;
-  h += `<p class="muted">${tmr.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "short" })}${isDefaultShift() && dp.shift ? ` · Shift ${esc(dp.shift)}` : ""}${flex ? " · Flexible: Next Up" : ""}</p>`;
+  h += `<p class="muted">${tmr.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "short" })}${isDefaultShift() && dp.shift ? ` · Shift ${esc(dp.shift)}` : ""}${isDayRota() ? ` · ${esc(rotaCue(loadSchedule(), tmr))}` : ""}${flex ? " · Flexible: Next Up" : ""}</p>`;
   if (ready) h += `<div class="card ready"><div class="row between"><h2>Ready for tomorrow</h2><span class="pill solid">Packed</span></div><p class="muted small">Bag, food and supplements are ticked. Morning is just shoes and go.</p></div>`;
   h += `<div class="card"><div class="row between"><h2>${flex ? (t ? `Next Up · ${esc(t.name)}` : "Flexible") : (t ? esc(t.name) : "Rest day")}</h2><span class="pill ${dp.type === "rest" ? "" : "solid"}">${esc(tomorrowTypePill(t, dp.type))}</span></div>
     <p class="muted">${t ? `${esc(t.sub)} · ${esc(t.mins)}` : "Walk, stretch, drink water. Pack tomorrow’s food tonight."}${trainSlot ? ` · Train ${esc(trainSlot.time)}` : ""}</p>`;
@@ -2097,7 +2100,8 @@ document.addEventListener("click", (ev) => {
   else if (a === "schedshift") { setShiftPreset(v); afterScheduleChange(); }
   else if (a === "schedsplit") { applySplit(v); afterScheduleChange(); }
   else if (a === "schedday") { toggleTrainDay(v); afterScheduleChange(); }
-  else if (a === "schedfour") { setFourToday(v); afterScheduleChange(); }
+  else if (a === "schedfour") { setRotaToday(v); afterScheduleChange(); }
+  else if (a === "schedwork") { setWorkPhase(v); afterScheduleChange(); }
   else if (a === "schedpick") { setQueueToKey(v); afterScheduleChange(); }
   else if (a === "schedadvance") { advanceQueue(); afterScheduleChange(); toast("Queue advanced. Next session is up."); }
   else if (a === "intform") { const p = loadIntensity(); setFormOk(!p.formOk); if (!loadIntensity().unlocked) { intensityOpen = ""; intensityEx = ""; stopRestPauseTimer(); } render(); }
@@ -2142,6 +2146,9 @@ document.addEventListener("change", (ev) => {
   if (t.dataset.act === "phase") { S.settings.anchor = { week: iso(mondayOf(new Date())), phase: Number(t.value) }; delete S.settings.weekOverride[iso(mondayOf(new Date()))]; save(); render(); }
   if (t.dataset.act === "twork" && t.value) setTiming({ workout: t.value });
   if (t.dataset.act === "tbed" && t.value) setTiming({ bedtime: t.value });
+  if (t.dataset.act === "schedon" && t.value) { setDaysOn(t.value); afterScheduleChange(); }
+  if (t.dataset.act === "schedoff" && t.value) { setDaysOff(t.value); afterScheduleChange(); }
+  if (t.dataset.act === "schedstart" && t.value) { setCycleStart(t.value); afterScheduleChange(); }
 });
 document.addEventListener("input", (ev) => {
   if (ev.target && ev.target.id === "callusNote") setCallusNote(ev.target.value);

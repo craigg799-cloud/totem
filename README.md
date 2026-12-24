@@ -82,7 +82,7 @@ Earlies → Lates → Week off. "This week is" on the Eat tab swaps a single wee
 ## Schedule & Split
 Today and Train have a compact **Schedule** pill. Out of the box it stays on Craig’s **Shift Rotation (2 on / 1 off)** with the existing Home / Ferry / Gym week. The same pill can switch to:
 
-- **Shift Rotation:** keep 2 on / 1 off, or pick the optional **4 on / 4 off** preset and set which day of the cycle today is.
+- **Shift Rotation:** keep Craig’s **2 on / 1 off** week cycle, or pick **2 on / 2 off**, **4 on / 4 off**, or **Custom** (`Days on` / `Days off` from 1–28 plus a cycle start date). On days use short sessions; off days use gym sessions. Meal and Tomorrow Prep cues follow work days vs off days.
 - **Standard Weekly:** Full Body (3-day, Mon / Wed / Fri), Upper / Lower (4-day, Mon / Tue / Thu / Fri), or Push / Pull / Legs (3-day or 6-day). Training days can be toggled.
 - **Flexible · Next Session Up:** no fixed weekday. Today and Train show the next session in the chosen split. **Mark session done → Advance queue** moves the pointer on, and any session can be picked or skipped. Tomorrow Prep then packs for **Flexible: Next Up**.
 
