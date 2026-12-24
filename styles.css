@@ -465,22 +465,23 @@ main.train-live .posture-cue { padding: 8px 12px; font-size: 12px; }
 .int-idle .int-block { padding-bottom: 4px; }
 
 /* guided breathing + Focus */
-.focus-wheel-wrap { position: relative; height: 196px; }
-.focus-wheel { height: 196px; overflow-y: auto; scroll-snap-type: y mandatory; -webkit-overflow-scrolling: touch;
-  scrollbar-width: none; mask-image: linear-gradient(to bottom, transparent, #000 24%, #000 76%, transparent);
-  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 24%, #000 76%, transparent); }
+.focus-wheel-wrap { position: relative; height: 228px; }
+.focus-wheel { height: 228px; overflow-y: auto; scroll-snap-type: y mandatory; -webkit-overflow-scrolling: touch;
+  scrollbar-width: none; mask-image: linear-gradient(to bottom, transparent, #000 14%, #000 86%, transparent);
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 14%, #000 86%, transparent); }
 .focus-wheel::-webkit-scrollbar { display: none; }
-.focus-wheel-pad { height: 70px; flex: none; }
+.focus-wheel-pad { height: 82px; flex: none; }
 .focus-wheel-item { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px;
-  width: 100%; height: 56px; padding: 6px 14px; border: 0; background: none; color: var(--muted); text-align: left;
+  width: 100%; height: 64px; padding: 6px 14px; border: 0; background: none; color: var(--muted); text-align: left;
   scroll-snap-align: center; cursor: pointer; position: relative; }
 .focus-wheel-item .fw-name { font-size: 16px; font-weight: 700; color: inherit; }
 .focus-wheel-item .fw-meta { font-size: 12px; }
 .focus-wheel-item.on { color: var(--text); }
 .focus-wheel-item .fw-rec { margin-left: 6px; padding: 2px 7px; font-size: 10px; vertical-align: middle; }
-.focus-wheel-band { pointer-events: none; position: absolute; left: 0; right: 0; top: 70px; height: 56px;
+.focus-wheel-band { pointer-events: none; position: absolute; left: 0; right: 0; top: 82px; height: 64px;
   border-radius: 14px; border: 1px solid color-mix(in srgb, var(--accent) 42%, var(--line));
   background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.focus-wheel-hint { text-align: center; margin-top: 6px; }
 .focus-preview { font-size: 14px; font-weight: 600; line-height: 1.4; min-height: 40px; }
 .breath-safe { line-height: 1.4; }
 .breath-launch .li { align-items: flex-start; }
