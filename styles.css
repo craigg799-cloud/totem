@@ -481,7 +481,7 @@ main.train-live .posture-cue { padding: 8px 12px; font-size: 12px; }
 .focus-wheel-band { pointer-events: none; position: absolute; left: 0; right: 0; top: 82px; height: 64px;
   border-radius: 14px; border: 1px solid color-mix(in srgb, var(--accent) 42%, var(--line));
   background: color-mix(in srgb, var(--accent) 8%, transparent); }
-.focus-wheel-hint { text-align: center; margin-top: 6px; }
+.focus-wheel-hint { text-align: center; margin: 0; }
 .focus-preview { font-size: 14px; font-weight: 600; line-height: 1.4; min-height: 40px; }
 .breath-safe { line-height: 1.4; }
 .breath-launch .li { align-items: flex-start; }

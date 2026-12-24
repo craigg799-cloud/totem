@@ -297,8 +297,8 @@ function focusWheelHTML({ simple = false, selectedId = "focus", recommendedId = 
       <div class="focus-wheel-pad" aria-hidden="true"></div>
     </div>
     <div class="focus-wheel-band" aria-hidden="true"></div>
-    <p class="muted small focus-wheel-hint">Swipe or tap to choose</p>
-  </div>`;
+  </div>
+  <p class="muted small focus-wheel-hint">Swipe or tap to choose</p>`;
 }
 
 export function breathOverlayHTML({
