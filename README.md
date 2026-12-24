@@ -65,7 +65,7 @@ Open the **Tomorrow** tab in the evening. It shows the next session (with target
 The header has a one-tap **Simple | Pro** switch. The choice is saved in `localStorage` as `totem.mode` (default **Pro**) and updates the screen immediately.
 
 - **Pro** is the full TOTEM view: complete sessions, history weights, Tomorrow pack list, meal plan, macros and supplement checklist.
-- **Simple** is for low-energy days. Today and Train offer a **15–20 min Express** session taken from that day’s planned workout (3–4 moves, 2 sets). Eat and Tomorrow show protein plus the core daily supplements. Extra detail stays one tap away. An Express session still saves to history and counts as showing up; it is labelled Express.
+- **Simple** is for low-energy days. Today offers a **15–20 min Express** session taken from that day’s planned workout (3–4 moves, 2 sets). Train is the same workout screen in both modes. Eat and Tomorrow show protein plus the core daily supplements. Extra detail stays one tap away. An Express session still saves to history and counts as showing up; it is labelled Express. The **Simple | Pro** switch is hidden on Train.
 
 Switching mode never reloads the page and does not wipe a session in progress.
 
@@ -80,7 +80,7 @@ The shift rota itself is set on the phone: Settings → Shift rotation sets the 
 Earlies → Lates → Week off. "This week is" on the Eat tab swaps a single week.
 
 ## Schedule & Split
-Today keeps a concise daily brief at the top: greeting plus the day-state badge (`Earlies`, `Day Off`, `Unavailable`, or `Adapted · 17:30`). Change controls sit in **Schedule & Day** at the bottom of the Today scroll, just above the footer: **Change schedule**, **Adjust today**, and **Edit past day**. Train no longer shows a Schedule pill, so the shift pattern cannot be changed between sets. Out of the box the schedule stays on Craig’s **Shift Rotation (2 on / 1 off)** with the existing Home / Ferry / Gym week. The picker can switch to:
+Today keeps a concise daily brief at the top: greeting plus the day-state badge (`Earlies`, `Day Off`, `Unavailable`, or `Adapted · 17:30`). **Change schedule**, **Adjust today**, and **Edit past day** now live in Settings (top-right gear). Today and Tomorrow stay free of schedule-change clutter. Train no longer shows a Schedule pill, so the shift pattern cannot be changed between sets. Out of the box the schedule stays on Craig’s **Shift Rotation (2 on / 1 off)** with the existing Home / Ferry / Gym week. The picker can switch to:
 
 - **Shift Rotation:** keep Craig’s **2 on / 1 off** week cycle, or pick **2 on / 2 off**, **4 on / 4 off**, or **Custom** (`Days on` / `Days off` from 1–28 plus a cycle start date). On days use short sessions; off days use gym sessions. Meal and Tomorrow Prep cues follow work days vs off days.
 - **Standard Weekly:** Full Body (3-day, Mon / Wed / Fri), Upper / Lower (4-day, Mon / Tue / Thu / Fri), or Push / Pull / Legs (3-day or 6-day). Training days can be toggled.
@@ -90,7 +90,7 @@ The choice and queue pointer live under `totem.schedule` and travel with the Goo
 
 Schedule and day sheets are pocket-proof: tapping a pattern, split, day type, or time only stages a draft. Closing the sheet discards those taps. **Adjust day** writes only on **Apply to day**. **Schedule & Split** writes only on **Save schedule**, and a pattern, split, or rotation change needs a second **Confirm schedule change** tap. **Log / Alter Completed Day** writes only on **Save**.
 
-**Adjust day** (from Today’s footer, or **Adjust tomorrow** at the bottom of Tomorrow Prep) can mark Normal, Got a Day Off, or Unavailable / Off Grid, and can set that day’s training time. Live Today times must be from now onward; tomorrow and past days can use any time. A chosen time rebuilds Smart Timing around a pre-workout meal, bicarb/salt cue, the session, and a post-workout meal. **Edit past day** lets you correct a completed day. Day overrides live in `totem.schedule` and travel with the backup.
+**Adjust day** (from Settings → **Adjust today**, or **Edit past day**) can mark Normal, Got a Day Off, or Unavailable / Off Grid, and can set that day’s training time. Live Today times must be from now onward; tomorrow and past days can use any time. A chosen time rebuilds Smart Timing around a pre-workout meal, bicarb/salt cue, the session, and a post-workout meal. **Edit past day** lets you correct a completed day. Day overrides live in `totem.schedule` and travel with the backup.
 
 ## Clean Food
 Eat has two pills: **Plan** (the existing meal plan) and **Clean Food**. The choice is saved with the rest of the tab state in `totem.nav` / `sessionStorage`, so a pull-to-refresh stays on Clean Food.
@@ -112,8 +112,8 @@ When one or more areas are selected, Train shows a single compact cue (`Posture 
 
 The notes are general mobility and movement-prep guidance, not medical or diagnostic advice. Stop if you feel sharp pain, pinching, or numbness, and see a physio or GP for persistent pain or injury.
 
-## Pro Finishers (Lengthened Partials & Rest-Pause)
-Pro Mode only. Train → Workout shows a compact **Pro Finishers** strip at the **bottom** of the session, below the exercise card, timer, set logger, and next/prev controls. Tick **Baseline form and control are solid**, then unlock. Simple Mode stays unchanged: no strip and no badges.
+## Finishers (Lengthened Partials & Rest-Pause)
+Train is one workout screen in both Simple and Pro. The header **Simple | Pro** toggle is hidden on Train and stays available on Today, Tomorrow, Eat, and Progress. Finishers sit at the **bottom** of Train as a collapsed **Finishers (optional) ▾** row. Tap it open, tick **Baseline form and control are solid**, then unlock.
 
 When unlocked, eligible exercises show small tap-to-expand badges:
 - **+ Partials** on safe stretched-position moves (heel-elevated or deep squats, leg press, calf raises, RDLs and hamstring curls, machine presses, rows and pulldowns, overhead extensions). Never on unspotted heavy axial free-weight lifts such as the barbell squat.

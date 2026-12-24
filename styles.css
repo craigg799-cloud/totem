@@ -24,6 +24,7 @@ button, input, select { font: inherit; color: inherit; }
   white-space: nowrap; color: var(--text); }
 .mode-seg { display: flex; flex: none; gap: 2px; background: var(--card2); border: 1px solid var(--line);
   border-radius: 999px; padding: 2px; }
+.mode-seg[hidden] { display: none; }
 .mode-seg button { border: 0; background: none; border-radius: 999px; min-height: 32px; min-width: 52px; padding: 5px 8px;
   font-size: var(--nav-size); font-weight: 700; letter-spacing: .02em; color: var(--muted); cursor: pointer; touch-action: manipulation; white-space: nowrap; }
 .mode-seg button.on { background: var(--accent); color: var(--on-accent); }
@@ -442,6 +443,10 @@ main.train-live .posture-cue { padding: 8px 12px; font-size: 12px; }
 
 /* train: Pro Finishers (lengthened partials + rest-pause) */
 .int-strip { gap: 10px; padding: 14px 16px; }
+.int-strip.collapsed { padding: 8px 12px; }
+.int-expand { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%;
+  background: none; border: 0; padding: 6px 2px; color: var(--text); font-size: 14px; font-weight: 650; cursor: pointer; }
+.int-caret { color: var(--muted); font-size: 13px; }
 .int-strip.locked { border-color: color-mix(in srgb, var(--warn) 28%, var(--line)); }
 .int-strip.open { border-color: color-mix(in srgb, var(--accent) 34%, var(--line)); }
 .int-strip h3 { font-size: 15px; }

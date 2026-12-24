@@ -130,25 +130,27 @@ export function toggleTick(exId, method) {
 
 export const isLogged = (p, exId, method) => !!p?.ticks?.[tickKey(exId, method)];
 
-export function intensityStripHTML({ simple, esc }) {
-  if (simple) return "";
+export function intensityStripHTML({ esc, open = false }) {
   const p = loadIntensity();
   const locked = !p.unlocked;
-  return `<div class="card int-strip ${locked ? "locked" : "open"}">
-    <div class="row between">
+  return `<div class="card int-strip ${locked ? "locked" : "open"} ${open ? "expanded" : "collapsed"}">
+    <button type="button" class="int-expand" data-act="inttoggle" aria-expanded="${open ? "true" : "false"}">
+      <span>Finishers (optional)</span>
+      <span class="int-caret">${open ? "▴" : "▾"}</span>
+    </button>
+    ${open ? `<div class="row between">
       <div>
-        <h3>Pro Finishers</h3>
         <p class="muted small">${locked
           ? "Baseline form and control come first. Unlock only when every working rep stays clean."
           : "Lengthened partials and rest-pause on eligible moves. Tap a badge for the cue."}</p>
       </div>
-      <button type="button" class="toggle ${p.unlocked ? "on" : ""}" data-act="intunlock" aria-label="Pro Finishers" aria-pressed="${p.unlocked ? "true" : "false"}" ${p.formOk || p.unlocked ? "" : "disabled"}></button>
+      <button type="button" class="toggle ${p.unlocked ? "on" : ""}" data-act="intunlock" aria-label="Finishers" aria-pressed="${p.unlocked ? "true" : "false"}" ${p.formOk || p.unlocked ? "" : "disabled"}></button>
     </div>
     <button type="button" class="int-check ${p.formOk ? "on" : ""}" data-act="intform" aria-pressed="${p.formOk ? "true" : "false"}">
       <span class="box">${p.formOk ? "✓" : ""}</span>
       <span>Baseline form and control are solid</span>
     </button>
-    <p class="muted small">${esc(INTENSITY_SAFETY)}</p>
+    <p class="muted small">${esc(INTENSITY_SAFETY)}</p>` : ""}
   </div>`;
 }
 
@@ -185,7 +187,6 @@ function restPauseCueHTML(exId, p, esc, timerHTML) {
 }
 
 export function intensityBadgesHTML({ simple, exId, open, esc, timerHTML }) {
-  if (simple) return "";
   const p = loadIntensity();
   if (!p.unlocked) return "";
   const methods = methodsFor(exId);
