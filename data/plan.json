@@ -1,6 +1,6 @@
 {
  "_readme": "TOTEM plan. Edit this file, bump 'updated', commit and push. The app picks it up next time it opens with signal. See README 'How to update the plan'.",
-  "updated": "2026-12-23",
+ "updated": "2026-12-23",
  "targets": {
   "kcal": 3000,
   "proteinMin": 180,
@@ -712,33 +712,160 @@
    "gym2",
    "gym3",
    "gym4",
-   "gym5"
+   "gym5",
+   "fbA",
+   "fbB",
+   "fbC",
+   "upperA",
+   "lowerA",
+   "upperB",
+   "lowerB",
+   "pushA",
+   "pullA",
+   "legsA",
+   "pushB",
+   "pullB",
+   "legsB"
   ],
   "legDays": [
    "home1",
    "home3",
    "gym1",
-   "gym4"
+   "gym4",
+   "fbA",
+   "fbB",
+   "fbC",
+   "lowerA",
+   "lowerB",
+   "legsA",
+   "legsB"
   ]
  },
  "prep": {
   "_note": "Tomorrow tab: supplements and kit to pack tonight. when = always | train | legs | nobicarb.",
   "proteinNote": "180–200g protein, shakes included.",
   "supplements": [
-   { "id": "egg", "name": "Egg white powder", "dose": "1–2 × 30g servings", "when": "always", "timing": "Shakes through the day" },
-   { "id": "mct", "name": "C8 MCT", "dose": "1 tsp (building toward 1 tbsp)", "when": "always", "timing": "With breakfast" },
-   { "id": "fish", "name": "Fish oil", "dose": "5–7.5 ml", "when": "always", "timing": "With breakfast", "optional": "Flaxseed oil if you want it" },
-   { "id": "intra", "name": "Dextrose + clear whey", "dose": "30–50g dextrose + 1 scoop clear whey", "when": "train", "timing": "Intra-workout" },
-   { "id": "bicarb", "name": "Bicarb", "dose": "9g starter", "when": "legs", "timing": "1–2 hours before training, with food", "note": "Sublingual mix: 1/3rd bicarb + a pinch of salt under the tongue. Max 2–3 times a week." },
-   { "id": "salt", "name": "Salt under the tongue", "dose": "Pinch of salt", "when": "nobicarb", "timing": "Before training, or with a meal on rest days" }
+   {
+    "id": "egg",
+    "name": "Egg white powder",
+    "dose": "1–2 × 30g servings",
+    "when": "always",
+    "timing": "Shakes through the day"
+   },
+   {
+    "id": "mct",
+    "name": "C8 MCT",
+    "dose": "1 tsp (building toward 1 tbsp)",
+    "when": "always",
+    "timing": "With breakfast"
+   },
+   {
+    "id": "fish",
+    "name": "Fish oil",
+    "dose": "5–7.5 ml",
+    "when": "always",
+    "timing": "With breakfast",
+    "optional": "Flaxseed oil if you want it"
+   },
+   {
+    "id": "intra",
+    "name": "Dextrose + clear whey",
+    "dose": "30–50g dextrose + 1 scoop clear whey",
+    "when": "train",
+    "timing": "Intra-workout"
+   },
+   {
+    "id": "bicarb",
+    "name": "Bicarb",
+    "dose": "9g starter",
+    "when": "legs",
+    "timing": "1–2 hours before training, with food",
+    "note": "Sublingual mix: 1/3rd bicarb + a pinch of salt under the tongue. Max 2–3 times a week."
+   },
+   {
+    "id": "salt",
+    "name": "Salt under the tongue",
+    "dose": "Pinch of salt",
+    "when": "nobicarb",
+    "timing": "Before training, or with a meal on rest days"
+   }
   ],
   "kit": {
-   "gym": ["Gym kit", "Training shoes", "Water bottle", "Towel"],
-   "home": ["Training shoes", "Water bottle"],
-   "ferry": ["Water bottle"],
-   "core": ["Water bottle"],
-   "deload": ["Training shoes", "Water bottle"],
-   "rest": ["Water bottle"]
+   "gym": [
+    "Gym kit",
+    "Training shoes",
+    "Water bottle",
+    "Towel"
+   ],
+   "home": [
+    "Training shoes",
+    "Water bottle"
+   ],
+   "ferry": [
+    "Water bottle"
+   ],
+   "core": [
+    "Water bottle"
+   ],
+   "deload": [
+    "Training shoes",
+    "Water bottle"
+   ],
+   "rest": [
+    "Water bottle"
+   ],
+   "fbA": [
+    "Training shoes",
+    "Water bottle"
+   ],
+   "fbB": [
+    "Training shoes",
+    "Water bottle"
+   ],
+   "fbC": [
+    "Training shoes",
+    "Water bottle"
+   ],
+   "upperA": [
+    "Training shoes",
+    "Water bottle"
+   ],
+   "lowerA": [
+    "Training shoes",
+    "Water bottle"
+   ],
+   "upperB": [
+    "Training shoes",
+    "Water bottle"
+   ],
+   "lowerB": [
+    "Training shoes",
+    "Water bottle"
+   ],
+   "pushA": [
+    "Training shoes",
+    "Water bottle"
+   ],
+   "pullA": [
+    "Training shoes",
+    "Water bottle"
+   ],
+   "legsA": [
+    "Training shoes",
+    "Water bottle"
+   ],
+   "pushB": [
+    "Training shoes",
+    "Water bottle"
+   ],
+   "pullB": [
+    "Training shoes",
+    "Water bottle"
+   ],
+   "legsB": [
+    "Training shoes",
+    "Water bottle"
+   ]
   }
  },
  "weekPlan": {
@@ -1209,6 +1336,511 @@
      "sets": 2,
      "lo": 10,
      "hi": 15
+    }
+   ]
+  },
+  "fbA": {
+   "name": "Full Body A",
+   "sub": "Squat, press, row",
+   "mins": "40–45 min",
+   "items": [
+    {
+     "id": "goblet-squat",
+     "sets": 3,
+     "lo": 8,
+     "hi": 12
+    },
+    {
+     "id": "incline-db-press",
+     "sets": 3,
+     "lo": 8,
+     "hi": 12
+    },
+    {
+     "id": "one-arm-row",
+     "sets": 3,
+     "lo": 8,
+     "hi": 12,
+     "note": "each arm"
+    },
+    {
+     "id": "romanian-deadlift",
+     "sets": 3,
+     "lo": 8,
+     "hi": 10
+    },
+    {
+     "id": "plank",
+     "sets": 3,
+     "lo": 30,
+     "hi": 45
+    }
+   ]
+  },
+  "fbB": {
+   "name": "Full Body B",
+   "sub": "Hinge, dip, pull",
+   "mins": "40–45 min",
+   "items": [
+    {
+     "id": "romanian-deadlift",
+     "sets": 3,
+     "lo": 8,
+     "hi": 10
+    },
+    {
+     "id": "weighted-dip",
+     "sets": 3,
+     "lo": 6,
+     "hi": 10
+    },
+    {
+     "id": "pull-up",
+     "sets": 3,
+     "lo": 5,
+     "hi": 8
+    },
+    {
+     "id": "walking-lunge",
+     "sets": 3,
+     "lo": 8,
+     "hi": 10,
+     "note": "each leg"
+    },
+    {
+     "id": "dead-bug",
+     "sets": 2,
+     "lo": 8,
+     "hi": 12,
+     "note": "each side"
+    }
+   ]
+  },
+  "fbC": {
+   "name": "Full Body C",
+   "sub": "Lunge, overhead, chin",
+   "mins": "40–45 min",
+   "items": [
+    {
+     "id": "rfess",
+     "sets": 3,
+     "lo": 8,
+     "hi": 10,
+     "note": "each leg"
+    },
+    {
+     "id": "overhead-press",
+     "sets": 3,
+     "lo": 8,
+     "hi": 12
+    },
+    {
+     "id": "chin-up",
+     "sets": 3,
+     "lo": 5,
+     "hi": 10
+    },
+    {
+     "id": "calf-raise",
+     "sets": 3,
+     "lo": 12,
+     "hi": 20
+    },
+    {
+     "id": "side-plank",
+     "sets": 2,
+     "lo": 30,
+     "hi": 45,
+     "note": "each side"
+    }
+   ]
+  },
+  "upperA": {
+   "name": "Upper A",
+   "sub": "Press and row",
+   "mins": "45–55 min",
+   "items": [
+    {
+     "id": "incline-db-press",
+     "sets": 4,
+     "lo": 6,
+     "hi": 10
+    },
+    {
+     "id": "barbell-row",
+     "sets": 4,
+     "lo": 8,
+     "hi": 10
+    },
+    {
+     "id": "overhead-press",
+     "sets": 3,
+     "lo": 8,
+     "hi": 10
+    },
+    {
+     "id": "lat-pulldown",
+     "sets": 3,
+     "lo": 10,
+     "hi": 12
+    },
+    {
+     "id": "lateral-raise",
+     "sets": 3,
+     "lo": 12,
+     "hi": 20
+    },
+    {
+     "id": "dumbbell-curl",
+     "sets": 3,
+     "lo": 8,
+     "hi": 12
+    }
+   ]
+  },
+  "lowerA": {
+   "name": "Lower A",
+   "sub": "Squat and hinge",
+   "mins": "45–55 min",
+   "items": [
+    {
+     "id": "barbell-squat",
+     "sets": 4,
+     "lo": 5,
+     "hi": 8
+    },
+    {
+     "id": "romanian-deadlift",
+     "sets": 3,
+     "lo": 8,
+     "hi": 10
+    },
+    {
+     "id": "walking-lunge",
+     "sets": 3,
+     "lo": 8,
+     "hi": 10,
+     "note": "each leg"
+    },
+    {
+     "id": "leg-curl",
+     "sets": 3,
+     "lo": 10,
+     "hi": 12
+    },
+    {
+     "id": "calf-raise",
+     "sets": 4,
+     "lo": 10,
+     "hi": 15
+    }
+   ]
+  },
+  "upperB": {
+   "name": "Upper B",
+   "sub": "Dip, pull-up, shoulders",
+   "mins": "45–55 min",
+   "items": [
+    {
+     "id": "weighted-dip",
+     "sets": 4,
+     "lo": 6,
+     "hi": 10
+    },
+    {
+     "id": "pull-up",
+     "sets": 4,
+     "lo": 5,
+     "hi": 8
+    },
+    {
+     "id": "one-arm-row",
+     "sets": 3,
+     "lo": 8,
+     "hi": 12,
+     "note": "each arm"
+    },
+    {
+     "id": "face-pull",
+     "sets": 3,
+     "lo": 12,
+     "hi": 15
+    },
+    {
+     "id": "overhead-extension",
+     "sets": 3,
+     "lo": 10,
+     "hi": 12
+    },
+    {
+     "id": "hammer-curl",
+     "sets": 3,
+     "lo": 10,
+     "hi": 12
+    }
+   ]
+  },
+  "lowerB": {
+   "name": "Lower B",
+   "sub": "Quads, tendons, calves",
+   "mins": "45–55 min",
+   "items": [
+    {
+     "id": "goblet-squat",
+     "sets": 4,
+     "lo": 8,
+     "hi": 10
+    },
+    {
+     "id": "rfess",
+     "sets": 3,
+     "lo": 8,
+     "hi": 10,
+     "note": "each leg"
+    },
+    {
+     "id": "sissy-squat",
+     "sets": 3,
+     "lo": 10,
+     "hi": 15
+    },
+    {
+     "id": "single-leg-rdl",
+     "sets": 3,
+     "lo": 8,
+     "hi": 10,
+     "note": "each leg"
+    },
+    {
+     "id": "calf-raise",
+     "sets": 4,
+     "lo": 12,
+     "hi": 20
+    }
+   ]
+  },
+  "pushA": {
+   "name": "Push A",
+   "sub": "Chest, shoulders, triceps",
+   "mins": "45–55 min",
+   "items": [
+    {
+     "id": "incline-db-press",
+     "sets": 4,
+     "lo": 6,
+     "hi": 10
+    },
+    {
+     "id": "weighted-dip",
+     "sets": 3,
+     "lo": 6,
+     "hi": 10
+    },
+    {
+     "id": "overhead-press",
+     "sets": 3,
+     "lo": 8,
+     "hi": 10
+    },
+    {
+     "id": "lateral-raise",
+     "sets": 3,
+     "lo": 12,
+     "hi": 20
+    },
+    {
+     "id": "overhead-extension",
+     "sets": 3,
+     "lo": 10,
+     "hi": 12
+    }
+   ]
+  },
+  "pullA": {
+   "name": "Pull A",
+   "sub": "Back and biceps",
+   "mins": "45–55 min",
+   "items": [
+    {
+     "id": "pull-up",
+     "sets": 4,
+     "lo": 5,
+     "hi": 8
+    },
+    {
+     "id": "barbell-row",
+     "sets": 4,
+     "lo": 8,
+     "hi": 10
+    },
+    {
+     "id": "lat-pulldown",
+     "sets": 3,
+     "lo": 10,
+     "hi": 12
+    },
+    {
+     "id": "face-pull",
+     "sets": 3,
+     "lo": 12,
+     "hi": 15
+    },
+    {
+     "id": "dumbbell-curl",
+     "sets": 3,
+     "lo": 8,
+     "hi": 12
+    }
+   ]
+  },
+  "legsA": {
+   "name": "Legs A",
+   "sub": "Squat focus",
+   "mins": "50–60 min",
+   "items": [
+    {
+     "id": "barbell-squat",
+     "sets": 4,
+     "lo": 5,
+     "hi": 8
+    },
+    {
+     "id": "romanian-deadlift",
+     "sets": 3,
+     "lo": 8,
+     "hi": 10
+    },
+    {
+     "id": "leg-press",
+     "sets": 3,
+     "lo": 10,
+     "hi": 12
+    },
+    {
+     "id": "leg-curl",
+     "sets": 3,
+     "lo": 10,
+     "hi": 12
+    },
+    {
+     "id": "calf-raise",
+     "sets": 4,
+     "lo": 10,
+     "hi": 15
+    }
+   ]
+  },
+  "pushB": {
+   "name": "Push B",
+   "sub": "Press variation",
+   "mins": "45–55 min",
+   "items": [
+    {
+     "id": "overhead-press",
+     "sets": 4,
+     "lo": 6,
+     "hi": 10
+    },
+    {
+     "id": "incline-db-press",
+     "sets": 3,
+     "lo": 8,
+     "hi": 12
+    },
+    {
+     "id": "pike-push-up",
+     "sets": 3,
+     "lo": 6,
+     "hi": 10
+    },
+    {
+     "id": "lateral-raise",
+     "sets": 3,
+     "lo": 12,
+     "hi": 20
+    },
+    {
+     "id": "diamond-push-up",
+     "sets": 3,
+     "lo": 8,
+     "hi": 12
+    }
+   ]
+  },
+  "pullB": {
+   "name": "Pull B",
+   "sub": "Chin and row",
+   "mins": "45–55 min",
+   "items": [
+    {
+     "id": "chin-up",
+     "sets": 4,
+     "lo": 5,
+     "hi": 10
+    },
+    {
+     "id": "one-arm-row",
+     "sets": 3,
+     "lo": 8,
+     "hi": 12,
+     "note": "each arm"
+    },
+    {
+     "id": "wide-grip-pull-up",
+     "sets": 3,
+     "lo": 4,
+     "hi": 8
+    },
+    {
+     "id": "face-pull",
+     "sets": 3,
+     "lo": 12,
+     "hi": 15
+    },
+    {
+     "id": "hammer-curl",
+     "sets": 3,
+     "lo": 10,
+     "hi": 12
+    }
+   ]
+  },
+  "legsB": {
+   "name": "Legs B",
+   "sub": "Hinge and single leg",
+   "mins": "50–60 min",
+   "items": [
+    {
+     "id": "goblet-squat",
+     "sets": 4,
+     "lo": 8,
+     "hi": 10
+    },
+    {
+     "id": "walking-lunge",
+     "sets": 3,
+     "lo": 8,
+     "hi": 10,
+     "note": "each leg"
+    },
+    {
+     "id": "single-leg-rdl",
+     "sets": 3,
+     "lo": 8,
+     "hi": 10,
+     "note": "each leg"
+    },
+    {
+     "id": "sissy-squat",
+     "sets": 3,
+     "lo": 10,
+     "hi": 15
+    },
+    {
+     "id": "calf-raise",
+     "sets": 4,
+     "lo": 12,
+     "hi": 20
     }
    ]
   }

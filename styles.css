@@ -419,6 +419,17 @@ select.sel { width: 100%; padding: 12px; border-radius: 12px; background: var(--
 .callus-meter .simple-targets { margin-top: 2px; }
 .callus-log.on { border-color: color-mix(in srgb, var(--accent) 42%, var(--line)); }
 .callus-note { width: 100%; min-height: 44px; padding: 10px 12px; border-radius: 12px; background: var(--card2); border: 1px solid var(--line); }
+
+/* schedule & split */
+.sched-pill { align-self: flex-start; font-size: 12px; max-width: 100%; }
+.schedsheet { top: auto; max-height: calc(100dvh - 54px); }
+.sched-pats { display: flex; flex-direction: column; gap: 8px; }
+.sched-opt { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left;
+  width: 100%; border: 1px solid var(--line); background: var(--card); border-radius: 14px; padding: 12px 14px; cursor: pointer; }
+.sched-opt strong { font-size: 14px; font-weight: 650; }
+.sched-opt span { font-size: 12px; color: var(--muted); line-height: 1.35; }
+.sched-opt.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--card)); }
+.sched-flex { border-color: color-mix(in srgb, var(--accent) 34%, var(--line)); }
 .science-tip { gap: 8px; padding: 14px 16px; }
 .science-tip .science-line { font-size: 14px; font-weight: 600; line-height: 1.4; }
 .science-tip .why { margin: 0; }
