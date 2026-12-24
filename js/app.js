@@ -164,7 +164,7 @@ function saveNav() {
     viewWeek: viewWeek === 1 ? 1 : 0,
     eatDay: Number.isInteger(eat) && eat >= 0 && eat <= 6 ? eat : null,
     eatView: eatView === "clean" ? "clean" : "plan",
-    trainView: trainView === "posture" ? "posture" : "workout",
+    progressView: progressView === "posture" ? "posture" : "progress",
     tmrMore: !!tmrMore,
   };
   try { localStorage.setItem(NAV_KEY, JSON.stringify(snap)); } catch (e) {}
@@ -1034,7 +1034,7 @@ addEventListener("scroll", () => {
 }, { passive: true });
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "hidden") { saveNav(); clearHoldInterval(); }
-  if (document.visibilityState === "visible") { syncWake(); tickRest(); paintHoldUI(); if (tab === "train" && trainView === "workout") restartHoldInterval(); if (breathActive()) paintBreathUI({ simple: isSimple(), protocolId: breathPick }); }
+  if (document.visibilityState === "visible") { syncWake(); tickRest(); paintHoldUI(); if (tab === "train") restartHoldInterval(); if (breathActive()) paintBreathUI({ simple: isSimple(), protocolId: breathPick }); }
 });
 addEventListener("pagehide", saveNav);
 addEventListener("pageshow", () => { tickRest(); if (breathActive()) paintBreathUI({ simple: isSimple(), protocolId: breathPick }); });
@@ -1308,13 +1308,19 @@ document.addEventListener("keydown", (ev) => {
   else if (overlay === "breath") closeBreath();
 });
 document.addEventListener("pointerup", endDrag); document.addEventListener("pointercancel", endDrag);
-const trainViewPills = () => `<div class="train-seg" role="group" aria-label="Workout or Posture">
-    <button type="button" class="${trainView === "workout" ? "on" : ""}" data-act="trainview" data-v="workout" aria-pressed="${trainView === "workout" ? "true" : "false"}">Workout</button>
-    <button type="button" class="${trainView === "posture" ? "on" : ""}" data-act="trainview" data-v="posture" aria-pressed="${trainView === "posture" ? "true" : "false"}">Posture</button>
+const progressViewPills = () => `<div class="train-seg" role="group" aria-label="Progress or Posture">
+    <button type="button" class="${progressView === "progress" ? "on" : ""}" data-act="progressview" data-v="progress" aria-pressed="${progressView === "progress" ? "true" : "false"}">Progress</button>
+    <button type="button" class="${progressView === "posture" ? "on" : ""}" data-act="progressview" data-v="posture" aria-pressed="${progressView === "posture" ? "true" : "false"}">Posture</button>
   </div>`;
 function viewPosture() {
-  const opts = { pills: trainViewPills(), openId: postureOpen, esc };
+  const opts = { pills: progressViewPills(), openId: postureOpen, esc };
   return isSimple() ? postureSimpleHTML(opts) : postureProHTML(opts);
+}
+function openPosture() {
+  progressView = "posture";
+  postureOpen = "";
+  if (tab !== "progress") setTab("progress");
+  else { saveNav(); render(); scrollTo(0, 0); }
 }
 const workoutElapsedSec = () => (S.active?.started ? Math.max(0, Math.floor((Date.now() - S.active.started) / 1000)) : 0);
 function fmtWorkoutElapsed(sec = workoutElapsedSec()) {
@@ -1327,7 +1333,7 @@ function paintWorkoutClock() {
   if (el) el.textContent = fmtWorkoutElapsed();
 }
 function syncWorkoutClock() {
-  const need = !!(tab === "train" && trainView === "workout" && S.active);
+  const need = !!(tab === "train" && S.active);
   if (need) {
     paintWorkoutClock();
     if (!workoutClockT) workoutClockT = setInterval(paintWorkoutClock, 1000);
@@ -1414,13 +1420,12 @@ function intensityIdleHTML() {
 }
 
 function viewTrain() {
-  if (trainView === "posture") return viewPosture();
   const cue = postureCueHTML(loadPosture());
   const finishers = intensityStripHTML({ simple: isSimple(), esc });
   if (!S.active) {
     if (isSimple()) {
       const key = plannedSession(), xp = expressMeta(key);
-      let h = `<h1>Train</h1>${trainViewPills()}${cue}<p class="muted small">Simple Mode · 15–20 min Express. Get the blood pumping.</p>`;
+      let h = `<h1>Train</h1>${cue}<p class="muted small">Simple Mode · 15–20 min Express. Get the blood pumping.</p>`;
       h += flexQueueCardHTML({ esc, sessions: SESSIONS, key });
       if (S.lastSummary) h += summaryCard(S.lastSummary);
       h += callusMeterCard({ compact: true });
@@ -1442,7 +1447,7 @@ function viewTrain() {
       }
       return h;
     }
-    let h = `<h1>Train</h1>${trainViewPills()}${cue}`;
+    let h = `<h1>Train</h1>${cue}`;
     if (dayTrainTime(iso(new Date()))) h += `<p class="muted small">Today’s Smart Timing is built around ${esc(dayTrainTime(iso(new Date())))}.</p>`;
     if (getOverride(iso(new Date()))?.mode === "unavailable") h += `<div class="card"><h2>Unavailable today</h2><p class="muted">${esc(restDayCopy())}</p></div>`;
     if (!isDefaultShift()) {
@@ -1475,7 +1480,7 @@ function viewTrain() {
   const perSide = isPerSideHold(it, e);
   const loaded = showingLoad(e, nx);
   const optionalLoad = canOptionalLoad(e);
-  let h = `${trainViewPills()}${trainSessionBar(A, e)}
+  let h = `${trainSessionBar(A, e)}
     <div class="progress-dots">${A.items.map((x, i) => `<span class="${x.log.length >= x.sets ? "done" : i === A.idx ? "cur" : ""}"></span>`).join("")}</div>
     ${cue}${A.express ? `<span class="pill solid train-flag">Express</span>` : A.calibration || !st.calibrated ? `<span class="pill train-flag">Calibrating</span>` : ""}
     <div class="card train-excard">${loopBlock(e)}
@@ -1522,7 +1527,8 @@ function viewPlaceholder(title, phase, lines) {
   return `<h1>${title}</h1><div class="card"><span class="pill">${phase}</span><ul class="cues">${lines.map((l) => `<li>${l}</li>`).join("")}</ul></div>`;
 }
 function viewProgress() {
-  let h = viewPlaceholder("Progress", "Coming in phase 3", ["Fresh PB totem to climb", "Weekly check-in and smoothed weight trend", "Weekly muscle-mannequin summary"]);
+  if (progressView === "posture") return viewPosture();
+  let h = `${progressViewPills()}${viewPlaceholder("Progress", "Coming in phase 3", ["Fresh PB totem to climb", "Weekly check-in and smoothed weight trend", "Weekly muscle-mannequin summary"])}`;
   h += callusMeterCard();
   h += `<button type="button" class="chip" data-act="pastopen">Edit past day / Keep log factual</button>`;
   if (!isSimple()) h += callusHistoryCard();
@@ -1556,7 +1562,7 @@ function render() {
   renderModeToggle();
   renderTabs();
   const m = document.getElementById("main");
-  m.classList.toggle("train-live", tab === "train" && trainView === "workout" && !!S.active);
+  m.classList.toggle("train-live", tab === "train" && !!S.active);
   m.innerHTML = tab === "today" ? viewToday() : tab === "tomorrow" ? viewTomorrow() : tab === "train" ? viewTrain()
     : tab === "eat" ? viewEat()
     : tab === "shop" ? viewShop()
@@ -1579,7 +1585,8 @@ let viewWeek = NAV_BOOT.viewWeek === 1 ? 1 : 0;   // 0 = this week, 1 = next wee
 let eatDay = Number.isInteger(NAV_BOOT.eatDay) && NAV_BOOT.eatDay >= 0 && NAV_BOOT.eatDay <= 6 ? NAV_BOOT.eatDay : null;  // 0 = Monday … 6 = Sunday; null = today
 let eatView = NAV_BOOT.eatView === "clean" ? "clean" : "plan";  // Eat sub-view: meal plan, or Clean Food guide
 let cleanOpen = "";  // tap-to-expand card on the Clean Food guide; in-memory only
-let trainView = NAV_BOOT.trainView === "posture" ? "posture" : "workout";  // Train sub-view: Workout, or Posture check-in
+let progressView = NAV_BOOT.progressView === "posture" || NAV_BOOT.trainView === "posture" ? "posture" : "progress";  // Progress sub-view: stats, or Posture check-in
+if (NAV_BOOT.trainView === "posture" && NAV_BOOT.progressView !== "progress" && tab === "train") tab = "progress";
 let adjustDate = iso(new Date());
 let adjustPast = false;
 let adjustError = "";
@@ -2538,7 +2545,10 @@ document.addEventListener("click", (ev) => {
   else if (a === "eatview") { eatView = v === "clean" ? "clean" : "plan"; cleanOpen = ""; saveNav(); render(); scrollTo(0, 0); }
   else if (a === "cfopen") { cleanOpen = cleanOpen === v ? "" : v; render(); }
   else if (a === "sciwhy") { scienceOpen = !scienceOpen; render(); }
-  else if (a === "trainview") { trainView = v === "posture" ? "posture" : "workout"; postureOpen = ""; intensityOpen = ""; intensityEx = ""; stopRestPauseTimer(); if (trainView !== "workout") { if (holdRunning()) pauseHold(); clearHoldInterval(); } else restartHoldInterval(); saveNav(); render(); scrollTo(0, 0); }
+  else if (a === "progressview") {
+    if (v === "posture") openPosture();
+    else { progressView = "progress"; postureOpen = ""; saveNav(); render(); scrollTo(0, 0); }
+  }
   else if (a === "schedopen") { schedDraft = cloneSchedule(); schedConfirm = false; overlay = "schedule"; render(); }
   else if (a === "adjustopen") { adjustDate = v || iso(new Date()); adjustPast = false; adjustError = ""; dayDraft = dayDraftFrom(adjustDate); overlay = "adjust"; render(); }
   else if (a === "pastopen") { const y = addDays(new Date(), -1); adjustDate = iso(y); adjustPast = true; adjustError = ""; dayDraft = dayDraftFrom(adjustDate); overlay = "past"; render(); }
@@ -2668,4 +2678,4 @@ render();
 renderRestUI();
 tickRest();
 syncPlan();
-window.__totem = { get state() { return S; }, get plan() { return PLAN; }, EX, dayPlan, weekShop, buildBackup, parseBackup, get backupMeta() { return BK; }, packTicks, plannedSession, get mode() { return MODE; }, expressMeta, timingSchedule, nextTimingItem, get timing() { return TIMING; }, get tab() { return tab; }, get eatView() { return eatView; }, get trainView() { return trainView; }, loadPosture, loadIntensity, loadSchedule, callusTotal, callusStreak, get breath() { return breathActive(); } };
+window.__totem = { get state() { return S; }, get plan() { return PLAN; }, EX, dayPlan, weekShop, buildBackup, parseBackup, get backupMeta() { return BK; }, packTicks, plannedSession, get mode() { return MODE; }, expressMeta, timingSchedule, nextTimingItem, get timing() { return TIMING; }, get tab() { return tab; }, get eatView() { return eatView; }, get trainView() { return "workout"; }, get progressView() { return progressView; }, loadPosture, loadIntensity, loadSchedule, callusTotal, callusStreak, get breath() { return breathActive(); } };

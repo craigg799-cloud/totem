@@ -1,4 +1,4 @@
-// Self-guided Alignment & Posture Check-In and corrective warm-up drills for the Train tab.
+// Self-guided Alignment & Posture Check-In and corrective warm-up drills for the Progress tab.
 // General mobility and movement-prep notes only — not medical, diagnostic, or physiotherapy advice.
 
 export const POSTURE_KEY = "totem.posture";
@@ -330,7 +330,7 @@ export function postureCueHTML(p) {
   const label = left === 0
     ? "Posture warm-up: done for today"
     : `Posture warm-up: ${left} drill${left === 1 ? "" : "s"} ready →`;
-  return `<button type="button" class="posture-cue" data-act="trainview" data-v="posture">${label}</button>`;
+  return `<button type="button" class="posture-cue" data-act="progressview" data-v="posture">${label}</button>`;
 }
 
 function areaToggles(p, { compact } = {}) {
@@ -383,7 +383,7 @@ export function postureSimpleHTML({ pills, esc }) {
   const p = loadPosture();
   const drills = simpleDrills(p.areas);
   const done = drills.filter((d) => p.ticks[d.id]).length;
-  let h = `<h1>Train</h1>${pills}
+  let h = `<h1>Progress</h1>${pills}
     <p class="muted small">Simple Mode · 3–5 min Quick Reset. Tick the areas that feel tight, then work down the list.</p>
     <div class="card"><div class="row between"><h2>Quick check-in</h2><span class="muted small">Tap what needs attention</span></div>
       ${areaToggles(p, { compact: true })}</div>`;
@@ -403,7 +403,7 @@ export function postureProHTML({ pills, openId, esc }) {
   const drills = drillsForAreas(p.areas);
   const done = drills.filter((d) => p.ticks[d.id]).length;
   const stature = STATURES.find((s) => s.id === p.stature);
-  let h = `<h1>Train</h1>${pills}
+  let h = `<h1>Progress</h1>${pills}
     <p class="muted small">Alignment & Posture Check-In. Toggle what feels tight, then tick the mobilisations as you go. Ticks reset each day.</p>
     <div class="card"><div class="row between"><h2>Check-In</h2><span class="muted small">${p.areas.length ? `${p.areas.length} selected` : "None selected"}</span></div>
       ${areaToggles(p)}</div>

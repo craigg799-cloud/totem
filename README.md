@@ -7,7 +7,7 @@ Craig's offline-first training PWA. Plain static files, no build step, no server
     open http://localhost:8765/
 
 ## What's inside
-- `index.html`, `styles.css`, `js/app.js`, `js/breath.js`, `js/cleanfood.js`, `js/posture.js`, `js/intensity.js`, `js/schedule.js`, `js/hold.js`: the app (Today, Daily Science Tip, Schedule & Split, Tomorrow pack list, Train, Posture check-in, Pro Finishers, Eat, Clean Food guide, Smart Timing, Simple / Pro mode, rest timer, hold timer, guided breathing, Focus, Settings, backup). Reloading (pull-to-refresh, manual reload, or a service-worker update) stays on the tab and Eat / Train sub-view you were on, including when an installed PWA reloads `start_url` or the original shortcut URL.
+- `index.html`, `styles.css`, `js/app.js`, `js/breath.js`, `js/cleanfood.js`, `js/posture.js`, `js/intensity.js`, `js/schedule.js`, `js/hold.js`: the app (Today, Daily Science Tip, Schedule & Split, Tomorrow pack list, Train, Posture check-in, Pro Finishers, Eat, Clean Food guide, Smart Timing, Simple / Pro mode, rest timer, hold timer, guided breathing, Focus, Settings, backup). Reloading (pull-to-refresh, manual reload, or a service-worker update) stays on the tab and Eat / Progress sub-view you were on, including when an installed PWA reloads `start_url` or the original shortcut URL.
 - `data/plan.json`: **the synced plan**: meals, phase timings, shop items, tips, sessions, week plan, quotes
 - `js/plan.js`: exercise metadata and calibration seeds, plus a bundled fallback copy of sessions, week plan and quotes
 - `js/library.js`: the 31 exercise loops (generated from `exercises/exercises.json`)
@@ -101,14 +101,14 @@ Eat has two pills: **Plan** (the existing meal plan) and **Clean Food**. The cho
 The notes are general kitchen guidance, not medical or dietetic advice.
 
 ## Alignment & Posture Check-In
-Train has two pills: **Workout** (the existing session screen) and **Posture**. The choice is saved with the rest of the tab state in `totem.nav` / `sessionStorage`, so a pull-to-refresh stays on Posture.
+Progress has a compact **Progress | Posture** toggle. Progress is the default. Posture holds the Alignment & Posture Check-In. The choice is saved with the rest of the tab state in `totem.nav` / `sessionStorage`, so a pull-to-refresh stays on Posture.
 
 Toggle the areas that feel tight, stiff, or in need of attention. TOTEM then builds a short corrective warm-up. Daily ticks reset each day. Selections live under `totem.posture` and travel with the Google Drive backup.
 
 - **Simple Mode:** a 3–5 min Quick Reset with the top 3–4 drills, clear rep or hold targets, and checkboxes.
 - **Pro Mode:** full Check-In toggles, optional Stature & limb proportions setup cues, and tap-to-expand Why + Form cue plus DIY / Equipment notes on every drill.
 
-When one or more areas are selected, Workout shows a single compact cue (`Posture warm-up: 3 drills ready →`) that jumps to Posture.
+When one or more areas are selected, Train shows a single compact cue (`Posture warm-up: 3 drills ready →`) that jumps to Posture inside Progress.
 
 The notes are general mobility and movement-prep guidance, not medical or diagnostic advice. Stop if you feel sharp pain, pinching, or numbness, and see a physio or GP for persistent pain or injury.
 
