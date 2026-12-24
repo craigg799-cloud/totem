@@ -195,6 +195,56 @@ export function scheduleLabel(s = loadSchedule()) {
   return "Shift (2 on / 1 off)";
 }
 
+export function scheduleSubtitle(s = loadSchedule()) {
+  if (s.pattern === "flex") return `Flexible · ${splitOf(s).name}`;
+  if (s.pattern === "weekly") return `Weekly · ${splitOf(s).name}`;
+  if (s.shiftPreset === "2on2off") return "Shift · 2 on / 2 off";
+  if (s.shiftPreset === "4on4off") return "Shift · 4 on / 4 off";
+  if (s.shiftPreset === "custom") {
+    const c = cycleLens(s);
+    return `Shift · ${c.on} on / ${c.off} off`;
+  }
+  return "Shift · 2 on / 1 off";
+}
+
+export function cloneSchedule(s = loadSchedule()) {
+  return normaliseSchedule({
+    ...s,
+    days: [...(s.days || [])],
+    overrides: { ...(s.overrides || {}) },
+  });
+}
+
+function scheduleCore(s) {
+  const n = normaliseSchedule(s);
+  return {
+    pattern: n.pattern,
+    shiftPreset: n.shiftPreset,
+    split: n.split,
+    days: n.days,
+    queue: n.queue,
+    daysOn: n.daysOn,
+    daysOff: n.daysOff,
+    cycleStart: n.cycleStart,
+    workPhase: n.workPhase,
+  };
+}
+
+export function scheduleChanged(from, to) {
+  return JSON.stringify(scheduleCore(from)) !== JSON.stringify(scheduleCore(to));
+}
+
+export function isMajorScheduleChange(from, to) {
+  const a = normaliseSchedule(from), b = normaliseSchedule(to);
+  return a.pattern !== b.pattern
+    || a.split !== b.split
+    || a.shiftPreset !== b.shiftPreset
+    || a.daysOn !== b.daysOn
+    || a.daysOff !== b.daysOff
+    || a.cycleStart !== b.cycleStart
+    || JSON.stringify(a.days) !== JSON.stringify(b.days);
+}
+
 export function cycleStartOf(s, date = new Date()) {
   return s.cycleStart || s.fourAnchor || iso(date);
 }
@@ -308,8 +358,7 @@ export function noteFinishedSession(tpl, s = loadSchedule()) {
 }
 
 export function applySplit(split, s = loadSchedule()) {
-  const id = SPLIT_IDS.has(split) ? split : s.split;
-  return saveSchedule({ ...s, split: id, days: [...SPLITS[id].defaultDays], queue: 0 });
+  return saveSchedule(draftSplit(split, s));
 }
 
 function withCycleStart(next) {
@@ -322,53 +371,105 @@ function withCycleStart(next) {
   return next;
 }
 
-export function setPattern(pattern, s = loadSchedule()) {
-  const next = { ...s, pattern: PATTERNS.has(pattern) ? pattern : s.pattern };
-  return saveSchedule(withCycleStart(next));
+export function draftSplit(split, s = loadSchedule()) {
+  const id = SPLIT_IDS.has(split) ? split : s.split;
+  return normaliseSchedule({ ...cloneSchedule(s), split: id, days: [...SPLITS[id].defaultDays], queue: 0 });
 }
 
-export function setShiftPreset(preset, s = loadSchedule()) {
-  const next = { ...s, pattern: "shift", shiftPreset: PRESETS.has(preset) ? preset : "2on1off" };
+export function draftPattern(pattern, s = loadSchedule()) {
+  const next = cloneSchedule(s);
+  next.pattern = PATTERNS.has(pattern) ? pattern : next.pattern;
+  return normaliseSchedule(withCycleStart(next));
+}
+
+export function draftShiftPreset(preset, s = loadSchedule()) {
+  const next = cloneSchedule(s);
+  next.pattern = "shift";
+  next.shiftPreset = PRESETS.has(preset) ? preset : "2on1off";
   if (next.shiftPreset === "custom") {
     next.daysOn = clampDays(next.daysOn, 2);
     next.daysOff = clampDays(next.daysOff, 2);
   }
-  return saveSchedule(withCycleStart(next));
+  return normaliseSchedule(withCycleStart(next));
 }
 
-export function setDaysOn(n, s = loadSchedule()) {
-  return saveSchedule(withCycleStart({ ...s, pattern: "shift", shiftPreset: "custom", daysOn: clampDays(n, s.daysOn || 2) }));
+export function draftDaysOn(n, s = loadSchedule()) {
+  return normaliseSchedule(withCycleStart({ ...cloneSchedule(s), pattern: "shift", shiftPreset: "custom", daysOn: clampDays(n, s.daysOn || 2) }));
 }
 
-export function setDaysOff(n, s = loadSchedule()) {
-  return saveSchedule(withCycleStart({ ...s, pattern: "shift", shiftPreset: "custom", daysOff: clampDays(n, s.daysOff || 2) }));
+export function draftDaysOff(n, s = loadSchedule()) {
+  return normaliseSchedule(withCycleStart({ ...cloneSchedule(s), pattern: "shift", shiftPreset: "custom", daysOff: clampDays(n, s.daysOff || 2) }));
 }
 
-export function setCycleStart(date, s = loadSchedule()) {
+export function draftCycleStart(date, s = loadSchedule()) {
   const start = typeof date === "string" && parseISO(date) ? date : iso(new Date());
-  return saveSchedule({ ...s, pattern: "shift", cycleStart: start, fourAnchor: start });
+  return normaliseSchedule({ ...cloneSchedule(s), pattern: "shift", cycleStart: start, fourAnchor: start });
 }
 
-export function setWorkPhase(phase, s = loadSchedule()) {
-  return saveSchedule({ ...s, workPhase: Number(phase) === 1 ? 1 : 0 });
+export function draftWorkPhase(phase, s = loadSchedule()) {
+  return normaliseSchedule({ ...cloneSchedule(s), workPhase: Number(phase) === 1 ? 1 : 0 });
 }
 
-export function toggleTrainDay(dow, s = loadSchedule()) {
+export function draftTrainDay(dow, s = loadSchedule()) {
   const n = Number(dow);
-  if (!Number.isInteger(n) || n < 0 || n > 6) return s;
+  if (!Number.isInteger(n) || n < 0 || n > 6) return cloneSchedule(s);
   const days = new Set(cleanDays(s.days, splitOf(s).defaultDays));
   if (days.has(n)) days.delete(n); else days.add(n);
-  return saveSchedule({ ...s, days: [...days] });
+  return normaliseSchedule({ ...cloneSchedule(s), days: [...days] });
 }
 
-export function setRotaToday(index, s = loadSchedule()) {
+export function draftRotaToday(index, s = loadSchedule()) {
   const lens = cycleLens(s) || { on: 4, off: 4 };
   const len = lens.on + lens.off;
   const i = ((Number(index) % len) + len) % len;
   const d = new Date();
   d.setDate(d.getDate() - i);
   const start = iso(d);
-  return saveSchedule({ ...s, pattern: "shift", cycleStart: start, fourAnchor: start });
+  return normaliseSchedule({ ...cloneSchedule(s), pattern: "shift", cycleStart: start, fourAnchor: start });
+}
+
+export function draftQueueToKey(key, s = loadSchedule()) {
+  const q = queueKeys(s);
+  const i = q.indexOf(key);
+  if (i < 0) return cloneSchedule(s);
+  return normaliseSchedule({ ...cloneSchedule(s), queue: i });
+}
+
+export function draftAdvanceQueue(s = loadSchedule()) {
+  const q = queueKeys(s);
+  return normaliseSchedule({ ...cloneSchedule(s), queue: (queueIndex(s) + 1) % q.length });
+}
+
+export function setPattern(pattern, s = loadSchedule()) {
+  return saveSchedule(draftPattern(pattern, s));
+}
+
+export function setShiftPreset(preset, s = loadSchedule()) {
+  return saveSchedule(draftShiftPreset(preset, s));
+}
+
+export function setDaysOn(n, s = loadSchedule()) {
+  return saveSchedule(draftDaysOn(n, s));
+}
+
+export function setDaysOff(n, s = loadSchedule()) {
+  return saveSchedule(draftDaysOff(n, s));
+}
+
+export function setCycleStart(date, s = loadSchedule()) {
+  return saveSchedule(draftCycleStart(date, s));
+}
+
+export function setWorkPhase(phase, s = loadSchedule()) {
+  return saveSchedule(draftWorkPhase(phase, s));
+}
+
+export function toggleTrainDay(dow, s = loadSchedule()) {
+  return saveSchedule(draftTrainDay(dow, s));
+}
+
+export function setRotaToday(index, s = loadSchedule()) {
+  return saveSchedule(draftRotaToday(index, s));
 }
 
 export function setFourToday(index, s = loadSchedule()) {
@@ -384,7 +485,7 @@ function patternBtn(id, title, sub, on) {
     <strong>${title}</strong><span>${sub}</span></button>`;
 }
 
-export function scheduleSheetHTML({ esc, sessions, schedule }) {
+export function scheduleSheetHTML({ esc, sessions, schedule, confirmPending = false }) {
   const s = schedule || loadSchedule();
   const split = splitOf(s);
   const q = queueKeys(s);
@@ -463,10 +564,14 @@ export function scheduleSheetHTML({ esc, sessions, schedule }) {
 
   return `<div class="backdrop" data-act="close"></div><div class="sheet schedsheet" role="dialog" aria-label="Schedule and Split"><div class="grab"></div><div class="sc">
     <div class="head"><div><h2>Schedule &amp; Split</h2>
-      <p class="muted small">${esc(scheduleLabel(s))} · Today, Train, and Tomorrow follow this choice.</p></div>
+      <p class="muted small">${esc(scheduleLabel(s))} · taps stay as a draft until you save.</p></div>
       <button class="xbtn" data-act="close" aria-label="Close">✕</button></div>
     ${body.replaceAll('<div class="card">', '<div class="sheet-sec">').replaceAll('<div class="card"><div class="row between">', '<div class="sheet-sec"><div class="row between">')}
-    <button class="btn ghost block" data-act="close">Done</button>
+    ${confirmPending ? `<p class="flag warn">This changes your whole schedule. Tap Confirm to apply.</p>` : `<p class="muted small">Closing without saving leaves your live schedule untouched.</p>`}
+    <div class="sheet-actions">
+      <button class="btn ghost" data-act="close">Cancel</button>
+      <button class="btn primary" data-act="schedsave">${confirmPending ? "Confirm schedule change" : "Save schedule"}</button>
+    </div>
   </div></div>`;
 }
 
@@ -501,6 +606,19 @@ export function setDayOverride(dateIso, patch, s = loadSchedule()) {
   const next = cleanOverride({ ...(overrides[dateIso] || { mode: "normal" }), ...patch });
   if (next) overrides[dateIso] = next; else delete overrides[dateIso];
   return saveSchedule({ ...s, overrides });
+}
+
+export function replaceDayOverride(dateIso, raw, s = loadSchedule()) {
+  if (!validISO(dateIso)) return s;
+  const overrides = { ...(s.overrides || {}) };
+  const next = cleanOverride(raw);
+  if (next) overrides[dateIso] = next; else delete overrides[dateIso];
+  return saveSchedule({ ...s, overrides });
+}
+
+export function dayDraftFrom(dateIso, s = loadSchedule()) {
+  const o = getOverride(dateIso, s) || { mode: "normal", trainTime: null, note: "", outcome: null };
+  return { dateIso, mode: o.mode || "normal", trainTime: o.trainTime || null, note: o.note || "", outcome: o.outcome || null };
 }
 
 export function hmNow(d = new Date()) {
@@ -546,9 +664,9 @@ function escAttr(s) {
   return String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 }
 
-export function adjustSheetHTML({ esc, dateIso, past = false, error = "", now = new Date() }) {
-  if (past) return pastDaySheetHTML({ esc, dateIso, error });
-  const o = getOverride(dateIso) || { mode: "normal", trainTime: null, note: "", outcome: null };
+export function adjustSheetHTML({ esc, dateIso, past = false, error = "", now = new Date(), draft = null }) {
+  if (past) return pastDaySheetHTML({ esc, dateIso, error, draft });
+  const o = draft || getOverride(dateIso) || { mode: "normal", trainTime: null, note: "", outcome: null };
   const liveToday = dateIso === iso(now);
   const min = liveToday ? hmNow(now) : "";
   const pills = timePills(dateIso, now);
@@ -571,15 +689,18 @@ export function adjustSheetHTML({ esc, dateIso, past = false, error = "", now = 
     <div class="sheet-sec"><h3>What time are you training?</h3>
       <label class="sched-date">Training time<input type="time" data-act="daytime" value="${esc(o.trainTime || "")}" ${min ? `min="${min}"` : ""}></label>
       <div class="time-grid">${pills.map(([t, n]) => `<button class="chip ${o.trainTime === t ? "on" : ""}" data-act="daypill" data-v="${t}">${n}</button>`).join("")}</div>
-      ${error ? `<p class="flag warn">${esc(error)}</p>` : `<p class="muted small">${liveToday ? "Pick a time from now onward." : "Smart Timing rebuilds around this time for the day."}</p>`}
+      ${error ? `<p class="flag warn">${esc(error)}</p>` : `<p class="muted small">${liveToday ? "Pick a time from now onward. Nothing applies until you tap Apply to day." : "Smart Timing rebuilds around this time after you apply."}</p>`}
       ${o.trainTime ? `<button class="chip" data-act="daytimeclear">Clear training time</button>` : ""}
     </div>
-    <button class="btn ghost block" data-act="close">Done</button>
+    <div class="sheet-actions">
+      <button class="btn ghost" data-act="close">Cancel</button>
+      <button class="btn primary" data-act="dayapply">Apply to day</button>
+    </div>
   </div></div>`;
 }
 
-export function pastDaySheetHTML({ esc, dateIso, error = "" }) {
-  const o = getOverride(dateIso) || { mode: "normal", trainTime: null, note: "", outcome: null };
+export function pastDaySheetHTML({ esc, dateIso, error = "", draft = null }) {
+  const o = draft || getOverride(dateIso) || { mode: "normal", trainTime: null, note: "", outcome: null };
   const outcome = o.outcome || (o.mode === "off" ? "off" : o.mode === "unavailable" ? "unavailable" : "");
   return `<div class="backdrop" data-act="close"></div><div class="sheet adjustsheet" role="dialog" aria-label="Log / Alter Completed Day"><div class="grab"></div><div class="sc">
     <div class="head"><div><h2>Log / Alter Completed Day</h2>
@@ -597,12 +718,15 @@ export function pastDaySheetHTML({ esc, dateIso, error = "" }) {
     </div>
     <div class="sheet-sec"><h3>Actual training time</h3>
       <label class="sched-date">Training time<input type="time" data-act="daytime" value="${esc(o.trainTime || "")}"></label>
-      ${error ? `<p class="flag warn">${esc(error)}</p>` : ""}
+      ${error ? `<p class="flag warn">${esc(error)}</p>` : `<p class="muted small">Nothing is written until you tap Save.</p>`}
     </div>
     <div class="sheet-sec">
       <label class="sched-date">Factual note<input type="text" maxlength="80" data-act="daynote" value="${esc(o.note || "")}" placeholder="Optional one-line note"></label>
     </div>
-    <button class="btn primary block" data-act="close">Save</button>
+    <div class="sheet-actions">
+      <button class="btn ghost" data-act="close">Cancel</button>
+      <button class="btn primary" data-act="pastsave">Save</button>
+    </div>
   </div></div>`;
 }
 

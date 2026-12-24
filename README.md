@@ -80,7 +80,7 @@ The shift rota itself is set on the phone: Settings → Shift rotation sets the 
 Earlies → Lates → Week off. "This week is" on the Eat tab swaps a single week.
 
 ## Schedule & Split
-Today and Train have a compact **Schedule** pill. Out of the box it stays on Craig’s **Shift Rotation (2 on / 1 off)** with the existing Home / Ferry / Gym week. The same pill can switch to:
+Today keeps a concise daily brief at the top: greeting plus the day-state badge (`Earlies`, `Day Off`, `Unavailable`, or `Adapted · 17:30`). Change controls sit in **Schedule & Day** at the bottom of the Today scroll, just above the footer: **Change schedule**, **Adjust today**, and **Edit past day**. Train still has a compact **Schedule** pill. Out of the box the schedule stays on Craig’s **Shift Rotation (2 on / 1 off)** with the existing Home / Ferry / Gym week. The picker can switch to:
 
 - **Shift Rotation:** keep Craig’s **2 on / 1 off** week cycle, or pick **2 on / 2 off**, **4 on / 4 off**, or **Custom** (`Days on` / `Days off` from 1–28 plus a cycle start date). On days use short sessions; off days use gym sessions. Meal and Tomorrow Prep cues follow work days vs off days.
 - **Standard Weekly:** Full Body (3-day, Mon / Wed / Fri), Upper / Lower (4-day, Mon / Tue / Thu / Fri), or Push / Pull / Legs (3-day or 6-day). Training days can be toggled.
@@ -88,7 +88,9 @@ Today and Train have a compact **Schedule** pill. Out of the box it stays on Cra
 
 The choice and queue pointer live under `totem.schedule` and travel with the Google Drive backup.
 
-**Adjust day** on Today and Tomorrow can mark Normal, Got a Day Off, or Unavailable / Off Grid, and can set that day’s training time. Live Today times must be from now onward; tomorrow and past days can use any time. A chosen time rebuilds Smart Timing around a pre-workout meal, bicarb/salt cue, the session, and a post-workout meal. **Edit past day / Keep log factual** lets you correct a completed day. Day overrides live in `totem.schedule` and travel with the backup.
+Schedule and day sheets are pocket-proof: tapping a pattern, split, day type, or time only stages a draft. Closing the sheet discards those taps. **Adjust day** writes only on **Apply to day**. **Schedule & Split** writes only on **Save schedule**, and a pattern, split, or rotation change needs a second **Confirm schedule change** tap. **Log / Alter Completed Day** writes only on **Save**.
+
+**Adjust day** (from Today’s footer, or **Adjust tomorrow** at the bottom of Tomorrow Prep) can mark Normal, Got a Day Off, or Unavailable / Off Grid, and can set that day’s training time. Live Today times must be from now onward; tomorrow and past days can use any time. A chosen time rebuilds Smart Timing around a pre-workout meal, bicarb/salt cue, the session, and a post-workout meal. **Edit past day** lets you correct a completed day. Day overrides live in `totem.schedule` and travel with the backup.
 
 ## Clean Food
 Eat has two pills: **Plan** (the existing meal plan) and **Clean Food**. The choice is saved with the rest of the tab state in `totem.nav` / `sessionStorage`, so a pull-to-refresh stays on Clean Food.

@@ -17,12 +17,14 @@ import {
   setFormOk, setUnlocked, toggleTick as toggleIntensityTick, methodsFor,
 } from "./intensity.js";
 import {
-  SCHEDULE_KEY, loadSchedule, isDefaultShift, isDayRota, scheduleLabel, rotaMealPhase, rotaCue, cycleSessionKeys,
+  SCHEDULE_KEY, loadSchedule, saveSchedule, cloneSchedule, isDefaultShift, isDayRota, isShiftWorkDay,
+  scheduleLabel, scheduleSubtitle, rotaMealPhase, rotaCue, cycleSessionKeys,
   plannedKey, queueKeys, advanceQueue, setQueueToKey, noteFinishedSession,
-  applySplit, setPattern, setShiftPreset, toggleTrainDay,
-  setDaysOn, setDaysOff, setCycleStart, setWorkPhase, setRotaToday,
+  draftPattern, draftShiftPreset, draftSplit, draftTrainDay, draftDaysOn, draftDaysOff,
+  draftCycleStart, draftWorkPhase, draftRotaToday, draftQueueToKey, draftAdvanceQueue,
+  scheduleChanged, isMajorScheduleChange,
   schedulePillHTML, scheduleSheetHTML, flexQueueCardHTML,
-  getOverride, isUnavailableDay, dayTrainTime, setDayOverride, trainTimeAllowed,
+  getOverride, isUnavailableDay, dayTrainTime, setDayOverride, replaceDayOverride, dayDraftFrom, trainTimeAllowed,
   adjustDayControlsHTML, adjustSheetHTML, pastDaySheetHTML, adaptedBadgeHTML,
 } from "./schedule.js";
 
@@ -264,10 +266,39 @@ function sessionDayType(key) {
   if (SESSIONS[key] && key !== "core" && key !== "ferry" && key !== "deload") return "train";
   return "rest";
 }
-const todayHeadPill = () => (isDefaultShift() ? PHASES[phaseIndex()] : scheduleLabel());
+function todayDayState(date = new Date()) {
+  const key = iso(date);
+  const o = getOverride(key);
+  if (o?.mode === "unavailable" || o?.outcome === "unavailable") return "Unavailable";
+  if (o?.mode === "off" || o?.outcome === "off") return "Day Off";
+  if (o?.trainTime) return `Adapted · ${o.trainTime}`;
+  if (isDefaultShift()) return PHASES[phaseIndex(date)];
+  if (isDayRota()) {
+    const s = loadSchedule();
+    if (!isShiftWorkDay(s, date)) return "Day Off";
+    return s.workPhase === 1 ? "Lates" : "Earlies";
+  }
+  const sess = plannedSession(date);
+  return sess ? SESSIONS[sess].name : "Rest day";
+}
 function todayTopHTML(today) {
-  return `<div class="row between today-head"><h1 class="today-greet">${greeting()}, Craig</h1><span class="pill">${esc(todayHeadPill())}</span></div>
-    <div class="today-actions">${schedulePillHTML(esc)}${adjustDayControlsHTML(today)}</div>`;
+  return `<div class="row between today-head"><h1 class="today-greet">${greeting()}, Craig</h1><span class="pill">${esc(todayDayState())}</span></div>`;
+}
+function scheduleDayFooterHTML(today) {
+  return `<section class="sched-day">
+    <div class="sched-day-head"><h3>Schedule &amp; Day</h3><p class="muted small">${esc(scheduleSubtitle())}</p></div>
+    <div class="sched-day-actions">
+      <button type="button" class="chip" data-act="schedopen">Change schedule</button>
+      <button type="button" class="chip" data-act="adjustopen" data-v="${today}">Adjust today</button>
+      <button type="button" class="chip" data-act="pastopen">Edit past day</button>
+    </div>
+  </section>`;
+}
+function tomorrowAdjustFooterHTML(date) {
+  return `<section class="sched-day">
+    <div class="sched-day-head"><h3>Schedule &amp; Day</h3><p class="muted small">${esc(scheduleSubtitle())}</p></div>
+    ${adjustDayControlsHTML(date, "Adjust tomorrow")}
+  </section>`;
 }
 function swapSessionHTML(key) {
   let h = `<button type="button" class="chip swap-toggle" data-act="swaptoggle">Swap session ${swapOpen ? "▴" : "▾"}</button>`;
@@ -295,6 +326,64 @@ function afterScheduleChange() {
   delete S.sessionOverride[iso(tomorrowDate())];
   save();
   render();
+}
+function discardScheduleDrafts() {
+  schedDraft = null;
+  schedConfirm = false;
+  dayDraft = null;
+}
+function ensureDayDraft() {
+  if (!dayDraft || dayDraft.dateIso !== adjustDate) dayDraft = dayDraftFrom(adjustDate);
+}
+function applyDayDraft() {
+  ensureDayDraft();
+  if (dayDraft.trainTime && !trainTimeAllowed(adjustDate, dayDraft.trainTime)) {
+    adjustError = "Pick a time from now onward";
+    render();
+    return;
+  }
+  replaceDayOverride(adjustDate, {
+    mode: dayDraft.mode || "normal",
+    trainTime: dayDraft.trainTime || null,
+    note: dayDraft.note || "",
+    outcome: dayDraft.outcome || null,
+  });
+  discardScheduleDrafts();
+  overlay = null;
+  adjustError = "";
+  render();
+}
+function applyPastDraft() {
+  ensureDayDraft();
+  replaceDayOverride(adjustDate, {
+    mode: dayDraft.mode || "normal",
+    trainTime: dayDraft.trainTime || null,
+    note: dayDraft.note || "",
+    outcome: dayDraft.outcome || null,
+  });
+  discardScheduleDrafts();
+  overlay = null;
+  adjustError = "";
+  render();
+}
+function saveScheduleDraft() {
+  const live = loadSchedule();
+  const next = schedDraft || live;
+  if (!scheduleChanged(live, next)) {
+    discardScheduleDrafts();
+    overlay = null;
+    render();
+    return;
+  }
+  if (isMajorScheduleChange(live, next) && !schedConfirm) {
+    schedConfirm = true;
+    render();
+    return;
+  }
+  saveSchedule(next);
+  discardScheduleDrafts();
+  overlay = null;
+  afterScheduleChange();
 }
 const calibrationDay = () => daysBetween(S.startDate, iso(new Date())) + 1;
 const inCalibration = () => calibrationDay() <= 7;
@@ -839,6 +928,7 @@ function viewTodaySimple() {
   } else {
     h += `<button class="btn ghost block" data-act="simplemore" data-k="today">Show full plan</button>`;
   }
+  h += scheduleDayFooterHTML(today);
   return h;
 }
 function viewToday() {
@@ -878,8 +968,8 @@ function viewToday() {
   if (S.lastSummary && !S.active) h += summaryCard(S.lastSummary);
   if (!S.active) h += callusLogCard();
   h += backupNudge();
-  h += `<button type="button" class="chip past-link" data-act="pastopen">Edit past day / Keep log factual</button>`;
   h += `<p class="muted small" style="text-align:center">${esc(QUOTES[new Date().getDate() % QUOTES.length])}</p>`;
+  h += scheduleDayFooterHTML(today);
   return h;
 }
 function summaryCard(sm) {
@@ -1019,7 +1109,7 @@ document.addEventListener("pointermove", (ev) => {
 const endDrag = () => { if (drag && dragged) spinTo(Math.round(X.angle / 90) * 90); drag = null; };
 document.addEventListener("keydown", (ev) => {
   if (ev.key !== "Escape" || !overlay) return;
-  if (overlay.startsWith("lib:") || overlay === "schedule" || overlay === "adjust" || overlay === "past") { overlay = null; adjustError = ""; render(); }
+  if (overlay.startsWith("lib:") || overlay === "schedule" || overlay === "adjust" || overlay === "past") { discardScheduleDrafts(); overlay = null; adjustError = ""; render(); }
   else if (overlay === "breath") closeBreath();
 });
 document.addEventListener("pointerup", endDrag); document.addEventListener("pointercancel", endDrag);
@@ -1234,6 +1324,9 @@ let trainView = NAV_BOOT.trainView === "posture" ? "posture" : "workout";  // Tr
 let adjustDate = iso(new Date());
 let adjustPast = false;
 let adjustError = "";
+let schedDraft = null;
+let schedConfirm = false;
+let dayDraft = null;
 let swapOpen = false;
 let breathSafeOpen = false;
 let postureOpen = "";  // tap-to-expand Why + Form cue on a posture drill; in-memory only
@@ -1771,13 +1864,11 @@ function tomorrowPrepCard(simple = false) {
   if (simple) {
     return `<div class="card ${ready ? "ready" : ""}"><div class="row between"><h3>Tomorrow</h3><span class="pill ${ready ? "solid" : ""}">${ready ? "Ready" : esc(sessPill)}</span></div>
       <p class="muted small">${sessLine}. Pack protein and daily supplements tonight.</p>
-      <button class="btn ghost block" data-act="tab" data-v="tomorrow">${ready ? "Ready for tomorrow" : "Open Tomorrow"}</button>
-      ${adjustDayControlsHTML(date, "Adjust tomorrow")}</div>`;
+      <button class="btn ghost block" data-act="tab" data-v="tomorrow">${ready ? "Ready for tomorrow" : "Open Tomorrow"}</button></div>`;
   }
   return `<div class="card ${ready ? "ready" : ""}"><div class="row between"><h3>Pack for tomorrow</h3><span class="pill ${ready ? "solid" : ""}">${ready ? "Ready" : esc(sessPill)}</span></div>
     <p class="muted small">${sessLine}. Food, supplements and kit — tick them off tonight.${total ? ` ${done} of ${total} packed.` : ""}</p>
-    <button class="btn primary block" data-act="tab" data-v="tomorrow">${ready ? "Ready for tomorrow" : "Open Tomorrow"}</button>
-    ${adjustDayControlsHTML(date, "Adjust tomorrow")}</div>`;
+    <button class="btn primary block" data-act="tab" data-v="tomorrow">${ready ? "Ready for tomorrow" : "Open Tomorrow"}</button></div>`;
 }
 function viewTomorrowSimple() {
   if (!PLAN) return `<h1>Tomorrow</h1><div class="card"><p class="muted">Loading the plan… open TOTEM once with signal.</p></div>`;
@@ -1790,7 +1881,6 @@ function viewTomorrowSimple() {
   const flex = loadSchedule().pattern === "flex";
   let h = `<div class="row between"><h1>Tomorrow</h1><span class="pill">${esc(isDefaultShift() ? phaseLabel(dp.pi) : scheduleLabel())}</span></div>`;
   h += `<p class="muted small">${tmr.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "short" })} · Simple Mode${isDayRota() ? ` · ${esc(rotaCue(loadSchedule(), tmr))}` : ""}</p>`;
-  h += adjustDayControlsHTML(date, "Adjust tomorrow");
   h += `<div class="card express"><div class="row between"><h2>${flex ? (t ? `Flexible: Next Up · ${esc(t.name)}` : "Flexible") : (t ? esc(t.name) : "Rest day")}</h2><span class="pill solid">${t ? "Express option" : "Rest"}</span></div>
     <p class="muted">${t ? `${esc(xp.name)} · 15–20 min if energy is low. Full session is ${esc(t.mins)}.` : "Walk, stretch, drink water. Optional Express blood-pump."}</p>
     ${expressList(xp.items)}</div>`;
@@ -1801,13 +1891,20 @@ function viewTomorrowSimple() {
     ${extra.length ? `<p class="muted small">Training extras stay on the full pack list.</p>` : ""}</div>`;
   h += tomorrowTimingCard();
   h += `<button class="btn ghost block" data-act="simplemore" data-k="tomorrow">Show full pack list</button>`;
+  h += tomorrowAdjustFooterHTML(date);
   return h;
 }
 function viewTomorrow() {
   if (!PLAN) return `<h1>Tomorrow</h1><div class="card"><p class="muted">Loading the plan… open TOTEM once with signal.</p></div>`;
   if (isSimple() && !simpleOpen.tomorrow) return viewTomorrowSimple();
-  const h = viewTomorrowFull();
-  return isSimple() ? h + `<button class="btn ghost block" data-act="simplemore" data-k="tomorrow">Hide full pack list</button>` : h;
+  if (isSimple() && simpleOpen.tomorrow) {
+    const full = viewTomorrowFull();
+    const marker = `<section class="sched-day">`;
+    const i = full.lastIndexOf(marker);
+    if (i >= 0) return full.slice(0, i) + `<button class="btn ghost block" data-act="simplemore" data-k="tomorrow">Hide full pack list</button>` + full.slice(i);
+    return full + `<button class="btn ghost block" data-act="simplemore" data-k="tomorrow">Hide full pack list</button>`;
+  }
+  return viewTomorrowFull();
 }
 function viewTomorrowFull() {
   if (!PLAN) return `<h1>Tomorrow</h1><div class="card"><p class="muted">Loading the plan… open TOTEM once with signal.</p></div>`;
@@ -1822,7 +1919,6 @@ function viewTomorrowFull() {
   const flex = loadSchedule().pattern === "flex";
   let h = `<div class="row between"><h1>Tomorrow</h1><span class="pill">${esc(isDefaultShift() ? phaseLabel(dp.pi) : scheduleLabel())}</span></div>`;
   h += `<p class="muted">${tmr.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "short" })}${isDefaultShift() && dp.shift ? ` · Shift ${esc(dp.shift)}` : ""}${isDayRota() ? ` · ${esc(rotaCue(loadSchedule(), tmr))}` : ""}${flex ? " · Flexible: Next Up" : ""}</p>`;
-  h += adjustDayControlsHTML(date, "Adjust tomorrow");
   if (ready) h += `<div class="card ready"><div class="row between"><h2>Ready for tomorrow</h2><span class="pill solid">Packed</span></div><p class="muted small">Bag, food and supplements are ticked. Morning is just shoes and go.</p></div>`;
   h += `<div class="card"><div class="row between"><h2>${flex ? (t ? `Next Up · ${esc(t.name)}` : "Flexible") : (t ? esc(t.name) : "Rest day")}</h2><span class="pill ${dp.type === "rest" ? "" : "solid"}">${esc(tomorrowTypePill(t, dp.type))}</span></div>
     <p class="muted">${t ? `${esc(t.sub)} · ${esc(t.mins)}` : "Walk, stretch, drink water. Pack tomorrow’s food tonight."}${trainSlot ? ` · Train ${esc(trainSlot.time)}` : ""}</p>`;
@@ -1843,6 +1939,7 @@ function viewTomorrowFull() {
   h += `<div class="card ${ready ? "ready" : ""}"><div class="row between"><h3>${ready ? "Ready for tomorrow" : "Pack checklist"}</h3><span class="pill ${ready ? "solid" : ""}">${done} / ${list.length}</span></div>
     <p class="muted small">${ready ? "Everything for tomorrow is packed." : "Tick each item as it goes in the bag. This list resets tomorrow night."}</p>
     ${done ? `<button class="chip" data-act="clearpack">Clear ticks</button>` : ""}</div>`;
+  h += tomorrowAdjustFooterHTML(date);
   return h;
 }
 
@@ -1883,9 +1980,9 @@ function renderOverlay() {
   }
   if (overlay === "backup" && bkPending) { o.innerHTML = backupSheet(); return; }
   if (overlay === "restore" && bkRestore) { o.innerHTML = restoreSheet(); return; }
-  if (overlay === "schedule") { o.innerHTML = scheduleSheetHTML({ esc, sessions: SESSIONS, schedule: loadSchedule() }); return; }
-  if (overlay === "adjust") { o.innerHTML = adjustSheetHTML({ esc, dateIso: adjustDate, past: false, error: adjustError }); return; }
-  if (overlay === "past") { o.innerHTML = `${pastDaySheetHTML({ esc, dateIso: adjustDate, error: adjustError })}`; return; }
+  if (overlay === "schedule") { o.innerHTML = scheduleSheetHTML({ esc, sessions: SESSIONS, schedule: schedDraft || loadSchedule(), confirmPending: schedConfirm }); return; }
+  if (overlay === "adjust") { o.innerHTML = adjustSheetHTML({ esc, dateIso: adjustDate, past: false, error: adjustError, draft: dayDraft }); return; }
+  if (overlay === "past") { o.innerHTML = `${pastDaySheetHTML({ esc, dateIso: adjustDate, error: adjustError, draft: dayDraft })}`; return; }
   if (overlay === "settings") {
     const st = S.settings;
     o.innerHTML = `<div class="overlay"><div class="wrap">
@@ -2150,7 +2247,7 @@ document.addEventListener("click", (ev) => {
   else if (a === "xstep") spinTo(Math.round(X.angle / 90) * 90 + Number(b.dataset.d));
   else if (a === "libfilter") { libFilter[b.dataset.k] = libFilter[b.dataset.k] === v ? "" : v; render(); }
   else if (a === "lib") { overlay = "lib:" + v; renderOverlay(); }
-  else if (a === "close") { overlay = null; render(); }
+  else if (a === "close") { discardScheduleDrafts(); overlay = null; render(); }
   else if (a === "deload") { S.settings.deload = !S.settings.deload; save(); render(); }
   else if (a === "light") { S.settings.light = !S.settings.light; save(); render(); }
   else if (a === "accent") { S.settings.accent = v; save(); render(); }
@@ -2160,26 +2257,35 @@ document.addEventListener("click", (ev) => {
   else if (a === "cfopen") { cleanOpen = cleanOpen === v ? "" : v; render(); }
   else if (a === "sciwhy") { scienceOpen = !scienceOpen; render(); }
   else if (a === "trainview") { trainView = v === "posture" ? "posture" : "workout"; postureOpen = ""; intensityOpen = ""; intensityEx = ""; stopRestPauseTimer(); saveNav(); render(); scrollTo(0, 0); }
-  else if (a === "schedopen") { overlay = "schedule"; render(); }
-  else if (a === "adjustopen") { adjustDate = v || iso(new Date()); adjustPast = false; adjustError = ""; overlay = "adjust"; render(); }
-  else if (a === "pastopen") { const y = addDays(new Date(), -1); adjustDate = iso(y); adjustPast = true; adjustError = ""; overlay = "past"; render(); }
+  else if (a === "schedopen") { schedDraft = cloneSchedule(); schedConfirm = false; overlay = "schedule"; render(); }
+  else if (a === "adjustopen") { adjustDate = v || iso(new Date()); adjustPast = false; adjustError = ""; dayDraft = dayDraftFrom(adjustDate); overlay = "adjust"; render(); }
+  else if (a === "pastopen") { const y = addDays(new Date(), -1); adjustDate = iso(y); adjustPast = true; adjustError = ""; dayDraft = dayDraftFrom(adjustDate); overlay = "past"; render(); }
   else if (a === "swaptoggle") { swapOpen = !swapOpen; render(); }
   else if (a === "breathsafe") { breathSafeOpen = !breathSafeOpen; render(); }
-  else if (a === "daymode") { setDayOverride(adjustDate, { mode: v }); adjustError = ""; render(); }
+  else if (a === "daymode") { ensureDayDraft(); dayDraft.mode = v; adjustError = ""; render(); }
   else if (a === "daypill") {
     if (!trainTimeAllowed(adjustDate, v)) { adjustError = "Pick a time from now onward"; render(); return; }
-    setDayOverride(adjustDate, { trainTime: v }); adjustError = ""; render();
+    ensureDayDraft(); dayDraft.trainTime = v; adjustError = ""; render();
   }
-  else if (a === "daytimeclear") { setDayOverride(adjustDate, { trainTime: null }); adjustError = ""; render(); }
-  else if (a === "dayout") { setDayOverride(adjustDate, { outcome: v, mode: v === "trained" ? (getOverride(adjustDate)?.mode || "normal") : v }); adjustError = ""; render(); }
-  else if (a === "schedpat") { setPattern(v); afterScheduleChange(); }
-  else if (a === "schedshift") { setShiftPreset(v); afterScheduleChange(); }
-  else if (a === "schedsplit") { applySplit(v); afterScheduleChange(); }
-  else if (a === "schedday") { toggleTrainDay(v); afterScheduleChange(); }
-  else if (a === "schedfour") { setRotaToday(v); afterScheduleChange(); }
-  else if (a === "schedwork") { setWorkPhase(v); afterScheduleChange(); }
-  else if (a === "schedpick") { setQueueToKey(v); afterScheduleChange(); }
-  else if (a === "schedadvance") { advanceQueue(); afterScheduleChange(); toast("Queue advanced. Next session is up."); }
+  else if (a === "daytimeclear") { ensureDayDraft(); dayDraft.trainTime = null; adjustError = ""; render(); }
+  else if (a === "dayout") { ensureDayDraft(); dayDraft.outcome = v; dayDraft.mode = v === "trained" ? (dayDraft.mode || "normal") : v; adjustError = ""; render(); }
+  else if (a === "dayapply") { applyDayDraft(); }
+  else if (a === "pastsave") { applyPastDraft(); }
+  else if (a === "schedpat") { schedDraft = draftPattern(v, schedDraft || loadSchedule()); schedConfirm = false; render(); }
+  else if (a === "schedshift") { schedDraft = draftShiftPreset(v, schedDraft || loadSchedule()); schedConfirm = false; render(); }
+  else if (a === "schedsplit") { schedDraft = draftSplit(v, schedDraft || loadSchedule()); schedConfirm = false; render(); }
+  else if (a === "schedday") { schedDraft = draftTrainDay(v, schedDraft || loadSchedule()); schedConfirm = false; render(); }
+  else if (a === "schedfour") { schedDraft = draftRotaToday(v, schedDraft || loadSchedule()); schedConfirm = false; render(); }
+  else if (a === "schedwork") { schedDraft = draftWorkPhase(v, schedDraft || loadSchedule()); schedConfirm = false; render(); }
+  else if (a === "schedpick") {
+    if (overlay === "schedule") { schedDraft = draftQueueToKey(v, schedDraft || loadSchedule()); schedConfirm = false; render(); }
+    else { setQueueToKey(v); afterScheduleChange(); }
+  }
+  else if (a === "schedadvance") {
+    if (overlay === "schedule") { schedDraft = draftAdvanceQueue(schedDraft || loadSchedule()); schedConfirm = false; render(); toast("Queue staged. Save schedule to apply."); }
+    else { advanceQueue(); afterScheduleChange(); toast("Queue advanced. Next session is up."); }
+  }
+  else if (a === "schedsave") { saveScheduleDraft(); }
   else if (a === "intform") { const p = loadIntensity(); setFormOk(!p.formOk); if (!loadIntensity().unlocked) { intensityOpen = ""; intensityEx = ""; stopRestPauseTimer(); } render(); }
   else if (a === "intunlock") {
     const p = loadIntensity();
@@ -2222,27 +2328,29 @@ document.addEventListener("change", (ev) => {
   if (t.dataset.act === "phase") { S.settings.anchor = { week: iso(mondayOf(new Date())), phase: Number(t.value) }; delete S.settings.weekOverride[iso(mondayOf(new Date()))]; save(); render(); }
   if (t.dataset.act === "twork" && t.value) setTiming({ workout: t.value });
   if (t.dataset.act === "tbed" && t.value) setTiming({ bedtime: t.value });
-  if (t.dataset.act === "schedon" && t.value) { setDaysOn(t.value); afterScheduleChange(); }
-  if (t.dataset.act === "schedoff" && t.value) { setDaysOff(t.value); afterScheduleChange(); }
-  if (t.dataset.act === "schedstart" && t.value) { setCycleStart(t.value); afterScheduleChange(); }
+  if (t.dataset.act === "schedon" && t.value) { schedDraft = draftDaysOn(t.value, schedDraft || loadSchedule()); schedConfirm = false; render(); }
+  if (t.dataset.act === "schedoff" && t.value) { schedDraft = draftDaysOff(t.value, schedDraft || loadSchedule()); schedConfirm = false; render(); }
+  if (t.dataset.act === "schedstart" && t.value) { schedDraft = draftCycleStart(t.value, schedDraft || loadSchedule()); schedConfirm = false; render(); }
   if (t.dataset.act === "daytime") {
-    if (!t.value) { setDayOverride(adjustDate, { trainTime: null }); adjustError = ""; render(); return; }
-    if (!trainTimeAllowed(adjustDate, t.value)) { adjustError = "Pick a time from now onward"; render(); return; }
-    setDayOverride(adjustDate, { trainTime: t.value }); adjustError = ""; render();
+    ensureDayDraft();
+    if (!t.value) { dayDraft.trainTime = null; adjustError = ""; render(); return; }
+    if (overlay !== "past" && !trainTimeAllowed(adjustDate, t.value)) { adjustError = "Pick a time from now onward"; render(); return; }
+    dayDraft.trainTime = t.value; adjustError = ""; render();
   }
-  if (t.dataset.act === "daynote") { setDayOverride(adjustDate, { note: t.value }); }
+  if (t.dataset.act === "daynote") { ensureDayDraft(); dayDraft.note = t.value; }
   if (t.dataset.act === "pastdate" && t.value) {
     const today = iso(new Date());
     adjustDate = t.value > today ? today : t.value;
     adjustPast = adjustDate < today;
     overlay = adjustPast ? "past" : "adjust";
+    dayDraft = dayDraftFrom(adjustDate);
     adjustError = "";
     render();
   }
 });
 document.addEventListener("input", (ev) => {
   if (ev.target && ev.target.id === "callusNote") setCallusNote(ev.target.value);
-  if (ev.target && ev.target.dataset.act === "daynote") setDayOverride(adjustDate, { note: ev.target.value });
+  if (ev.target && ev.target.dataset.act === "daynote") { ensureDayDraft(); dayDraft.note = ev.target.value; }
 });
 
 // ---------- offline ----------

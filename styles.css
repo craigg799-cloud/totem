@@ -40,13 +40,17 @@ main { flex: 1; padding: 16px 16px 108px; display: flex; flex-direction: column;
 h1 { font-size: 26px; line-height: 1.15; margin: 0; font-weight: 650; }
 .today-greet { font-size: 18px; font-weight: 600; line-height: 1.2; }
 .today-head { align-items: center; }
-.today-actions { display: flex; align-items: stretch; gap: 8px; }
-.today-actions .chip { flex: 1; min-width: 0; min-height: 36px; display: inline-flex; align-items: center; justify-content: center;
-  text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12px; padding: 7px 10px; }
 .swap-toggle { align-self: flex-start; }
 .swap-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .swap-grid .chip { width: 100%; text-align: center; min-height: 40px; }
-.past-link { align-self: flex-start; }
+.sched-day { display: flex; flex-direction: column; gap: 10px; padding: 16px 0 4px; border-top: 1px solid rgba(255,255,255,0.08); }
+.sched-day-head { display: flex; flex-direction: column; gap: 2px; }
+.sched-day-head h3 { font-size: 15px; }
+.sched-day-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.sched-day-actions .chip, .sched-day > .chip { width: 100%; min-height: 44px; display: inline-flex; align-items: center; justify-content: center;
+  text-align: center; font-size: 12px; padding: 8px 6px; }
+.sheet-actions { display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px; padding-top: 8px; }
+.sheet-actions .btn { min-height: 46px; }
 h2 { font-size: 19px; margin: 0; font-weight: 650; }
 h3 { font-size: 16px; margin: 0; font-weight: 600; }
 p { margin: 0; line-height: 1.45; }
