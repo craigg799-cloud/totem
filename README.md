@@ -7,7 +7,7 @@ Craig's offline-first training PWA. Plain static files, no build step, no server
     open http://localhost:8765/
 
 ## What's inside
-- `index.html`, `styles.css`, `js/app.js`, `js/breath.js`, `js/cleanfood.js`, `js/posture.js`, `js/intensity.js`, `js/schedule.js`, `js/hold.js`: the app (Today, Daily Science Tip, Schedule & Split, Tomorrow pack list, Train, Posture check-in, Pro Finishers, Eat, Clean Food guide, Smart Timing, Simple / Pro mode, rest timer, hold timer, guided breathing, Focus, Settings, backup). Reloading (pull-to-refresh, manual reload, or a service-worker update) stays on the tab and Eat / Train sub-view you were on, including when an installed PWA reloads `start_url` or the original shortcut URL.
+- `index.html`, `styles.css`, `js/app.js`, `js/breath.js`, `js/cleanfood.js`, `js/posture.js`, `js/intensity.js`, `js/schedule.js`, `js/hold.js`: the app (Today, Daily Science Tip, Schedule & Split, Tomorrow pack list, Train, Posture check-in, Pro Finishers, Eat, Clean Food guide, Smart Timing, Simple / Pro mode, rest timer, hold timer, guided breathing, Focus, Settings, backup). Reloading (pull-to-refresh, manual reload, or a service-worker update) stays on the tab and Eat / Progress sub-view you were on, including when an installed PWA reloads `start_url` or the original shortcut URL.
 - `data/plan.json`: **the synced plan**: meals, phase timings, shop items, tips, sessions, week plan, quotes
 - `js/plan.js`: exercise metadata and calibration seeds, plus a bundled fallback copy of sessions, week plan and quotes
 - `js/library.js`: the 31 exercise loops (generated from `exercises/exercises.json`)
@@ -65,7 +65,7 @@ Open the **Tomorrow** tab in the evening. It shows the next session (with target
 The header has a one-tap **Simple | Pro** switch. The choice is saved in `localStorage` as `totem.mode` (default **Pro**) and updates the screen immediately.
 
 - **Pro** is the full TOTEM view: complete sessions, history weights, Tomorrow pack list, meal plan, macros and supplement checklist.
-- **Simple** is for low-energy days. Today and Train offer a **15–20 min Express** session taken from that day’s planned workout (3–4 moves, 2 sets). Eat and Tomorrow show protein plus the core daily supplements. Extra detail stays one tap away. An Express session still saves to history and counts as showing up; it is labelled Express.
+- **Simple** is for low-energy days. Today offers a **15–20 min Express** session taken from that day’s planned workout (3–4 moves, 2 sets). Train is the same workout screen in both modes. Eat and Tomorrow show protein plus the core daily supplements. Extra detail stays one tap away. An Express session still saves to history and counts as showing up; it is labelled Express. The **Simple | Pro** switch is hidden on Train.
 
 Switching mode never reloads the page and does not wipe a session in progress.
 
@@ -80,7 +80,7 @@ The shift rota itself is set on the phone: Settings → Shift rotation sets the 
 Earlies → Lates → Week off. "This week is" on the Eat tab swaps a single week.
 
 ## Schedule & Split
-Today keeps a concise daily brief at the top: greeting plus the day-state badge (`Earlies`, `Day Off`, `Unavailable`, or `Adapted · 17:30`). Change controls sit in **Schedule & Day** at the bottom of the Today scroll, just above the footer: **Change schedule**, **Adjust today**, and **Edit past day**. Train still has a compact **Schedule** pill. Out of the box the schedule stays on Craig’s **Shift Rotation (2 on / 1 off)** with the existing Home / Ferry / Gym week. The picker can switch to:
+Today keeps a concise daily brief at the top: greeting plus the day-state badge (`Earlies`, `Day Off`, `Unavailable`, or `Adapted · 17:30`). **Change schedule**, **Adjust today**, and **Edit past day** now live in Settings (top-right gear). Today and Tomorrow stay free of schedule-change clutter. Train no longer shows a Schedule pill, so the shift pattern cannot be changed between sets. Out of the box the schedule stays on Craig’s **Shift Rotation (2 on / 1 off)** with the existing Home / Ferry / Gym week. The picker can switch to:
 
 - **Shift Rotation:** keep Craig’s **2 on / 1 off** week cycle, or pick **2 on / 2 off**, **4 on / 4 off**, or **Custom** (`Days on` / `Days off` from 1–28 plus a cycle start date). On days use short sessions; off days use gym sessions. Meal and Tomorrow Prep cues follow work days vs off days.
 - **Standard Weekly:** Full Body (3-day, Mon / Wed / Fri), Upper / Lower (4-day, Mon / Tue / Thu / Fri), or Push / Pull / Legs (3-day or 6-day). Training days can be toggled.
@@ -90,7 +90,7 @@ The choice and queue pointer live under `totem.schedule` and travel with the Goo
 
 Schedule and day sheets are pocket-proof: tapping a pattern, split, day type, or time only stages a draft. Closing the sheet discards those taps. **Adjust day** writes only on **Apply to day**. **Schedule & Split** writes only on **Save schedule**, and a pattern, split, or rotation change needs a second **Confirm schedule change** tap. **Log / Alter Completed Day** writes only on **Save**.
 
-**Adjust day** (from Today’s footer, or **Adjust tomorrow** at the bottom of Tomorrow Prep) can mark Normal, Got a Day Off, or Unavailable / Off Grid, and can set that day’s training time. Live Today times must be from now onward; tomorrow and past days can use any time. A chosen time rebuilds Smart Timing around a pre-workout meal, bicarb/salt cue, the session, and a post-workout meal. **Edit past day** lets you correct a completed day. Day overrides live in `totem.schedule` and travel with the backup.
+**Adjust day** (from Settings → **Adjust today**, or **Edit past day**) can mark Normal, Got a Day Off, or Unavailable / Off Grid, and can set that day’s training time. Live Today times must be from now onward; tomorrow and past days can use any time. A chosen time rebuilds Smart Timing around a pre-workout meal, bicarb/salt cue, the session, and a post-workout meal. **Edit past day** lets you correct a completed day. Day overrides live in `totem.schedule` and travel with the backup.
 
 ## Clean Food
 Eat has two pills: **Plan** (the existing meal plan) and **Clean Food**. The choice is saved with the rest of the tab state in `totem.nav` / `sessionStorage`, so a pull-to-refresh stays on Clean Food.
@@ -101,19 +101,19 @@ Eat has two pills: **Plan** (the existing meal plan) and **Clean Food**. The cho
 The notes are general kitchen guidance, not medical or dietetic advice.
 
 ## Alignment & Posture Check-In
-Train has two pills: **Workout** (the existing session screen) and **Posture**. The choice is saved with the rest of the tab state in `totem.nav` / `sessionStorage`, so a pull-to-refresh stays on Posture.
+Progress has a compact **Progress | Posture** toggle. Progress is the default. Posture holds the Alignment & Posture Check-In. The choice is saved with the rest of the tab state in `totem.nav` / `sessionStorage`, so a pull-to-refresh stays on Posture.
 
 Toggle the areas that feel tight, stiff, or in need of attention. TOTEM then builds a short corrective warm-up. Daily ticks reset each day. Selections live under `totem.posture` and travel with the Google Drive backup.
 
 - **Simple Mode:** a 3–5 min Quick Reset with the top 3–4 drills, clear rep or hold targets, and checkboxes.
 - **Pro Mode:** full Check-In toggles, optional Stature & limb proportions setup cues, and tap-to-expand Why + Form cue plus DIY / Equipment notes on every drill.
 
-When one or more areas are selected, Workout shows a single compact cue (`Posture warm-up: 3 drills ready →`) that jumps to Posture.
+When one or more areas are selected, Train shows a single compact cue (`Posture warm-up: 3 drills ready →`) that jumps to Posture inside Progress.
 
 The notes are general mobility and movement-prep guidance, not medical or diagnostic advice. Stop if you feel sharp pain, pinching, or numbness, and see a physio or GP for persistent pain or injury.
 
-## Pro Finishers (Lengthened Partials & Rest-Pause)
-Pro Mode only. Train → Workout shows a compact **Pro Finishers** strip. Tick **Baseline form and control are solid**, then unlock. Simple Mode stays unchanged: no strip and no badges.
+## Finishers (Lengthened Partials & Rest-Pause)
+Train is one workout screen in both Simple and Pro. The header **Simple | Pro** toggle is hidden on Train and stays available on Today, Tomorrow, Eat, and Progress. Before a session starts, Train opens on the body map and today’s workout start card. The Focus streak lives on Progress. **Log Focus** and the collapsed **Finishers (optional) ▾** row sit at the bottom of Train. Tap Finishers open, tick **Baseline form and control are solid**, then unlock.
 
 When unlocked, eligible exercises show small tap-to-expand badges:
 - **+ Partials** on safe stretched-position moves (heel-elevated or deep squats, leg press, calf raises, RDLs and hamstring curls, machine presses, rows and pulldowns, overhead extensions). Never on unspotted heavy axial free-weight lifts such as the barbell squat.
@@ -176,13 +176,13 @@ Using −15s / +15s remembers the new length for that exercise in `localStorage`
 The running timer is stored under `totem.rest.run` as an end timestamp, so a reload or a hidden tab shows the right remaining time (or GO). While it runs the app asks for a screen wake lock, and, if notification permission is granted, asks the service worker to show a notification at the end. The first time a timer runs, a small question inside the card asks once whether to allow notifications. During rest, **Breathe through rest** opens Between-Set Recovery breathing without stopping the rest countdown.
 
 ## Guided breathing
-Today and Train open a **Guided breathing** panel with a pacing ring, phase text (`Inhale` / `Hold` / `Exhale`), countdown, and Start / Pause / Reset. Three safe protocols:
+During a live session, Train shows the current exercise, a live **time into workout** clock, and one **Focus** button. Tap **Focus** to open **Focus & Breathing**: a select wheel of the guided protocols plus hard-day Focus logging. The option best suited to the current workout sits at the top, labelled **Recommended** / **Best for this workout**. Start launches the pacing ring, phase text (`Inhale` / `Hold` / `Exhale`), countdown, and Start / Pause / Reset. Today still opens guided breathing from its compact card. Three safe protocols:
 
 - **Pre-Set Focus** (~50s): 4s inhale / 2s brace hold / 4s exhale before a heavy set.
 - **Between-Set Recovery** (~1 min, or fitted to the rest timer): 4s nasal inhale / 7s slow exhale.
 - **Stamina & Mental Grit** (2–3 min, Pro): box breathing `4-4-4-4`, or a 4s in / 8s out slow-exhale cadence.
 
-Simple Mode offers Pre-Set Focus and Between-Set Recovery only. The panel always shows a safety note: seated or safe standing space only; stop if dizzy; never while driving or in/near water; no forced hyperventilation. Optional gentle vibration and a soft tone mark each phase change.
+Simple Mode offers Pre-Set Focus and Between-Set Recovery only. Pro Mode also lists Mental grit as box breathing or slow exhale. The panel always shows a safety note: seated or safe standing space only; stop if dizzy; never while driving or in/near water; no forced hyperventilation. Optional gentle vibration and a soft tone mark each phase change.
 
 ## Focus
 TOTEM rewards showing up on hard days. After a session is logged (Express counts), tap **Showed up on a hard day** in Pro Mode (**Log Focus**) or **Showed up today** in Simple Mode. Pro Mode can add a one-line note. Today and Progress show the Focus counter and current streak. Pro Progress also lists Focus history. The log lives in `totem.v1` and is included in Google Drive backups.
