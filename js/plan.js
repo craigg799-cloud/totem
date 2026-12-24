@@ -142,6 +142,45 @@ export const SESSIONS = {
   core: { name: "Core + posture", sub: "Core, glutes and posture", mins: "10–15 min", items: [
     S("dead-bug", 2, 8, 12, "each side"), S("bird-dog", 2, 8, 12, "each side"), S("side-plank", 2, 30, 45, "each side"),
     S("hollow-hold", 2, 20, 40), S("banded-side-walk", 2, 12, 20, "each way"), S("wall-angels", 2, 10, 15) ] },
+  fbA: { name: "Full Body A", sub: "Squat, press, row", mins: "40–45 min", items: [
+    S("goblet-squat", 3, 8, 12), S("incline-db-press", 3, 8, 12), S("one-arm-row", 3, 8, 12, "each arm"),
+    S("romanian-deadlift", 3, 8, 10), S("plank", 3, 30, 45) ] },
+  fbB: { name: "Full Body B", sub: "Hinge, dip, pull", mins: "40–45 min", items: [
+    S("romanian-deadlift", 3, 8, 10), S("weighted-dip", 3, 6, 10), S("pull-up", 3, 5, 8),
+    S("walking-lunge", 3, 8, 10, "each leg"), S("dead-bug", 2, 8, 12, "each side") ] },
+  fbC: { name: "Full Body C", sub: "Lunge, overhead, chin", mins: "40–45 min", items: [
+    S("rfess", 3, 8, 10, "each leg"), S("overhead-press", 3, 8, 12), S("chin-up", 3, 5, 10),
+    S("calf-raise", 3, 12, 20), S("side-plank", 2, 30, 45, "each side") ] },
+  upperA: { name: "Upper A", sub: "Press and row", mins: "45–55 min", items: [
+    S("incline-db-press", 4, 6, 10), S("barbell-row", 4, 8, 10), S("overhead-press", 3, 8, 10),
+    S("lat-pulldown", 3, 10, 12), S("lateral-raise", 3, 12, 20), S("dumbbell-curl", 3, 8, 12) ] },
+  lowerA: { name: "Lower A", sub: "Squat and hinge", mins: "45–55 min", items: [
+    S("barbell-squat", 4, 5, 8), S("romanian-deadlift", 3, 8, 10), S("walking-lunge", 3, 8, 10, "each leg"),
+    S("leg-curl", 3, 10, 12), S("calf-raise", 4, 10, 15) ] },
+  upperB: { name: "Upper B", sub: "Dip, pull-up, shoulders", mins: "45–55 min", items: [
+    S("weighted-dip", 4, 6, 10), S("pull-up", 4, 5, 8), S("one-arm-row", 3, 8, 12, "each arm"),
+    S("face-pull", 3, 12, 15), S("overhead-extension", 3, 10, 12), S("hammer-curl", 3, 10, 12) ] },
+  lowerB: { name: "Lower B", sub: "Quads, tendons, calves", mins: "45–55 min", items: [
+    S("goblet-squat", 4, 8, 10), S("rfess", 3, 8, 10, "each leg"), S("sissy-squat", 3, 10, 15),
+    S("single-leg-rdl", 3, 8, 10, "each leg"), S("calf-raise", 4, 12, 20) ] },
+  pushA: { name: "Push A", sub: "Chest, shoulders, triceps", mins: "45–55 min", items: [
+    S("incline-db-press", 4, 6, 10), S("weighted-dip", 3, 6, 10), S("overhead-press", 3, 8, 10),
+    S("lateral-raise", 3, 12, 20), S("overhead-extension", 3, 10, 12) ] },
+  pullA: { name: "Pull A", sub: "Back and biceps", mins: "45–55 min", items: [
+    S("pull-up", 4, 5, 8), S("barbell-row", 4, 8, 10), S("lat-pulldown", 3, 10, 12),
+    S("face-pull", 3, 12, 15), S("dumbbell-curl", 3, 8, 12) ] },
+  legsA: { name: "Legs A", sub: "Squat focus", mins: "50–60 min", items: [
+    S("barbell-squat", 4, 5, 8), S("romanian-deadlift", 3, 8, 10), S("leg-press", 3, 10, 12),
+    S("leg-curl", 3, 10, 12), S("calf-raise", 4, 10, 15) ] },
+  pushB: { name: "Push B", sub: "Press variation", mins: "45–55 min", items: [
+    S("overhead-press", 4, 6, 10), S("incline-db-press", 3, 8, 12), S("pike-push-up", 3, 6, 10),
+    S("lateral-raise", 3, 12, 20), S("diamond-push-up", 3, 8, 12) ] },
+  pullB: { name: "Pull B", sub: "Chin and row", mins: "45–55 min", items: [
+    S("chin-up", 4, 5, 10), S("one-arm-row", 3, 8, 12, "each arm"), S("wide-grip-pull-up", 3, 4, 8),
+    S("face-pull", 3, 12, 15), S("hammer-curl", 3, 10, 12) ] },
+  legsB: { name: "Legs B", sub: "Hinge and single leg", mins: "50–60 min", items: [
+    S("goblet-squat", 4, 8, 10), S("walking-lunge", 3, 8, 10, "each leg"), S("single-leg-rdl", 3, 8, 10, "each leg"),
+    S("sissy-squat", 3, 10, 15), S("calf-raise", 4, 12, 20) ] },
 };
 
 // Weekday plan (0 = Sunday). On-shift weeks are earlies or lates; the third week is off.

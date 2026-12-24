@@ -7,7 +7,7 @@ Craig's offline-first training PWA. Plain static files, no build step, no server
     open http://localhost:8765/
 
 ## What's inside
-- `index.html`, `styles.css`, `js/app.js`, `js/breath.js`, `js/cleanfood.js`, `js/posture.js`, `js/intensity.js`: the app (Today, Daily Science Tip, Tomorrow pack list, Train, Posture check-in, Pro Finishers, Eat, Clean Food guide, Smart Timing, Simple / Pro mode, rest timer, guided breathing, Focus, Settings, backup). Reloading (pull-to-refresh, manual reload, or a service-worker update) stays on the tab and Eat / Train sub-view you were on, including when an installed PWA reloads `start_url` or the original shortcut URL.
+- `index.html`, `styles.css`, `js/app.js`, `js/breath.js`, `js/cleanfood.js`, `js/posture.js`, `js/intensity.js`, `js/schedule.js`: the app (Today, Daily Science Tip, Schedule & Split, Tomorrow pack list, Train, Posture check-in, Pro Finishers, Eat, Clean Food guide, Smart Timing, Simple / Pro mode, rest timer, guided breathing, Focus, Settings, backup). Reloading (pull-to-refresh, manual reload, or a service-worker update) stays on the tab and Eat / Train sub-view you were on, including when an installed PWA reloads `start_url` or the original shortcut URL.
 - `data/plan.json`: **the synced plan**: meals, phase timings, shop items, tips, sessions, week plan, quotes
 - `js/plan.js`: exercise metadata and calibration seeds, plus a bundled fallback copy of sessions, week plan and quotes
 - `js/library.js`: the 31 exercise loops (generated from `exercises/exercises.json`)
@@ -56,7 +56,7 @@ Where things live in `data/plan.json`:
 - `sessions`, `weekPlan`: training sessions (exercise ids must exist in the app's library or the session is ignored) and the session for each weekday.
 
 Things that stay on the phone and are never touched by a plan push: logged sessions, working weights, settings,
-the rota anchor, week swaps, day-type overrides, tomorrow session switches, shop ticks and Focus logs (`localStorage` key `totem.v1`). Tomorrow pack ticks live under `totem.pack.YYYY-MM-DD` (tomorrow’s date) and reset when the date rolls over. Workout time and bedtime live under `totem.timing`. Daily Smart Timing ticks live under `totem.timing.ticks.YYYY-MM-DD`. Breathing cue prefs live under `totem.breath`. Posture check-in areas, stature, and daily drill ticks live under `totem.posture`. Pro Finishers unlock, the baseline-form check, and daily finisher ticks live under `totem.intensity`.
+the rota anchor, week swaps, day-type overrides, tomorrow session switches, shop ticks and Focus logs (`localStorage` key `totem.v1`). Tomorrow pack ticks live under `totem.pack.YYYY-MM-DD` (tomorrow’s date) and reset when the date rolls over. Workout time and bedtime live under `totem.timing`. Daily Smart Timing ticks live under `totem.timing.ticks.YYYY-MM-DD`. Breathing cue prefs live under `totem.breath`. Posture check-in areas, stature, and daily drill ticks live under `totem.posture`. Pro Finishers unlock, the baseline-form check, and daily finisher ticks live under `totem.intensity`. Schedule & Split choice and the flexible queue pointer live under `totem.schedule`.
 
 ## Tomorrow
 Open the **Tomorrow** tab in the evening. It shows the next session (with target sets, reps and weights from your logs), the food to pack, and the supplement and kit checklist. Switch tomorrow’s session — for example Home 1 legs, Home 2 push, or Rest day — and the food and supplements update with it. Tick items as they go in the bag; when every box is ticked the screen shows **Ready for tomorrow**.
@@ -78,6 +78,19 @@ Today shows the next timing window. Tomorrow lists the next day’s cues. Simple
 
 The shift rota itself is set on the phone: Settings → Shift rotation sets the anchor week, and it rolls each Monday
 Earlies → Lates → Week off. "This week is" on the Eat tab swaps a single week.
+
+## Schedule & Split
+Today keeps a concise daily brief at the top: greeting plus the day-state badge (`Earlies`, `Day Off`, `Unavailable`, or `Adapted · 17:30`). Change controls sit in **Schedule & Day** at the bottom of the Today scroll, just above the footer: **Change schedule**, **Adjust today**, and **Edit past day**. Train still has a compact **Schedule** pill. Out of the box the schedule stays on Craig’s **Shift Rotation (2 on / 1 off)** with the existing Home / Ferry / Gym week. The picker can switch to:
+
+- **Shift Rotation:** keep Craig’s **2 on / 1 off** week cycle, or pick **2 on / 2 off**, **4 on / 4 off**, or **Custom** (`Days on` / `Days off` from 1–28 plus a cycle start date). On days use short sessions; off days use gym sessions. Meal and Tomorrow Prep cues follow work days vs off days.
+- **Standard Weekly:** Full Body (3-day, Mon / Wed / Fri), Upper / Lower (4-day, Mon / Tue / Thu / Fri), or Push / Pull / Legs (3-day or 6-day). Training days can be toggled.
+- **Flexible · Next Session Up:** no fixed weekday. Today and Train show the next session in the chosen split. **Mark session done → Advance queue** moves the pointer on, and any session can be picked or skipped. Tomorrow Prep then packs for **Flexible: Next Up**.
+
+The choice and queue pointer live under `totem.schedule` and travel with the Google Drive backup.
+
+Schedule and day sheets are pocket-proof: tapping a pattern, split, day type, or time only stages a draft. Closing the sheet discards those taps. **Adjust day** writes only on **Apply to day**. **Schedule & Split** writes only on **Save schedule**, and a pattern, split, or rotation change needs a second **Confirm schedule change** tap. **Log / Alter Completed Day** writes only on **Save**.
+
+**Adjust day** (from Today’s footer, or **Adjust tomorrow** at the bottom of Tomorrow Prep) can mark Normal, Got a Day Off, or Unavailable / Off Grid, and can set that day’s training time. Live Today times must be from now onward; tomorrow and past days can use any time. A chosen time rebuilds Smart Timing around a pre-workout meal, bicarb/salt cue, the session, and a post-workout meal. **Edit past day** lets you correct a completed day. Day overrides live in `totem.schedule` and travel with the backup.
 
 ## Clean Food
 Eat has two pills: **Plan** (the existing meal plan) and **Clean Food**. The choice is saved with the rest of the tab state in `totem.nav` / `sessionStorage`, so a pull-to-refresh stays on Clean Food.

@@ -38,6 +38,19 @@ main { flex: 1; padding: 16px 16px 108px; display: flex; flex-direction: column;
 .tab svg { width: 22px; height: 22px; }
 .tab.on { color: var(--accent); }
 h1 { font-size: 26px; line-height: 1.15; margin: 0; font-weight: 650; }
+.today-greet { font-size: 18px; font-weight: 600; line-height: 1.2; }
+.today-head { align-items: center; }
+.swap-toggle { align-self: flex-start; }
+.swap-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.swap-grid .chip { width: 100%; text-align: center; min-height: 40px; }
+.sched-day { display: flex; flex-direction: column; gap: 10px; padding: 16px 0 4px; border-top: 1px solid rgba(255,255,255,0.08); }
+.sched-day-head { display: flex; flex-direction: column; gap: 2px; }
+.sched-day-head h3 { font-size: 15px; }
+.sched-day-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.sched-day-actions .chip, .sched-day > .chip { width: 100%; min-height: 44px; display: inline-flex; align-items: center; justify-content: center;
+  text-align: center; font-size: 12px; padding: 8px 6px; }
+.sheet-actions { display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px; padding-top: 8px; }
+.sheet-actions .btn { min-height: 46px; }
 h2 { font-size: 19px; margin: 0; font-weight: 650; }
 h3 { font-size: 16px; margin: 0; font-weight: 600; }
 p { margin: 0; line-height: 1.45; }
@@ -419,6 +432,35 @@ select.sel { width: 100%; padding: 12px; border-radius: 12px; background: var(--
 .callus-meter .simple-targets { margin-top: 2px; }
 .callus-log.on { border-color: color-mix(in srgb, var(--accent) 42%, var(--line)); }
 .callus-note { width: 100%; min-height: 44px; padding: 10px 12px; border-radius: 12px; background: var(--card2); border: 1px solid var(--line); }
+
+/* schedule & split */
+.sched-pill { font-size: 12px; max-width: 100%; }
+.schedsheet, .adjustsheet { top: auto; max-height: calc(100dvh - 54px); }
+.sched-pats { display: flex; flex-direction: column; gap: 8px; }
+.sched-opt { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left;
+  width: 100%; border: 0; border-bottom: 1px solid rgba(255,255,255,0.08); background: none; border-radius: 0; padding: 12px 0; cursor: pointer; }
+.sched-opt strong { font-size: 14px; font-weight: 650; }
+.sched-opt span { font-size: 12px; color: var(--muted); line-height: 1.35; }
+.sched-opt.on { color: var(--accent); }
+.sched-opt.on strong { color: var(--accent); }
+.sched-flex { border-color: color-mix(in srgb, var(--accent) 34%, var(--line)); }
+.sched-custom { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.sched-custom label, .sched-date { display: flex; flex-direction: column; gap: 6px; font-size: 12px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.sched-custom input, .sched-date input { width: 100%; min-height: 44px; padding: 8px 10px; border-radius: 12px; background: var(--card2); border: 1px solid var(--line); color: var(--text); text-transform: none; letter-spacing: 0; font-size: 16px; }
+.sheet-sec { display: flex; flex-direction: column; gap: 10px; padding: 18px 0; border-top: 1px solid rgba(255,255,255,0.08); }
+.sheet .sc > .sheet-sec:first-of-type, .sheet .head + .sched-pats { border-top: 0; }
+.seg3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; background: var(--card2); border: 1px solid var(--line); border-radius: 14px; padding: 4px; }
+.seg3 button { border: 0; background: none; border-radius: 10px; min-height: 40px; padding: 8px 6px; font-size: 12px; font-weight: 650; color: var(--muted); cursor: pointer; }
+.seg3 button.on { background: var(--accent); color: var(--on-accent); }
+.time-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.time-grid .chip { width: 100%; min-height: 40px; text-align: center; }
+.breath-launch.compact { gap: 8px; padding: 12px 14px; }
+.breath-q { min-width: 32px; padding: 4px 8px; }
+.adapt-badge { border-color: color-mix(in srgb, var(--accent) 42%, var(--line)); }
+@media (prefers-reduced-motion: no-preference) {
+  .adapt-badge { animation: adaptin .35s ease-out; }
+}
+@keyframes adaptin { from { opacity: .55; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 .science-tip { gap: 8px; padding: 14px 16px; }
 .science-tip .science-line { font-size: 14px; font-weight: 600; line-height: 1.4; }
 .science-tip .why { margin: 0; }

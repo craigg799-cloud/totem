@@ -208,11 +208,12 @@ export function tickBreath(now = Date.now(), opts = {}) {
 
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
-export function breathLaunchCard({ simple = false } = {}) {
+export function breathLaunchCard({ simple = false, compact = false, safeOpen = false } = {}) {
   const list = protocolsForMode(simple);
-  if (simple) {
-    return `<div class="card breath-launch"><div class="row between"><h3>Guided breathing</h3><span class="muted small">Safe pacing</span></div>
-      <div class="chips">${list.map((p) => `<button class="chip" data-act="breath" data-v="${p.id === "gritSlow" ? "grit" : p.id}">${esc(p.short)}</button>`).join("")}</div></div>`;
+  if (simple || compact) {
+    return `<div class="card breath-launch compact"><div class="row between"><h3>Guided breathing</h3><button type="button" class="chip breath-q" data-act="breathsafe" aria-label="Breathing safety">?</button></div>
+      <div class="chips">${list.map((p) => `<button class="chip" data-act="breath" data-v="${p.id === "gritSlow" ? "grit" : p.id}">${esc(p.short)}</button>`).join("")}</div>
+      ${safeOpen ? `<p class="muted small breath-safe">${esc(BREATH_SAFETY)}</p>` : ""}</div>`;
   }
   return `<div class="card breath-launch"><div class="row between"><h3>Guided breathing</h3><span class="pill">Mind + body</span></div>
     <p class="muted small">Short paced breathing for focus, recovery between sets, and mental grit.</p>
