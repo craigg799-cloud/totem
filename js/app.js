@@ -1423,31 +1423,34 @@ function intensityIdleHTML() {
     }).join("")}</div></div>`;
 }
 
+function todayTrainStartHTML() {
+  const key = plannedSession(), t = key && SESSIONS[key];
+  if (getOverride(iso(new Date()))?.mode === "unavailable") {
+    return `<div class="card"><h2>Unavailable today</h2><p class="muted">${esc(restDayCopy())}</p></div>`;
+  }
+  if (t) {
+    return `<div class="card"><div class="row between"><h2>${esc(t.name)}</h2><span class="muted small">${esc(t.mins)}</span></div>
+      <p class="muted">${esc(t.sub)}</p>
+      <div class="list small">${t.items.map((i) => `<div class="li"><span>${esc(EX[i.id].name)}</span><span class="muted">${i.sets} × ${i.lo === i.hi ? i.lo : i.lo + "–" + i.hi}${EX[i.id].type === "time" ? "s" : ""}</span></div>`).join("")}</div>
+      <button class="btn primary block" data-act="start" data-v="${key}">Start session</button></div>`;
+  }
+  return `<div class="card"><h2>Rest day</h2><p class="muted">${esc(restDayCopy())}</p></div>`;
+}
 function viewTrain() {
   const cue = postureCueHTML(loadPosture());
   const finishers = intensityStripHTML({ esc, open: finishersOpen });
   if (!S.active) {
-    let h = `<h1>Train</h1>${cue}`;
-    if (dayTrainTime(iso(new Date()))) h += `<p class="muted small">Today’s Smart Timing is built around ${esc(dayTrainTime(iso(new Date())))}.</p>`;
-    if (getOverride(iso(new Date()))?.mode === "unavailable") h += `<div class="card"><h2>Unavailable today</h2><p class="muted">${esc(restDayCopy())}</p></div>`;
-    if (!isDefaultShift()) {
-      const key = plannedSession(), t = key && SESSIONS[key];
-      h += flexQueueCardHTML({ esc, sessions: SESSIONS, key });
-      if (t) h += `<div class="card"><div class="row between"><h2>${esc(t.name)}</h2><span class="muted small">${esc(t.mins)}</span></div>
-        <p class="muted">${esc(t.sub)}</p>
-        <div class="list small">${t.items.map((i) => `<div class="li"><span>${esc(EX[i.id].name)}</span><span class="muted">${i.sets} × ${i.lo === i.hi ? i.lo : i.lo + "–" + i.hi}${EX[i.id].type === "time" ? "s" : ""}</span></div>`).join("")}</div>
-        <button class="btn primary block" data-act="start" data-v="${key}">Start session</button></div>`;
-      else h += `<div class="card"><h2>Rest day</h2><p class="muted">${esc(restDayCopy())}</p></div>`;
-    }
-    h += intensityIdleHTML();
-    if (S.lastSummary) h += summaryCard(S.lastSummary);
-    h += callusMeterCard({ compact: true });
-    h += callusLogCard();
-    h += breathLaunchCard();
-    h += exploreCards();
+    let h = `${exploreCards()}${todayTrainStartHTML()}`;
     h += `<div class="card"><h3>Start a session</h3><div class="list">${sessionPickEntries().map(([k, t]) =>
       `<div class="li"><span><strong>${t.name}</strong> <span class="muted small">· ${t.sub}</span></span><button class="chip" data-act="start" data-v="${k}">Start</button></div>`).join("")}</div></div>`;
+    if (!isDefaultShift()) h += flexQueueCardHTML({ esc, sessions: SESSIONS, key: plannedSession() });
+    if (dayTrainTime(iso(new Date()))) h += `<p class="muted small">Today’s Smart Timing is built around ${esc(dayTrainTime(iso(new Date())))}.</p>`;
+    h += cue;
+    h += intensityIdleHTML();
+    if (S.lastSummary) h += summaryCard(S.lastSummary);
+    h += breathLaunchCard();
     h += libraryCard();
+    h += callusLogCard();
     h += finishers;
     return h;
   }

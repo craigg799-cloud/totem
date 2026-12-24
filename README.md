@@ -113,7 +113,7 @@ When one or more areas are selected, Train shows a single compact cue (`Posture 
 The notes are general mobility and movement-prep guidance, not medical or diagnostic advice. Stop if you feel sharp pain, pinching, or numbness, and see a physio or GP for persistent pain or injury.
 
 ## Finishers (Lengthened Partials & Rest-Pause)
-Train is one workout screen in both Simple and Pro. The header **Simple | Pro** toggle is hidden on Train and stays available on Today, Tomorrow, Eat, and Progress. Finishers sit at the **bottom** of Train as a collapsed **Finishers (optional) ▾** row. Tap it open, tick **Baseline form and control are solid**, then unlock.
+Train is one workout screen in both Simple and Pro. The header **Simple | Pro** toggle is hidden on Train and stays available on Today, Tomorrow, Eat, and Progress. Before a session starts, Train opens on the body map and today’s workout start card. The Focus streak lives on Progress. **Log Focus** and the collapsed **Finishers (optional) ▾** row sit at the bottom of Train. Tap Finishers open, tick **Baseline form and control are solid**, then unlock.
 
 When unlocked, eligible exercises show small tap-to-expand badges:
 - **+ Partials** on safe stretched-position moves (heel-elevated or deep squats, leg press, calf raises, RDLs and hamstring curls, machine presses, rows and pulldowns, overhead extensions). Never on unspotted heavy axial free-weight lifts such as the barbell squat.
