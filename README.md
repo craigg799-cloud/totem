@@ -80,7 +80,7 @@ The shift rota itself is set on the phone: Settings → Shift rotation sets the 
 Earlies → Lates → Week off. "This week is" on the Eat tab swaps a single week.
 
 ## Schedule & Split
-Today keeps a concise daily brief at the top: greeting plus the day-state badge (`Earlies`, `Day Off`, `Unavailable`, or `Adapted · 17:30`). Change controls sit in **Schedule & Day** at the bottom of the Today scroll, just above the footer: **Change schedule**, **Adjust today**, and **Edit past day**. Train still has a compact **Schedule** pill. Out of the box the schedule stays on Craig’s **Shift Rotation (2 on / 1 off)** with the existing Home / Ferry / Gym week. The picker can switch to:
+Today keeps a concise daily brief at the top: greeting plus the day-state badge (`Earlies`, `Day Off`, `Unavailable`, or `Adapted · 17:30`). Change controls sit in **Schedule & Day** at the bottom of the Today scroll, just above the footer: **Change schedule**, **Adjust today**, and **Edit past day**. Train no longer shows a Schedule pill, so the shift pattern cannot be changed between sets. Out of the box the schedule stays on Craig’s **Shift Rotation (2 on / 1 off)** with the existing Home / Ferry / Gym week. The picker can switch to:
 
 - **Shift Rotation:** keep Craig’s **2 on / 1 off** week cycle, or pick **2 on / 2 off**, **4 on / 4 off**, or **Custom** (`Days on` / `Days off` from 1–28 plus a cycle start date). On days use short sessions; off days use gym sessions. Meal and Tomorrow Prep cues follow work days vs off days.
 - **Standard Weekly:** Full Body (3-day, Mon / Wed / Fri), Upper / Lower (4-day, Mon / Tue / Thu / Fri), or Push / Pull / Legs (3-day or 6-day). Training days can be toggled.
@@ -113,7 +113,7 @@ When one or more areas are selected, Workout shows a single compact cue (`Postur
 The notes are general mobility and movement-prep guidance, not medical or diagnostic advice. Stop if you feel sharp pain, pinching, or numbness, and see a physio or GP for persistent pain or injury.
 
 ## Pro Finishers (Lengthened Partials & Rest-Pause)
-Pro Mode only. Train → Workout shows a compact **Pro Finishers** strip. Tick **Baseline form and control are solid**, then unlock. Simple Mode stays unchanged: no strip and no badges.
+Pro Mode only. Train → Workout shows a compact **Pro Finishers** strip at the **bottom** of the session, below the exercise card, timer, set logger, and next/prev controls. Tick **Baseline form and control are solid**, then unlock. Simple Mode stays unchanged: no strip and no badges.
 
 When unlocked, eligible exercises show small tap-to-expand badges:
 - **+ Partials** on safe stretched-position moves (heel-elevated or deep squats, leg press, calf raises, RDLs and hamstring curls, machine presses, rows and pulldowns, overhead extensions). Never on unspotted heavy axial free-weight lifts such as the barbell squat.
@@ -176,13 +176,13 @@ Using −15s / +15s remembers the new length for that exercise in `localStorage`
 The running timer is stored under `totem.rest.run` as an end timestamp, so a reload or a hidden tab shows the right remaining time (or GO). While it runs the app asks for a screen wake lock, and, if notification permission is granted, asks the service worker to show a notification at the end. The first time a timer runs, a small question inside the card asks once whether to allow notifications. During rest, **Breathe through rest** opens Between-Set Recovery breathing without stopping the rest countdown.
 
 ## Guided breathing
-Today and Train open a **Guided breathing** panel with a pacing ring, phase text (`Inhale` / `Hold` / `Exhale`), countdown, and Start / Pause / Reset. Three safe protocols:
+During a live session, Train shows the current exercise, a live **time into workout** clock, and one **Focus** button. Tap **Focus** to open **Focus & Breathing**: a select wheel of the guided protocols plus hard-day Focus logging. The option best suited to the current workout sits at the top, labelled **Recommended** / **Best for this workout**. Start launches the pacing ring, phase text (`Inhale` / `Hold` / `Exhale`), countdown, and Start / Pause / Reset. Today still opens guided breathing from its compact card. Three safe protocols:
 
 - **Pre-Set Focus** (~50s): 4s inhale / 2s brace hold / 4s exhale before a heavy set.
 - **Between-Set Recovery** (~1 min, or fitted to the rest timer): 4s nasal inhale / 7s slow exhale.
 - **Stamina & Mental Grit** (2–3 min, Pro): box breathing `4-4-4-4`, or a 4s in / 8s out slow-exhale cadence.
 
-Simple Mode offers Pre-Set Focus and Between-Set Recovery only. The panel always shows a safety note: seated or safe standing space only; stop if dizzy; never while driving or in/near water; no forced hyperventilation. Optional gentle vibration and a soft tone mark each phase change.
+Simple Mode offers Pre-Set Focus and Between-Set Recovery only. Pro Mode also lists Mental grit as box breathing or slow exhale. The panel always shows a safety note: seated or safe standing space only; stop if dizzy; never while driving or in/near water; no forced hyperventilation. Optional gentle vibration and a soft tone mark each phase change.
 
 ## Focus
 TOTEM rewards showing up on hard days. After a session is logged (Express counts), tap **Showed up on a hard day** in Pro Mode (**Log Focus**) or **Showed up today** in Simple Mode. Pro Mode can add a one-line note. Today and Progress show the Focus counter and current streak. Pro Progress also lists Focus history. The log lives in `totem.v1` and is included in Google Drive backups.

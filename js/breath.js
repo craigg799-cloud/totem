@@ -87,13 +87,76 @@ export function saveBreathPrefs(patch = {}) {
 }
 
 export function protocolById(id, { simple = false } = {}) {
-  if (id === "grit" && !simple && prefs.gritCadence === "slow") return BREATH_PROTOCOLS.gritSlow;
+  if (id === "gritSlow" && !simple) return BREATH_PROTOCOLS.gritSlow;
+  if (id === "grit" && !simple) return prefs.gritCadence === "slow" ? BREATH_PROTOCOLS.gritSlow : BREATH_PROTOCOLS.grit;
   if (simple && !SIMPLE_BREATH_IDS.includes(id)) return BREATH_PROTOCOLS.focus;
   return BREATH_PROTOCOLS[id] || BREATH_PROTOCOLS.focus;
 }
 
 export function protocolsForMode(simple) {
   return (simple ? SIMPLE_BREATH_IDS : PRO_BREATH_IDS).map((id) => protocolById(id, { simple }));
+}
+
+export const FOCUS_LOG_ID = "callus";
+
+const STRENGTH_TPLS = new Set([
+  "gym1", "gym2", "gym3", "gym4", "gym5", "home1", "home2", "home3",
+  "fbA", "fbB", "fbC", "upperA", "lowerA", "upperB", "lowerB",
+  "pushA", "pullA", "legsA", "pushB", "pullB", "legsB",
+]);
+
+export function protocolCadence(p) {
+  if (!p?.phases?.length) return "";
+  return p.phases.map((ph) => `${ph.sec}s ${String(ph.label || "").toLowerCase()}`).join(" · ");
+}
+
+export function focusWheelOptions({ simple = false } = {}) {
+  const breaths = simple
+    ? [BREATH_PROTOCOLS.focus, BREATH_PROTOCOLS.recover]
+    : [BREATH_PROTOCOLS.focus, BREATH_PROTOCOLS.recover, BREATH_PROTOCOLS.grit, BREATH_PROTOCOLS.gritSlow];
+  const list = breaths.map((p) => ({
+    id: p.id,
+    kind: "breath",
+    name: p.id === "gritSlow" ? "Mental grit · slow exhale" : p.name,
+    short: p.id === "gritSlow" ? "Slow exhale" : p.short,
+    blurb: p.blurb,
+    durationLabel: p.durationLabel,
+    cadence: protocolCadence(p),
+  }));
+  list.push({
+    id: FOCUS_LOG_ID,
+    kind: "log",
+    name: simple ? "Showed up today" : "Log Focus",
+    short: "Focus",
+    blurb: simple
+      ? "Mark that you showed up. Express counts."
+      : "Log Focus when you show up on a hard day, or push safely past the quit point.",
+    durationLabel: "Hard-day rep",
+    cadence: "One tap. No timer.",
+  });
+  return list;
+}
+
+export function recommendedFocusId({
+  simple = false, tpl = "", sub = "", name = "", restActive = false,
+} = {}) {
+  if (restActive) return "recover";
+  const blob = `${tpl} ${sub} ${name}`.toLowerCase();
+  if (tpl === "deload" || /deload|mobility|stretch/.test(blob)) return "recover";
+  if (tpl === "ferry" || /between runs|conditioning|recovery/.test(blob)) return "recover";
+  if (tpl === "core" || /core \+ posture|posture/.test(blob)) return simple ? "recover" : "grit";
+  if (STRENGTH_TPLS.has(tpl) || /heavy|strength|hypertrophy|legs|push|pull/.test(blob)) return "focus";
+  return "focus";
+}
+
+export function rankedFocusOptions(ctx = {}) {
+  const rec = recommendedFocusId(ctx);
+  const list = focusWheelOptions({ simple: !!ctx.simple });
+  return [...list].sort((a, b) => (a.id === rec ? 0 : 1) - (b.id === rec ? 0 : 1));
+}
+
+export function focusOptionById(id, { simple = false } = {}) {
+  return focusWheelOptions({ simple }).find((o) => o.id === id) || focusWheelOptions({ simple })[0];
 }
 
 export const cycleSeconds = (p) => p.phases.reduce((t, ph) => t + ph.sec, 0);
@@ -222,10 +285,28 @@ export function breathLaunchCard({ simple = false, compact = false, safeOpen = f
     <p class="muted small breath-safe">${esc(BREATH_SAFETY)}</p></div>`;
 }
 
-export function breathOverlayHTML({ simple = false, protocolId = "focus" } = {}) {
-  const selected = protocolById(protocolId, { simple });
-  const selectedId = selected.id === "gritSlow" ? "grit" : selected.id;
-  const list = protocolsForMode(simple);
+function focusWheelHTML({ simple = false, selectedId = "focus", recommendedId = "focus" } = {}) {
+  const items = [...focusWheelOptions({ simple })].sort((a, b) => (a.id === recommendedId ? 0 : 1) - (b.id === recommendedId ? 0 : 1));
+  return `<div class="focus-wheel-wrap">
+    <div class="focus-wheel" id="focusWheel" role="listbox" aria-label="Focus and breathing options" tabindex="0">
+      <div class="focus-wheel-pad" aria-hidden="true"></div>
+      ${items.map((o) => `<button type="button" class="focus-wheel-item ${o.id === selectedId ? "on" : ""}" role="option" aria-selected="${o.id === selectedId ? "true" : "false"}" data-act="focuspick" data-v="${esc(o.id)}">
+        <span class="fw-name">${esc(o.name)}${o.id === recommendedId ? ` <span class="pill fw-rec">Recommended</span>` : ""}</span>
+        <span class="fw-meta">${esc(o.durationLabel)}${o.id === recommendedId ? ` · Best for this workout` : ""}</span>
+      </button>`).join("")}
+      <div class="focus-wheel-pad" aria-hidden="true"></div>
+    </div>
+    <div class="focus-wheel-band" aria-hidden="true"></div>
+  </div>`;
+}
+
+export function breathOverlayHTML({
+  simple = false, protocolId = "focus", selectedId = "", recommendedId = "focus",
+  focusLogged = false, canLogFocus = false,
+} = {}) {
+  const pick = selectedId || protocolId || "focus";
+  const option = focusOptionById(pick, { simple });
+  const selected = option.kind === "breath" ? protocolById(option.id, { simple }) : protocolById(protocolId, { simple });
   const snap = BR ? breathSnapshot(Date.now(), { simple }) : null;
   const proto = snap?.proto || selected;
   const phaseLabel = snap && !snap.idle ? (snap.ended ? "Done" : snap.paused ? "Paused" : snap.phase.label) : "Ready";
@@ -235,17 +316,22 @@ export function breathOverlayHTML({ simple = false, protocolId = "focus" } = {})
   const running = !!(snap && !snap.idle && !snap.paused && !snap.ended);
   const paused = !!(snap && snap.paused && !snap.ended && snap.elapsed > 0);
   const startLabel = paused ? "Resume" : snap?.ended ? "Again" : "Start";
-  const gritToggle = !simple && selectedId === "grit"
-    ? `<div class="chips"><button class="chip ${prefs.gritCadence === "box" ? "on" : ""}" data-act="breathcadence" data-v="box">Box 4-4-4-4</button>
-        <button class="chip ${prefs.gritCadence === "slow" ? "on" : ""}" data-act="breathcadence" data-v="slow">Slow exhale</button></div>`
-    : "";
+  const showPicker = !BR;
+  const logPick = showPicker && option.kind === "log";
+  const preview = logPick
+    ? option.blurb
+    : `${option.cadence || protocolCadence(selected)} · ${option.blurb}`;
+  const startAct = logPick ? "callus" : "breathstart";
+  const pickerStart = logPick
+    ? (focusLogged ? (simple ? "Showed up today ✓" : "Focus logged") : (simple ? "Showed up today" : "Log Focus"))
+    : "Start";
+  const pickerDisabled = logPick && !canLogFocus;
   return `<div class="overlay breath-overlay" id="breathOverlay"><div class="wrap">
-    <div class="row between"><h1>Guided breathing</h1><button class="btn ghost" data-act="breathclose">Done</button></div>
-    <div class="chips">${list.map((p) => {
-      const id = p.id === "gritSlow" ? "grit" : p.id;
-      return `<button class="chip ${id === selectedId ? "on" : ""}" data-act="breathpick" data-v="${id}">${esc(p.short)}</button>`;
-    }).join("")}</div>
-    ${gritToggle}
+    <div class="row between"><h1>Focus &amp; Breathing</h1><button class="btn ghost" data-act="breathclose">Done</button></div>
+    ${showPicker ? `${focusWheelHTML({ simple, selectedId: option.id, recommendedId })}
+    <p class="focus-preview" id="focusPreview">${esc(preview)}</p>
+    ${logPick && !canLogFocus ? `<p class="muted small">Available after you start or log today’s session. Express still counts.</p>` : ""}
+    <button class="btn primary block" data-act="${startAct}" ${pickerDisabled ? "disabled" : ""} id="focusStart">${esc(pickerStart)}</button>` : `
     <section class="card breathcard ${running ? "running" : ""} ${paused ? "paused" : ""} ${snap?.ended ? "done" : ""}" aria-label="${esc(proto.name)}">
       <div class="row between"><span class="eyebrow">${esc(proto.name)}</span><span class="muted small" id="brLeft">${esc(left)}</span></div>
       <div class="ring-wrap breath-ring">
@@ -269,6 +355,7 @@ export function breathOverlayHTML({ simple = false, protocolId = "focus" } = {})
         <button class="toggle ${prefs.mute ? "" : "on"}" data-act="breathmute" aria-label="Breathing cues"></button>
       </div>
     </section>
+    ${snap?.ended ? `<button class="btn ghost block" data-act="focusagain">Choose another</button>` : ""}`}
     <p class="muted small breath-safe">${esc(BREATH_SAFETY)}</p>
     <p class="muted small">Not medical advice. Keep the breath easy — never gasp or force air.</p>
   </div></div>`;

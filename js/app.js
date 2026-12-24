@@ -6,6 +6,7 @@ import {
   breathLaunchCard, breathOverlayHTML, paintBreathUI, protocolById, recoverCyclesForRest,
   startBreathSession, pauseBreathSession, resetBreathSession, stopBreathSession, tickBreath,
   breathRunning, breathActive, breathEnded, breathPrefs, saveBreathPrefs,
+  recommendedFocusId, focusOptionById, FOCUS_LOG_ID,
 } from "./breath.js";
 import { cleanFoodSimpleHTML, cleanFoodProHTML } from "./cleanfood.js";
 import {
@@ -23,7 +24,7 @@ import {
   draftPattern, draftShiftPreset, draftSplit, draftTrainDay, draftDaysOn, draftDaysOff,
   draftCycleStart, draftWorkPhase, draftRotaToday, draftQueueToKey, draftAdvanceQueue,
   scheduleChanged, isMajorScheduleChange,
-  schedulePillHTML, scheduleSheetHTML, flexQueueCardHTML,
+  scheduleSheetHTML, flexQueueCardHTML,
   getOverride, isUnavailableDay, dayTrainTime, setDayOverride, replaceDayOverride, dayDraftFrom, trainTimeAllowed,
   adjustDayControlsHTML, adjustSheetHTML, pastDaySheetHTML, adaptedBadgeHTML,
 } from "./schedule.js";
@@ -648,15 +649,53 @@ function callusHistoryCard() {
 
 // ---------- guided breathing ----------
 let breathT = null, breathPick = "focus", breathFromRest = false, breathSig = "";
+let focusPick = "focus";
+function currentFocusContext() {
+  const A = S.active;
+  const key = A?.tpl || plannedSession() || "";
+  const t = key && SESSIONS[key];
+  return {
+    simple: isSimple(),
+    tpl: key,
+    sub: A?.sub || t?.sub || "",
+    name: A?.name || t?.name || "",
+    restActive: !!(RT && !RT.ended),
+  };
+}
+function recommendedFocusNow() {
+  return recommendedFocusId(currentFocusContext());
+}
+function setFocusPick(id) {
+  const simple = isSimple();
+  const opt = focusOptionById(id, { simple });
+  focusPick = opt.id;
+  if (opt.kind === "breath") {
+    if (opt.id === "gritSlow") { saveBreathPrefs({ gritCadence: "slow" }); breathPick = "grit"; }
+    else if (opt.id === "grit") { saveBreathPrefs({ gritCadence: "box" }); breathPick = "grit"; }
+    else breathPick = opt.id;
+  }
+  return opt;
+}
 function openBreath(id, { fromRest = false, auto = false } = {}) {
   const simple = isSimple();
   const picked = protocolById(id, { simple });
   breathPick = picked.id === "gritSlow" ? "grit" : picked.id;
   if (simple && breathPick === "grit") breathPick = "focus";
+  focusPick = simple && (picked.id === "grit" || picked.id === "gritSlow") ? "focus" : picked.id;
   breathFromRest = !!fromRest;
   overlay = "breath";
-  if (auto) beginBreath(breathPick);
+  if (auto) beginBreath(picked.id === "gritSlow" ? "gritSlow" : breathPick);
   else { stopBreathTimer(); renderOverlay(); }
+}
+function openFocusSheet() {
+  if (breathActive() && !breathEnded()) { overlay = "breath"; renderOverlay(); return; }
+  stopBreathTimer();
+  stopBreathSession();
+  const rec = recommendedFocusNow();
+  setFocusPick(rec);
+  breathFromRest = !!(RT && !RT.ended);
+  overlay = "breath";
+  renderOverlay();
 }
 function beginBreath(id) {
   const simple = isSimple();
@@ -664,7 +703,8 @@ function beginBreath(id) {
   let cycles = proto.cycles;
   if ((id === "recover" || proto.id === "recover") && breathFromRest && RT) cycles = recoverCyclesForRest(restLeft());
   startBreathSession(id, { cycles, fromRest: breathFromRest, simple });
-  breathPick = id === "gritSlow" ? "grit" : id;
+  breathPick = proto.id === "gritSlow" ? "grit" : proto.id;
+  focusPick = proto.id;
   startBreathTimer();
   syncWake();
   breathSig = "";
@@ -684,6 +724,62 @@ function stopBreathTimer() { clearInterval(breathT); breathT = null; }
 function closeBreath() {
   stopBreathTimer(); stopBreathSession(); breathFromRest = false; overlay = null; breathSig = "";
   syncWake(); render();
+}
+function scrollFocusWheelTo(id) {
+  const wheel = document.getElementById("focusWheel");
+  const item = wheel?.querySelector(`.focus-wheel-item[data-v="${CSS.escape(id)}"]`);
+  if (!wheel || !item) return;
+  const top = item.offsetTop - (wheel.clientHeight - item.offsetHeight) / 2;
+  wheel.scrollTop = Math.max(0, top);
+}
+function centeredFocusId(wheel) {
+  const mid = wheel.getBoundingClientRect().top + wheel.clientHeight / 2;
+  let best = "", bestD = Infinity;
+  wheel.querySelectorAll(".focus-wheel-item").forEach((el) => {
+    const r = el.getBoundingClientRect();
+    const d = Math.abs((r.top + r.height / 2) - mid);
+    if (d < bestD) { bestD = d; best = el.dataset.v || ""; }
+  });
+  return best;
+}
+function paintFocusPicker() {
+  const simple = isSimple();
+  const opt = focusOptionById(focusPick, { simple });
+  const rec = recommendedFocusNow();
+  document.querySelectorAll(".focus-wheel-item").forEach((el) => {
+    const on = el.dataset.v === opt.id;
+    el.classList.toggle("on", on);
+    el.setAttribute("aria-selected", on ? "true" : "false");
+  });
+  const preview = document.getElementById("focusPreview");
+  if (preview) preview.textContent = opt.kind === "log" ? opt.blurb : `${opt.cadence} · ${opt.blurb}`;
+  const start = document.getElementById("focusStart");
+  if (!start) return;
+  const target = todayCallusTarget();
+  if (opt.kind === "log") {
+    start.dataset.act = "callus";
+    start.disabled = !target;
+    start.textContent = target?.callus ? (simple ? "Showed up today ✓" : "Focus logged") : (simple ? "Showed up today" : "Log Focus");
+  } else {
+    start.dataset.act = "breathstart";
+    start.disabled = false;
+    start.textContent = "Start";
+  }
+}
+let focusWheelScrollT = 0;
+function bindFocusWheel() {
+  const wheel = document.getElementById("focusWheel");
+  if (!wheel) return;
+  scrollFocusWheelTo(focusPick);
+  paintFocusPicker();
+  wheel.addEventListener("scroll", () => {
+    clearTimeout(focusWheelScrollT);
+    focusWheelScrollT = setTimeout(() => {
+      const id = centeredFocusId(wheel);
+      if (id && id !== focusPick) setFocusPick(id);
+      paintFocusPicker();
+    }, 70);
+  }, { passive: true });
 }
 function breathCue(kind) {
   if (breathPrefs().mute) return;
@@ -1212,13 +1308,50 @@ document.addEventListener("keydown", (ev) => {
   else if (overlay === "breath") closeBreath();
 });
 document.addEventListener("pointerup", endDrag); document.addEventListener("pointercancel", endDrag);
-const trainViewPills = () => `<div class="chips eat-views train-views">
-    <button class="chip ${trainView === "workout" ? "on" : ""}" data-act="trainview" data-v="workout">Workout</button>
-    <button class="chip ${trainView === "posture" ? "on" : ""}" data-act="trainview" data-v="posture">Posture</button>
+const trainViewPills = () => `<div class="train-seg" role="group" aria-label="Workout or Posture">
+    <button type="button" class="${trainView === "workout" ? "on" : ""}" data-act="trainview" data-v="workout" aria-pressed="${trainView === "workout" ? "true" : "false"}">Workout</button>
+    <button type="button" class="${trainView === "posture" ? "on" : ""}" data-act="trainview" data-v="posture" aria-pressed="${trainView === "posture" ? "true" : "false"}">Posture</button>
   </div>`;
 function viewPosture() {
-  const opts = { pills: `${schedulePillHTML(esc)}${trainViewPills()}`, openId: postureOpen, esc };
+  const opts = { pills: trainViewPills(), openId: postureOpen, esc };
   return isSimple() ? postureSimpleHTML(opts) : postureProHTML(opts);
+}
+const workoutElapsedSec = () => (S.active?.started ? Math.max(0, Math.floor((Date.now() - S.active.started) / 1000)) : 0);
+function fmtWorkoutElapsed(sec = workoutElapsedSec()) {
+  const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+  return h ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`;
+}
+let workoutClockT = null;
+function paintWorkoutClock() {
+  const el = document.getElementById("wkElapsed");
+  if (el) el.textContent = fmtWorkoutElapsed();
+}
+function syncWorkoutClock() {
+  const need = !!(tab === "train" && trainView === "workout" && S.active);
+  if (need) {
+    paintWorkoutClock();
+    if (!workoutClockT) workoutClockT = setInterval(paintWorkoutClock, 1000);
+  } else if (workoutClockT) {
+    clearInterval(workoutClockT);
+    workoutClockT = null;
+  }
+}
+function trainFocusButton() {
+  return `<button type="button" class="focus-btn" data-act="focusopen" aria-label="Focus and breathing">
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.2"/></svg>
+    <span class="focus-lab">Focus</span>
+    <span class="focus-sub">Breathing</span>
+  </button>`;
+}
+function trainSessionBar(A, e) {
+  return `<div class="train-bar">
+    <div class="train-bar-main">
+      <p class="train-kicker">${esc(A.name)}${A.express ? " · Express" : ""}</p>
+      <h1 class="train-ex">${esc(e.name)}</h1>
+      <p class="train-meta"><span id="wkElapsed">${fmtWorkoutElapsed()}</span> into workout · Exercise ${A.idx + 1} of ${A.items.length}</p>
+    </div>
+    ${trainFocusButton()}
+  </div>`;
 }
 function rpLeft() {
   if (!rpTimer) return 0;
@@ -1287,7 +1420,7 @@ function viewTrain() {
   if (!S.active) {
     if (isSimple()) {
       const key = plannedSession(), xp = expressMeta(key);
-      let h = `<h1>Train</h1>${schedulePillHTML(esc)}${trainViewPills()}${cue}<p class="muted small">Simple Mode · 15–20 min Express. Get the blood pumping.</p>`;
+      let h = `<h1>Train</h1>${trainViewPills()}${cue}<p class="muted small">Simple Mode · 15–20 min Express. Get the blood pumping.</p>`;
       h += flexQueueCardHTML({ esc, sessions: SESSIONS, key });
       if (S.lastSummary) h += summaryCard(S.lastSummary);
       h += callusMeterCard({ compact: true });
@@ -1309,7 +1442,7 @@ function viewTrain() {
       }
       return h;
     }
-    let h = `<h1>Train</h1>${schedulePillHTML(esc)}${trainViewPills()}${cue}${finishers}`;
+    let h = `<h1>Train</h1>${trainViewPills()}${cue}`;
     if (dayTrainTime(iso(new Date()))) h += `<p class="muted small">Today’s Smart Timing is built around ${esc(dayTrainTime(iso(new Date())))}.</p>`;
     if (getOverride(iso(new Date()))?.mode === "unavailable") h += `<div class="card"><h2>Unavailable today</h2><p class="muted">${esc(restDayCopy())}</p></div>`;
     if (!isDefaultShift()) {
@@ -1330,6 +1463,7 @@ function viewTrain() {
     h += `<div class="card"><h3>Start a session</h3><div class="list">${sessionPickEntries().map(([k, t]) =>
       `<div class="li"><span><strong>${t.name}</strong> <span class="muted small">· ${t.sub}</span></span><button class="chip" data-act="start" data-v="${k}">Start</button></div>`).join("")}</div></div>`;
     h += libraryCard();
+    h += finishers;
     return h;
   }
   const A = S.active, it = cur(), e = EX[it.exId], st = exState(it.exId), nx = it.next || suggest(it);
@@ -1341,16 +1475,13 @@ function viewTrain() {
   const perSide = isPerSideHold(it, e);
   const loaded = showingLoad(e, nx);
   const optionalLoad = canOptionalLoad(e);
-  let h = `${schedulePillHTML(esc)}${trainViewPills()}${cue}${finishers}<div class="row between"><div><h2>${esc(A.name)} <span class="muted" style="font-weight:500">· ${esc(A.sub)}</span></h2>
-    <p class="muted small">Exercise ${A.idx + 1} of ${A.items.length}${A.express ? " · Express" : ""}</p></div>${A.express ? `<span class="pill solid">Express</span>` : A.calibration || !st.calibrated ? `<span class="pill">Calibrating</span>` : ""}</div>
+  let h = `${trainViewPills()}${trainSessionBar(A, e)}
     <div class="progress-dots">${A.items.map((x, i) => `<span class="${x.log.length >= x.sets ? "done" : i === A.idx ? "cur" : ""}"></span>`).join("")}</div>
-    <div class="chips">${simple
-      ? `<button class="chip" data-act="breath" data-v="focus">Pre-set focus</button><button class="chip" data-act="breath" data-v="recover">Between-set breath</button>`
-      : `<button class="chip" data-act="breath" data-v="focus">Pre-set focus</button><button class="chip" data-act="breath" data-v="recover">Between-set</button><button class="chip" data-act="breath" data-v="grit">Mental grit</button>`}</div>
-    <div class="card">${loopBlock(e)}
-      <div><h1 style="font-size:24px">${esc(e.name)}</h1><p class="muted small">${esc(e.equipment)}${it.exId !== it.planned ? ` · swapped from ${esc(EX[it.planned].name)}` : ""}</p></div>
+    ${cue}${A.express ? `<span class="pill solid train-flag">Express</span>` : A.calibration || !st.calibrated ? `<span class="pill train-flag">Calibrating</span>` : ""}
+    <div class="card train-excard">${loopBlock(e)}
+      <div><p class="muted small">${esc(e.equipment)}${it.exId !== it.planned ? ` · swapped from ${esc(EX[it.planned].name)}` : ""}</p></div>
       <p class="target"><strong>${it.sets} sets · ${range} ${unit(e)}</strong>${loaded && fmtLoad(e, nx.w) ? ` · ${fmtLoad(e, nx.w)}` : ""}${it.note ? ` <span class="muted">· ${esc(it.note)}</span>` : ""}</p>
-      ${simple && !simpleOpen.cues
+      ${!simpleOpen.cues
         ? `<button class="chip" data-act="simplecues">Form tips</button>`
         : `<ol class="cues">${e.cues.map((c) => `<li>${esc(c)}</li>`).join("")}</ol>
       <p class="feel small"><strong>Feel it:</strong> ${esc(e.feel)}</p>
@@ -1384,6 +1515,7 @@ function viewTrain() {
   </div>
   ${lastEx ? "" : `<button class="btn ghost block" data-act="finish">Finish early and save</button>`}
   <button class="btn ghost block" style="color:var(--danger)" data-act="abandon">Discard session</button>`;
+  h += finishers;
   return h;
 }
 function viewPlaceholder(title, phase, lines) {
@@ -1424,6 +1556,7 @@ function render() {
   renderModeToggle();
   renderTabs();
   const m = document.getElementById("main");
+  m.classList.toggle("train-live", tab === "train" && trainView === "workout" && !!S.active);
   m.innerHTML = tab === "today" ? viewToday() : tab === "tomorrow" ? viewTomorrow() : tab === "train" ? viewTrain()
     : tab === "eat" ? viewEat()
     : tab === "shop" ? viewShop()
@@ -1436,6 +1569,7 @@ function render() {
   renderRestUI();
   paintRestPauseTimer();
   paintHoldUI();
+  syncWorkoutClock();
   if (restScrollPending) { restScrollPending = false; const c = document.getElementById("restcard"); if (c) requestAnimationFrame(() => c.scrollIntoView({ behavior: "smooth", block: "center" })); }
   restoreNavScroll();
 }
@@ -2086,9 +2220,14 @@ function renderOverlay() {
   document.documentElement.classList.toggle("noscroll", !!overlay && (overlay.startsWith("lib:") || overlay === "backup" || overlay === "restore" || overlay === "breath" || overlay === "schedule" || overlay === "adjust" || overlay === "past"));
   if (!overlay) { o.innerHTML = ""; return; }
   if (overlay === "breath") {
-    if (isSimple() && breathPick === "grit") breathPick = "focus";
-    o.innerHTML = breathOverlayHTML({ simple: isSimple(), protocolId: breathPick });
+    if (isSimple() && (breathPick === "grit" || focusPick === "grit" || focusPick === "gritSlow")) { breathPick = "focus"; if (focusPick === "grit" || focusPick === "gritSlow") focusPick = "focus"; }
+    const target = todayCallusTarget();
+    o.innerHTML = breathOverlayHTML({
+      simple: isSimple(), protocolId: breathPick, selectedId: focusPick,
+      recommendedId: recommendedFocusNow(), focusLogged: !!target?.callus, canLogFocus: !!target,
+    });
     paintBreathUI({ simple: isSimple(), protocolId: breathPick });
+    bindFocusWheel();
     return;
   }
   if (overlay.startsWith("lib:")) {
@@ -2355,10 +2494,14 @@ document.addEventListener("click", (ev) => {
   else if (a === "rskip" || a === "rdone") { if (autoChain && holdPrefs().auto) continueAfterRest(); else stopRest(); }
   else if (a === "rjump") jumpToRest();
   else if (a === "breath") openBreath(v, { fromRest: b.dataset.from === "rest", auto: b.dataset.from === "rest" });
-  else if (a === "breathpick") { stopBreathTimer(); stopBreathSession(); breathPick = v; breathFromRest = false; renderOverlay(); }
-  else if (a === "breathcadence") { saveBreathPrefs({ gritCadence: v }); stopBreathTimer(); stopBreathSession(); breathPick = "grit"; renderOverlay(); }
+  else if (a === "focusopen") openFocusSheet();
+  else if (a === "focuspick") { setFocusPick(v); paintFocusPicker(); scrollFocusWheelTo(v); }
+  else if (a === "focusagain") { stopBreathTimer(); stopBreathSession(); syncWake(); renderOverlay(); }
+  else if (a === "breathpick") { stopBreathTimer(); stopBreathSession(); setFocusPick(v); breathFromRest = false; renderOverlay(); }
+  else if (a === "breathcadence") { saveBreathPrefs({ gritCadence: v }); stopBreathTimer(); stopBreathSession(); setFocusPick(v === "slow" ? "gritSlow" : "grit"); renderOverlay(); }
   else if (a === "breathstart") {
-    if (!breathActive() || breathEnded()) beginBreath(breathPick);
+    const startId = focusPick === FOCUS_LOG_ID ? breathPick : (focusPick || breathPick);
+    if (!breathActive() || breathEnded()) beginBreath(startId);
     else if (!breathRunning()) { pauseBreathSession(); startBreathTimer(); syncWake(); breathSig = ""; renderOverlay(); }
   }
   else if (a === "breathpause") {
