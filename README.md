@@ -88,6 +88,8 @@ Today and Train have a compact **Schedule** pill. Out of the box it stays on Cra
 
 The choice and queue pointer live under `totem.schedule` and travel with the Google Drive backup.
 
+**Adjust day** on Today and Tomorrow can mark Normal, Got a Day Off, or Unavailable / Off Grid, and can set that day’s training time. Live Today times must be from now onward; tomorrow and past days can use any time. A chosen time rebuilds Smart Timing around a pre-workout meal, bicarb/salt cue, the session, and a post-workout meal. **Edit past day / Keep log factual** lets you correct a completed day. Day overrides live in `totem.schedule` and travel with the backup.
+
 ## Clean Food
 Eat has two pills: **Plan** (the existing meal plan) and **Clean Food**. The choice is saved with the rest of the tab state in `totem.nav` / `sessionStorage`, so a pull-to-refresh stays on Clean Food.
 

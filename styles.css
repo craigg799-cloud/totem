@@ -433,6 +433,13 @@ select.sel { width: 100%; padding: 12px; border-radius: 12px; background: var(--
 .sched-custom { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .sched-custom label, .sched-date { display: flex; flex-direction: column; gap: 6px; font-size: 12px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
 .sched-custom input, .sched-date input { width: 100%; min-height: 44px; padding: 8px 10px; border-radius: 12px; background: var(--card2); border: 1px solid var(--line); color: var(--text); text-transform: none; letter-spacing: 0; font-size: 16px; }
+.adjust-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.adjustsheet { top: auto; max-height: calc(100dvh - 54px); }
+.adapt-badge { border-color: color-mix(in srgb, var(--accent) 42%, var(--line)); }
+@media (prefers-reduced-motion: no-preference) {
+  .adapt-badge { animation: adaptin .35s ease-out; }
+}
+@keyframes adaptin { from { opacity: .55; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 .science-tip { gap: 8px; padding: 14px 16px; }
 .science-tip .science-line { font-size: 14px; font-weight: 600; line-height: 1.4; }
 .science-tip .why { margin: 0; }

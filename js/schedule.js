@@ -73,7 +73,35 @@ export function defaultSchedule() {
     daysOff: 2,
     cycleStart: null,
     workPhase: 0,
+    overrides: {},
   };
+}
+
+const OVERRIDE_MODES = new Set(["normal", "off", "unavailable"]);
+const OVERRIDE_OUTCOMES = new Set(["trained", "off", "unavailable"]);
+const validHM = (s) => /^([01]\d|2[0-3]):[0-5]\d$/.test(String(s || ""));
+const validISO = (s) => typeof s === "string" && !!parseISO(s);
+
+function cleanOverride(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  const mode = OVERRIDE_MODES.has(raw.mode) ? raw.mode : "normal";
+  const trainTime = validHM(raw.trainTime) ? raw.trainTime : null;
+  const note = String(raw.note || "").slice(0, 80);
+  const outcome = OVERRIDE_OUTCOMES.has(raw.outcome) ? raw.outcome : null;
+  const completedAt = Number.isFinite(Number(raw.completedAt)) ? Number(raw.completedAt) : null;
+  if (mode === "normal" && !trainTime && !note && !outcome) return null;
+  return { mode, trainTime, note, outcome, completedAt };
+}
+
+function cleanOverrides(raw) {
+  const out = {};
+  if (!raw || typeof raw !== "object") return out;
+  for (const [k, v] of Object.entries(raw)) {
+    if (!validISO(k)) continue;
+    const o = cleanOverride(v);
+    if (o) out[k] = o;
+  }
+  return out;
 }
 
 function cleanDays(days, fallback) {
@@ -98,7 +126,8 @@ export function normaliseSchedule(raw) {
   const daysOn = clampDays(raw.daysOn, shiftPreset === "4on4off" ? 4 : 2);
   const daysOff = clampDays(raw.daysOff, shiftPreset === "4on4off" ? 4 : shiftPreset === "2on1off" ? 1 : 2);
   const workPhase = Number(raw.workPhase) === 1 ? 1 : 0;
-  return { pattern, shiftPreset, split, days, queue, fourAnchor: cycleStart, daysOn, daysOff, cycleStart, workPhase };
+  const overrides = cleanOverrides(raw.overrides);
+  return { pattern, shiftPreset, split, days, queue, fourAnchor: cycleStart, daysOn, daysOff, cycleStart, workPhase, overrides };
 }
 
 export function loadSchedule() {
@@ -451,4 +480,126 @@ export function flexQueueCardHTML({ esc, sessions, schedule, key }) {
     <p class="muted small">Flexible week · no fixed weekday. Train this session when you can, then advance the queue.</p>
     <div class="chips">${q.map((k) => `<button class="chip ${k === next ? "on" : ""}" data-act="schedpick" data-v="${k}">${esc(sessions[k]?.name || k)}</button>`).join("")}</div>
     <button class="btn ghost block" data-act="schedadvance">Mark session done → Advance queue</button></div>`;
+}
+
+export function getOverride(dateIso, s = loadSchedule()) {
+  return cleanOverride(s.overrides?.[dateIso]) || null;
+}
+
+export function isUnavailableDay(dateIso, s = loadSchedule()) {
+  const o = getOverride(dateIso, s);
+  return o?.mode === "unavailable" || o?.outcome === "unavailable";
+}
+
+export function dayTrainTime(dateIso, s = loadSchedule()) {
+  return getOverride(dateIso, s)?.trainTime || null;
+}
+
+export function setDayOverride(dateIso, patch, s = loadSchedule()) {
+  if (!validISO(dateIso)) return s;
+  const overrides = { ...(s.overrides || {}) };
+  const next = cleanOverride({ ...(overrides[dateIso] || { mode: "normal" }), ...patch });
+  if (next) overrides[dateIso] = next; else delete overrides[dateIso];
+  return saveSchedule({ ...s, overrides });
+}
+
+export function hmNow(d = new Date()) {
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+export function hmMinsLocal(s) {
+  const [h, m] = String(s || "0:0").split(":").map(Number);
+  return (h || 0) * 60 + (m || 0);
+}
+
+export function trainTimeAllowed(dateIso, hm, now = new Date()) {
+  if (!validHM(hm) || !validISO(dateIso)) return false;
+  if (dateIso !== iso(now)) return true;
+  return hmMinsLocal(hm) >= now.getHours() * 60 + now.getMinutes();
+}
+
+export function nextHourHM(now = new Date()) {
+  const d = new Date(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours() + 1, 0, 0, 0);
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+export function timePills(dateIso, now = new Date()) {
+  const pills = [
+    [nextHourHM(now), "Next hour"],
+    ["12:30", "Lunch"],
+    ["15:30", "Afternoon"],
+    ["17:30", "Evening"],
+  ];
+  return pills.filter(([t]) => trainTimeAllowed(dateIso, t, now));
+}
+
+export function adjustDayControlsHTML(dateIso, label = "Adjust day") {
+  const o = getOverride(dateIso);
+  const bits = [];
+  if (o?.mode === "off") bits.push("Day off");
+  if (o?.mode === "unavailable") bits.push("Unavailable");
+  if (o?.trainTime) bits.push(o.trainTime);
+  return `<div class="adjust-row">
+    <button type="button" class="chip" data-act="adjustopen" data-v="${escAttr(dateIso)}">${label}${bits.length ? " · " + bits.join(" · ") : ""}</button>
+  </div>`;
+}
+
+function escAttr(s) {
+  return String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+}
+
+export function adjustSheetHTML({ esc, dateIso, past = false, error = "", now = new Date() }) {
+  const o = getOverride(dateIso) || { mode: "normal", trainTime: null, note: "", outcome: null };
+  const liveToday = dateIso === iso(now) && !past;
+  const min = liveToday ? hmNow(now) : "";
+  const pills = timePills(dateIso, now);
+  const title = past ? "Log / Alter Completed Day" : "Adjust day";
+  return `<div class="backdrop" data-act="close"></div><div class="sheet adjustsheet" role="dialog" aria-label="${title}"><div class="grab"></div><div class="sc">
+    <div class="head"><div><span class="eyebrow">${past ? "Factual day log" : "Adjust day"}</span><h2>${esc(title)}</h2>
+      <p class="muted small">${esc(dateIso)}${past ? " · past days can use any training time." : liveToday ? " · live day, times from now onward." : " · any time of day is fine."}</p></div>
+      <button class="xbtn" data-act="close" aria-label="Close">✕</button></div>
+    <div class="card"><h3>Day type</h3>
+      <div class="chips">
+        <button class="chip ${o.mode === "normal" ? "on" : ""}" data-act="daymode" data-v="normal">Normal</button>
+        <button class="chip ${o.mode === "off" ? "on" : ""}" data-act="daymode" data-v="off">Got a Day Off</button>
+        <button class="chip ${o.mode === "unavailable" ? "on" : ""}" data-act="daymode" data-v="unavailable">Unavailable / Off Grid</button>
+      </div>
+      <p class="muted small">${o.mode === "off"
+        ? "This day upgrades to a full off-day gym session and off-day meal / prep cues."
+        : o.mode === "unavailable"
+          ? "Marked unavailable. Streaks stay intact. Flexible queue holds the next workout until you are back."
+          : "Follows the active Schedule & Split."}</p>
+    </div>
+    <div class="card"><h3>What time are you training?</h3>
+      <label class="sched-date">Training time<input type="time" data-act="daytime" value="${esc(o.trainTime || "")}" ${min ? `min="${min}"` : ""}></label>
+      <div class="chips">${pills.map(([t, n]) => `<button class="chip ${o.trainTime === t ? "on" : ""}" data-act="daypill" data-v="${t}">${n} · ${t}</button>`).join("")}</div>
+      ${error ? `<p class="flag warn">${esc(error)}</p>` : `<p class="muted small">${liveToday ? "Pick a time from now onward." : "Smart Timing rebuilds around this time for the day."}</p>`}
+      ${o.trainTime ? `<button class="chip" data-act="daytimeclear">Clear training time</button>` : ""}
+    </div>
+    ${past ? `<div class="card"><h3>What actually happened</h3>
+      <div class="chips">
+        <button class="chip ${o.outcome === "trained" ? "on" : ""}" data-act="dayout" data-v="trained">Trained</button>
+        <button class="chip ${o.outcome === "off" ? "on" : ""}" data-act="dayout" data-v="off">Day Off</button>
+        <button class="chip ${o.outcome === "unavailable" ? "on" : ""}" data-act="dayout" data-v="unavailable">Unavailable</button>
+      </div>
+      <label class="sched-date">Factual note<input type="text" maxlength="80" data-act="daynote" value="${esc(o.note || "")}" placeholder="Optional one-line note"></label>
+    </div>` : ""}
+    <button class="btn ghost block" data-act="close">Done</button>
+  </div></div>`;
+}
+
+export function pastDaySheetHTML({ esc, dateIso, error = "" }) {
+  const sheet = adjustSheetHTML({ esc, dateIso, past: true, error });
+  return sheet.replace(
+    `<div class="card"><h3>Day type</h3>`,
+    `<label class="sched-date">Completed day<input type="date" data-act="pastdate" value="${esc(dateIso)}" max="${esc(iso(new Date()))}"></label>
+    <div class="card"><h3>Day type</h3>`,
+  );
+}
+
+export function adaptedBadgeHTML(info) {
+  if (!info) return "";
+  const time = info.time ? ` plan built around ${info.time},` : "";
+  return `<div class="card adapt-badge"><div class="row between"><h3>Adapted &amp; locked in</h3><span class="pill solid">Done</span></div>
+    <p class="muted small">Adapted &amp; locked in —${time} completed.</p></div>`;
 }
