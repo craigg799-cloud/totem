@@ -130,6 +130,13 @@ p { margin: 0; line-height: 1.45; }
 .progress-dots span.done { background: var(--accent); }
 .progress-dots span.cur { background: color-mix(in srgb, var(--accent) 50%, var(--line)); }
 select.sel { width: 100%; padding: 12px; border-radius: 12px; background: var(--card2); border: 1px solid var(--line); }
+.me-fields { display: flex; flex-direction: column; gap: 10px; }
+.me-fields label, .me-shift { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
+.me-fields input, .me-shift input { width: 100%; min-height: 44px; padding: 8px 10px; border-radius: 12px; background: var(--card2); border: 1px solid var(--line); color: var(--text); }
+.me-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.me-shifts { display: flex; flex-direction: column; gap: 8px; }
+.me-shift { display: grid; grid-template-columns: 42px 1fr 1fr; gap: 8px; align-items: center; }
+.me-shift span { font-size: 13px; color: var(--text); font-weight: 600; }
 .overlay { position: fixed; inset: 0; z-index: 20; background: var(--bg); display: flex; flex-direction: column; overflow-y: auto; }
 .overlay .wrap { max-width: 520px; width: 100%; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 18px) 16px 32px; display: flex; flex-direction: column; gap: 14px; }
 .rest { align-items: center; justify-content: center; text-align: center; gap: 20px; padding: 24px; }

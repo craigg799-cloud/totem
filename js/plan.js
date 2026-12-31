@@ -1,6 +1,6 @@
 // TOTEM training plan data: exercise metadata, extra (no-loop) exercises, sessions, quotes.
 // type: "load" = kg (per hand for dumbbells), "reps" = bodyweight reps, "time" = seconds.
-// seed = calibration-week starting point for a ~30-year-old, 6ft, ~89kg man back after a year off.
+// seed = calibration-week starting point. Height and weight live on the device in totem.me.
 
 export const META = {
   "weighted-dip":        { group: "push",   type: "load", step: 2.5, seed: 0,  plus: true, rest: 120 },

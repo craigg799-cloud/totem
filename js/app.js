@@ -1,5 +1,8 @@
 import { LIBRARY } from "./library.js";
 import { META, EXTRAS, SESSIONS, WEEK_PLAN, PHASES, ACCENTS, QUOTES } from "./plan.js";
+import {
+  getMe, setMe, exportMe, meFromImport, applyMeToPlan, greetLine, shiftStartOn, calibrationGuessCopy,
+} from "./me.js";
 import { MUSCLES } from "./muscles.js";
 import { figure, miniFigure, paint, turntable, setAngle, TURN } from "./bodymap.js";
 import {
@@ -51,6 +54,7 @@ let PLAN = null;
 function applyPlan(p) {
   if (!p || typeof p !== "object" || !p.meals || !p.phases || !p.items) return false;
   PLAN = p;
+  applyMeToPlan(PLAN);
   if (p.sessions && typeof p.sessions === "object") {
     const ok = {};
     for (const [k, t] of Object.entries(p.sessions)) if (t && t.name && Array.isArray(t.items) && t.items.length && t.items.every((i) => EX[i.id])) ok[k] = t;
@@ -296,7 +300,7 @@ function todayDayState(date = new Date()) {
   return sess ? SESSIONS[sess].name : "Rest day";
 }
 function todayTopHTML(today) {
-  return `<div class="row between today-head"><h1 class="today-greet">${greeting()}, Craig</h1><span class="pill">${esc(todayDayState())}</span></div>`;
+  return `<div class="row between today-head"><h1 class="today-greet">${esc(greetLine())}</h1><span class="pill">${esc(todayDayState())}</span></div>`;
 }
 function scheduleDaySettingsHTML() {
   const today = iso(new Date());
@@ -400,6 +404,8 @@ function saveScheduleDraft() {
     return;
   }
   saveSchedule(next);
+  const liveSched = loadSchedule();
+  setMe({ rota: { ...getMe().rota, pattern: liveSched.pattern, shiftPreset: liveSched.shiftPreset } });
   discardScheduleDrafts();
   overlay = schedFromSettings ? "settings" : null;
   schedFromSettings = false;
@@ -1166,8 +1172,11 @@ function viewToday() {
   h += tomorrowPrepCard();
   if (S.settings.deload) h += `<div class="card"><div class="row"><span class="pill warn">Deload week</span></div><p class="muted">Knees-over-toes work, lighter loads. Let the joints catch up.</p></div>`;
   if (inCalibration()) h += `<div class="card"><div class="row between"><h3>Calibration week</h3><span class="pill">Day ${calibrationDay()} of 7</span></div>
-    <p class="muted small">Starting weights are cautious guesses for a 6ft, 89 kg man back after a year off. Tap Too light, Spot on or Too heavy honestly and TOTEM sets your real working weights.</p></div>`;
-  if (isDefaultShift() && p === 0 && new Date().getDay() !== 6) h += `<div class="card"><div class="row between"><h3>Earlies tomorrow</h3><span class="pill">05:30</span></div><p class="muted small">Pack kit and lunch tonight so the morning is just shoes and go.</p></div>`;
+      <p class="muted small">${esc(calibrationGuessCopy())}</p></div>`;
+  if (isDefaultShift() && p === 0 && new Date().getDay() !== 6) {
+    const start = shiftStartOn(tomorrowDate(), "earlies");
+    h += `<div class="card"><div class="row between"><h3>Earlies tomorrow</h3>${start ? `<span class="pill">${esc(start)}</span>` : ""}</div><p class="muted small">Pack kit and lunch tonight so the morning is just shoes and go.</p></div>`;
+  }
   if (S.lastSummary && !S.active) h += summaryCard(S.lastSummary);
   if (!S.active) h += callusLogCard();
   h += backupNudge();
@@ -2198,7 +2207,7 @@ function nextMealCard() {
 // ---------- overlays ----------
 function renderOverlay() {
   const o = document.getElementById("overlay");
-  document.documentElement.classList.toggle("noscroll", !!overlay && (overlay.startsWith("lib:") || overlay === "backup" || overlay === "restore" || overlay === "breath" || overlay === "schedule" || overlay === "adjust" || overlay === "past"));
+  document.documentElement.classList.toggle("noscroll", !!overlay && (overlay.startsWith("lib:") || overlay === "backup" || overlay === "restore" || overlay === "breath" || overlay === "schedule" || overlay === "adjust" || overlay === "past" || overlay === "meimport" || overlay === "meerror"));
   if (!overlay) { o.innerHTML = ""; return; }
   if (overlay === "breath") {
     if (isSimple() && (breathPick === "grit" || focusPick === "grit" || focusPick === "gritSlow")) { breathPick = "focus"; if (focusPick === "grit" || focusPick === "gritSlow") focusPick = "focus"; }
@@ -2228,10 +2237,13 @@ function renderOverlay() {
   if (overlay === "schedule") { o.innerHTML = scheduleSheetHTML({ esc, sessions: SESSIONS, schedule: schedDraft || loadSchedule(), confirmPending: schedConfirm }); return; }
   if (overlay === "adjust") { o.innerHTML = adjustSheetHTML({ esc, dateIso: adjustDate, past: false, error: adjustError, draft: dayDraft }); return; }
   if (overlay === "past") { o.innerHTML = `${pastDaySheetHTML({ esc, dateIso: adjustDate, error: adjustError, draft: dayDraft })}`; return; }
+  if (overlay === "meimport" && meImportPending) { o.innerHTML = meImportSheet(); return; }
+  if (overlay === "meerror") { o.innerHTML = meErrorSheet(); return; }
   if (overlay === "settings") {
     const st = S.settings;
     o.innerHTML = `<div class="overlay"><div class="wrap">
       <div class="row between"><h1>Settings</h1><button class="btn ghost" data-act="close">Done</button></div>
+      ${myDetailsHTML()}
       ${scheduleDaySettingsHTML()}
       <div class="card"><h3>Shift rotation</h3><p class="muted small">Three-week cycle: earlies, lates, week off. Set which week this is and TOTEM works out the rest. Eat and Shop follow it. To swap just one week, use "This week is" on the Eat tab.</p>
         <select class="sel" data-act="phase">${PHASES.map((p, i) => `<option value="${i}" ${phaseIndex() === i ? "selected" : ""}>This week is: ${p}</option>`).join("")}</select></div>
@@ -2249,6 +2261,93 @@ function renderOverlay() {
   }
 }
 function toast(msg) { const t = document.createElement("div"); t.className = "toast"; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 2200); }
+
+const DOW_SHORT_ME = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const DOW_ME = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
+let meImportPending = null;
+let meError = "";
+function splitShift(s) {
+  const [a, b] = String(s || "").split(/[–-]/);
+  return [a || "", b || ""];
+}
+function shiftInputsHTML(phaseKey, title) {
+  const shifts = getMe().rota?.phases?.[phaseKey]?.shifts || {};
+  return `<p class="muted small">${title}</p><div class="me-shifts">${DOW_ME.map((d, i) => {
+    const [start, end] = splitShift(shifts[d]);
+    return `<div class="me-shift"><span>${DOW_SHORT_ME[i]}</span>
+      <input type="time" data-act="meshift" data-p="${phaseKey}" data-d="${d}" data-k="start" value="${esc(start)}" aria-label="${title} ${DOW_SHORT_ME[i]} start">
+      <input type="time" data-act="meshift" data-p="${phaseKey}" data-d="${d}" data-k="end" value="${esc(end)}" aria-label="${title} ${DOW_SHORT_ME[i]} end"></div>`;
+  }).join("")}</div>`;
+}
+function myDetailsHTML() {
+  const me = getMe();
+  const sched = loadSchedule();
+  return `<div class="card">
+    <h3>My details</h3>
+    <p class="muted small">Name, height, weight, rota times, gym and shops stay on this phone. They are not in the public plan. Export a private file, or import totem-me.json.</p>
+    <div class="me-fields">
+      <label>Name<input type="text" maxlength="40" data-act="mefield" data-k="name" value="${esc(me.name)}" placeholder="Optional"></label>
+      <div class="me-row">
+        <label>Height<input type="text" maxlength="20" data-act="mefield" data-k="height" value="${esc(me.height)}" placeholder="e.g. 180 cm"></label>
+        <label>Weight (kg)<input type="number" inputmode="decimal" min="1" max="399" step="0.1" data-act="mefield" data-k="weightKg" value="${esc(me.weightKg)}" placeholder="kg"></label>
+      </div>
+      <label>Gym<input type="text" maxlength="80" data-act="mefield" data-k="gym" value="${esc(me.gym)}" placeholder="Your gym"></label>
+      <label>Shops<input type="text" maxlength="80" data-act="mefield" data-k="shops" value="${esc(me.shops.default)}" placeholder="Your supermarket"></label>
+    </div>
+    <p class="muted small">Rota pattern: ${esc(scheduleLabel(sched))}. Change it with Change schedule above. Shift times below drive Today, Eat and Tomorrow.</p>
+    ${shiftInputsHTML("earlies", "Earlies shift times")}
+    ${shiftInputsHTML("lates", "Lates shift times")}
+    <div class="row"><button class="btn primary" data-act="meexport">Export</button><button class="btn ghost" data-act="meimport">Import</button></div>
+  </div>`;
+}
+function downloadMeFile() {
+  const json = JSON.stringify(exportMe(), null, 2);
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([json], { type: "application/json" }));
+  a.download = "totem-me.json";
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  toast("Personal details downloaded");
+}
+function applyImportedMe(me) {
+  setMe(me);
+  const s = loadSchedule();
+  saveSchedule({ ...s, pattern: me.rota?.pattern || s.pattern, shiftPreset: me.rota?.shiftPreset || s.shiftPreset });
+  if (PLAN) applyMeToPlan(PLAN);
+}
+function meImportSheet() {
+  const p = meImportPending;
+  return `<div class="backdrop" data-act="mecancel"></div><div class="sheet" role="dialog" aria-label="Import personal details"><div class="grab"></div><div class="sc">
+    <div class="head"><div><span class="eyebrow">My details</span><h2>Import personal details?</h2></div><button class="xbtn" data-act="mecancel" aria-label="Close">✕</button></div>
+    <p class="muted small">${esc(p.name)} will replace the name, height, weight, rota times, gym and shops stored on this phone. Sessions, weights and ticks stay as they are.</p>
+    <button class="btn primary block" data-act="meimportgo">Import this file</button>
+    <button class="btn ghost block" data-act="mecancel">Cancel</button></div></div>`;
+}
+function meErrorSheet() {
+  return `<div class="backdrop" data-act="mecancel"></div><div class="sheet" role="dialog" aria-label="Import failed"><div class="grab"></div><div class="sc">
+    <div class="head"><div><span class="eyebrow">My details</span><h2>Couldn’t import</h2></div><button class="xbtn" data-act="mecancel" aria-label="Close">✕</button></div>
+    <p class="muted small">${esc(meError || "That file isn't TOTEM personal details.")}</p>
+    <button class="btn primary block" data-act="mecancel">OK</button></div></div>`;
+}
+function saveMeField(el) {
+  const k = el.dataset.k, v = el.value;
+  if (k === "shops") setMe({ shops: { ...getMe().shops, default: v } });
+  else if (k === "weightKg") setMe({ weightKg: v });
+  else setMe({ [k]: v });
+  if (PLAN) applyMeToPlan(PLAN);
+}
+function saveMeShift(el) {
+  const me = getMe();
+  const phases = JSON.parse(JSON.stringify(me.rota.phases));
+  const phase = el.dataset.p, day = el.dataset.d, which = el.dataset.k;
+  const [start, end] = splitShift(phases[phase]?.shifts?.[day]);
+  const nextStart = which === "start" ? el.value : start;
+  const nextEnd = which === "end" ? el.value : end;
+  if (!phases[phase]) return;
+  phases[phase].shifts[day] = nextStart && nextEnd ? `${nextStart}–${nextEnd}` : (nextStart || nextEnd || "");
+  setMe({ rota: { ...me.rota, phases } });
+  if (PLAN) applyMeToPlan(PLAN);
+}
 
 // ---------- backup & restore (Google Drive via the Android share sheet) ----------
 // Backup file format (totem-backup-YYYY-MM-DD.json):
@@ -2358,6 +2457,21 @@ document.getElementById("importFile").addEventListener("change", async (ev) => {
   bkRestore = { name: f.name, ...r };
   bkBack = overlay === "settings" ? "settings" : null;
   overlay = "restore"; renderOverlay();
+});
+document.getElementById("importMeFile").addEventListener("change", async (ev) => {
+  const f = ev.target.files[0]; ev.target.value = "";
+  if (!f) return;
+  let text = "";
+  try { text = await f.text(); } catch (e) {}
+  let raw = null;
+  try { raw = JSON.parse(text); } catch (e) {
+    meError = "That file isn't valid JSON, so it isn't TOTEM personal details.";
+    overlay = "meerror"; renderOverlay(); return;
+  }
+  const r = meFromImport(raw);
+  if (!r.ok) { meError = r.error; overlay = "meerror"; renderOverlay(); return; }
+  meImportPending = { name: f.name, me: r.me };
+  overlay = "meimport"; renderOverlay();
 });
 function doRestore() {
   if (!bkRestore) return;
@@ -2581,6 +2695,13 @@ document.addEventListener("click", (ev) => {
   else if (a === "packt") { const d = iso(tomorrowDate()); const t = packTicks(d); if (t[v]) delete t[v]; else t[v] = 1; savePackTicks(d, t); prunePackTicks(); render(); }
   else if (a === "clearpack") { localStorage.removeItem(PACK_PREFIX + iso(tomorrowDate())); render(); }
   else if (a === "import") document.getElementById("importFile").click();
+  else if (a === "meexport") downloadMeFile();
+  else if (a === "meimport") document.getElementById("importMeFile").click();
+  else if (a === "meimportgo") {
+    if (meImportPending?.me) { applyImportedMe(meImportPending.me); toast("Personal details imported"); }
+    meImportPending = null; overlay = "settings"; render();
+  }
+  else if (a === "mecancel") { meImportPending = null; meError = ""; overlay = "settings"; render(); }
   else if (a === "backup") prepareBackup();
   else if (a === "bkshare") shareBackup();
   else if (a === "bkdownload") downloadBackupOnly();
@@ -2594,6 +2715,8 @@ document.addEventListener("change", (ev) => {
   const t = ev.target;
   if (t.dataset.act === "swap") swapTo(t.value);
   if (t.dataset.act === "phase") { S.settings.anchor = { week: iso(mondayOf(new Date())), phase: Number(t.value) }; delete S.settings.weekOverride[iso(mondayOf(new Date()))]; save(); render(); }
+  if (t.dataset.act === "mefield") { saveMeField(t); render(); }
+  if (t.dataset.act === "meshift") { saveMeShift(t); render(); }
   if (t.dataset.act === "twork" && t.value) setTiming({ workout: t.value });
   if (t.dataset.act === "tbed" && t.value) setTiming({ bedtime: t.value });
   if (t.dataset.act === "schedon" && t.value) { schedDraft = draftDaysOn(t.value, schedDraft || loadSchedule()); schedConfirm = false; render(); }
@@ -2654,4 +2777,4 @@ render();
 renderRestUI();
 tickRest();
 syncPlan();
-window.__totem = { get state() { return S; }, get plan() { return PLAN; }, EX, dayPlan, weekShop, buildBackup, parseBackup, get backupMeta() { return BK; }, packTicks, plannedSession, get mode() { return MODE; }, expressMeta, timingSchedule, nextTimingItem, get timing() { return TIMING; }, get tab() { return tab; }, get eatView() { return eatView; }, get trainView() { return "workout"; }, get progressView() { return progressView; }, loadPosture, loadIntensity, loadSchedule, callusTotal, callusStreak, get breath() { return breathActive(); } };
+window.__totem = { get state() { return S; }, get plan() { return PLAN; }, EX, dayPlan, weekShop, buildBackup, parseBackup, get backupMeta() { return BK; }, packTicks, plannedSession, get mode() { return MODE; }, expressMeta, timingSchedule, nextTimingItem, get timing() { return TIMING; }, get tab() { return tab; }, get eatView() { return eatView; }, get trainView() { return "workout"; }, get progressView() { return progressView; }, loadPosture, loadIntensity, loadSchedule, callusTotal, callusStreak, get breath() { return breathActive(); }, getMe, setMe };

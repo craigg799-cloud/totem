@@ -8,7 +8,7 @@
   "supplementsNote": "Recomp targets: training days about 2,900–3,000 kcal, rest days about 2,600–2,700 kcal (rest days skip the two dextrose drinks). Protein 190–200g and fibre 35g+ every day. Egg white, dextrose and MCT are counted inside the meals."
  },
  "shop": {
-  "default": "Aldi Greenock or Morrisons Dunoon",
+  "default": "Your supermarket",
   "supplements": [
    "Peak egg white powder (30g scoop)",
    "Myprotein clear whey",
@@ -205,102 +205,102 @@
   }
  },
  "phases": {
-  "_note": "Slots are listed in day order. byDay changes a slot's time (\"HH:MM\") or fields ({...}), or removes it (null). 'when': train = training days only, legs = leg/hard days only. Times before 04:00 count as after midnight.",
+  "_note": "Generic example rota. Personal shift times live on the device in totem.me.",
   "earlies": {
    "label": "Earlies",
    "shifts": {
-    "mon": "05:30–15:00",
-    "tue": "05:30–15:00",
-    "wed": "05:30–15:00",
-    "thu": "05:30–15:00",
-    "fri": "06:30–15:00",
-    "sat": "06:30–15:00",
-    "sun": "12:00–01:00"
+    "mon": "09:00–17:00",
+    "tue": "09:00–17:00",
+    "wed": "09:00–17:00",
+    "thu": "09:00–17:00",
+    "fri": "09:30–17:00",
+    "sat": "09:30–17:00",
+    "sun": "11:00–18:00"
    },
    "slots": [
     {
      "id": "breakfast",
-     "time": "04:45",
+     "time": "07:15",
      "label": "Breakfast",
      "meal": "oats"
     },
     {
      "id": "snack",
-     "time": "09:30",
+     "time": "10:15",
      "label": "Packed snack",
      "meal": "yog_apple",
-     "where": "Boat"
+     "where": "Work"
     },
     {
      "id": "lunch",
-     "time": "12:00",
+     "time": "13:15",
      "label": "Packed lunch",
      "meal": "$lunch",
-     "where": "Boat"
+     "where": "Work"
     },
     {
      "id": "bicarb",
-     "time": "14:00",
+     "time": "14:20",
      "label": "Bicarb with the apple",
      "meal": "bicarb",
      "when": "legs"
     },
     {
      "id": "apple",
-     "time": "14:00",
+     "time": "14:20",
      "label": "Apple",
      "meal": "apple",
-     "where": "Boat"
+     "where": "Work"
     },
     {
      "id": "pre_carb",
-     "time": "14:30",
+     "time": "16:20",
      "label": "Pre-training carbs",
      "meal": "pre_carb",
      "when": "train"
     },
     {
      "id": "train",
-     "time": "16:00",
+     "time": "18:20",
      "label": "Train",
      "meal": "train_drink",
      "when": "train"
     },
     {
      "id": "dinner",
-     "time": "18:30",
+     "time": "19:20",
      "label": "Dinner",
      "meal": "$dinner"
     },
     {
      "id": "evening",
-     "time": "20:30",
+     "time": "21:20",
      "label": "Evening shake",
      "meal": "$evening"
     }
    ],
    "byDay": {
     "fri": {
-     "breakfast": "05:45"
+     "breakfast": "07:45"
     },
     "sat": {
-     "breakfast": "05:45"
+     "breakfast": "07:45"
     },
     "sun": {
-     "breakfast": "10:00",
-     "snack": "11:30",
+     "breakfast": "10:20",
+     "snack": "11:45",
      "lunch": {
-      "time": "16:00",
+      "time": "16:20",
       "label": "Packed shift meal"
      },
-     "apple": "19:00",
+     "apple": "19:20",
      "dinner": {
-      "time": "21:00",
+      "time": "20:20",
       "label": "Shift meal",
-      "where": "Boat"
+      "where": "Work"
      },
      "evening": {
-      "time": "01:15",
+      "time": "22:20",
       "label": "After-shift shake"
      }
     }
@@ -309,95 +309,95 @@
   "lates": {
    "label": "Lates",
    "shifts": {
-    "mon": "15:00–23:30",
-    "tue": "15:00–23:30",
-    "wed": "15:00–23:30",
-    "thu": "15:00–23:30",
-    "fri": "15:00–01:00",
-    "sat": "15:00–01:00",
-    "sun": "08:00–12:00"
+    "mon": "14:00–22:00",
+    "tue": "14:00–22:00",
+    "wed": "14:00–22:00",
+    "thu": "14:00–22:00",
+    "fri": "14:00–22:30",
+    "sat": "14:00–22:30",
+    "sun": "09:30–13:30"
    },
    "slots": [
     {
      "id": "breakfast",
-     "time": "08:30",
+     "time": "08:15",
      "label": "Breakfast",
      "meal": "oats"
     },
     {
      "id": "bicarb",
-     "time": "08:30",
+     "time": "08:15",
      "label": "Bicarb with breakfast",
      "meal": "bicarb",
      "when": "legs"
     },
     {
      "id": "pre_carb",
-     "time": "09:15",
+     "time": "09:20",
      "label": "Pre-training carbs",
      "meal": "pre_carb",
      "when": "train"
     },
     {
      "id": "train",
-     "time": "10:30",
+     "time": "10:45",
      "label": "Train",
      "meal": "train_drink",
      "when": "train"
     },
     {
      "id": "lunch",
-     "time": "12:30",
+     "time": "13:20",
      "label": "Lunch",
      "meal": "$lunch"
     },
     {
      "id": "snack",
-     "time": "14:15",
+     "time": "14:20",
      "label": "Packed snack",
      "meal": "yog_apple",
-     "where": "Boat"
+     "where": "Work"
     },
     {
      "id": "dinner",
-     "time": "19:00",
+     "time": "19:20",
      "label": "Packed shift meal",
      "meal": "$dinner",
-     "where": "Boat"
+     "where": "Work"
     },
     {
      "id": "apple",
-     "time": "21:30",
+     "time": "21:20",
      "label": "Apple",
      "meal": "apple",
-     "where": "Boat"
+     "where": "Work"
     },
     {
      "id": "evening",
-     "time": "23:45",
+     "time": "22:20",
      "label": "Late snack",
      "meal": "$evening"
     }
    ],
    "byDay": {
     "fri": {
-     "evening": "01:15"
+     "evening": "22:50"
     },
     "sat": {
-     "evening": "01:15"
+     "evening": "22:50"
     },
     "sun": {
-     "breakfast": "07:00",
-     "snack": "10:00",
-     "lunch": "12:30",
-     "apple": "15:30",
+     "breakfast": "07:20",
+     "snack": "10:20",
+     "lunch": "13:20",
+     "apple": "16:20",
      "dinner": {
-      "time": "18:30",
+      "time": "18:45",
       "label": "Dinner",
       "where": ""
      },
      "evening": {
-      "time": "21:00",
+      "time": "21:20",
       "label": "Evening shake"
      }
     }
@@ -405,62 +405,62 @@
   },
   "off": {
    "label": "Week off",
-   "gym": "Toro Gym, Sandbank",
+   "gym": "",
    "slots": [
     {
      "id": "breakfast",
-     "time": "09:00",
+     "time": "08:45",
      "label": "Breakfast",
      "meal": "oats"
     },
     {
      "id": "snack",
-     "time": "11:30",
+     "time": "11:15",
      "label": "Snack",
      "meal": "yog_apple"
     },
     {
      "id": "lunch",
-     "time": "13:30",
+     "time": "13:45",
      "label": "Lunch",
      "meal": "$lunch"
     },
     {
      "id": "bicarb",
-     "time": "13:30",
+     "time": "13:45",
      "label": "Bicarb with lunch",
      "meal": "bicarb",
      "when": "legs"
     },
     {
      "id": "pre_carb",
-     "time": "14:15",
+     "time": "16:15",
      "label": "Pre-training carbs",
      "meal": "pre_carb",
      "when": "train"
     },
     {
      "id": "train",
-     "time": "15:30",
-     "label": "Train at Toro Gym, Sandbank",
+     "time": "17:15",
+     "label": "Train",
      "meal": "train_drink",
      "when": "train"
     },
     {
      "id": "apple",
-     "time": "17:00",
+     "time": "18:15",
      "label": "Apple",
      "meal": "apple"
     },
     {
      "id": "dinner",
-     "time": "19:00",
+     "time": "19:45",
      "label": "Dinner",
      "meal": "$dinner"
     },
     {
      "id": "evening",
-     "time": "21:30",
+     "time": "21:45",
      "label": "Evening shake",
      "meal": "$evening"
     }
@@ -515,7 +515,7 @@
    "unit": "g",
    "pack": 500,
    "packLabel": "500g pack",
-   "note": "Butcher or Morrisons. Beef if there's none.",
+   "note": "Butcher or supermarket. Beef if there's none.",
    "protein": 0.22
   },
   "tuna": {
@@ -697,7 +697,7 @@
    "Yellow-sticker chicken or mince? Grab it and freeze it the same day.",
    "Check the cupboard group before you leave the house.",
    "1kg packs of thighs beat small packs on price.",
-   "Aldi Greenock for the big shop, Morrisons Dunoon for top-ups.",
+   "Use Your supermarket for the weekly shop.",
    "Get the 6-pint milk, not two small ones.",
    "Frozen veg is as good as fresh and never goes off."
   ]

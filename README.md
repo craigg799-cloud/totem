@@ -1,13 +1,13 @@
 # TOTEM (MVP)
 
-Craig's offline-first training PWA. Plain static files, no build step, no server code.
+Offline-first training PWA. Plain static files, no build step, no server code. Personal details stay on the phone in `localStorage` key `totem.me`.
 
 ## Run locally
     cd totem && python3 -m http.server 8765
     open http://localhost:8765/
 
 ## What's inside
-- `index.html`, `styles.css`, `js/app.js`, `js/breath.js`, `js/cleanfood.js`, `js/posture.js`, `js/intensity.js`, `js/schedule.js`, `js/hold.js`: the app (Today, Daily Science Tip, Schedule & Split, Tomorrow pack list, Train, Posture check-in, Pro Finishers, Eat, Clean Food guide, Smart Timing, Simple / Pro mode, rest timer, hold timer, guided breathing, Focus, Settings, backup). Reloading (pull-to-refresh, manual reload, or a service-worker update) stays on the tab and Eat / Progress sub-view you were on, including when an installed PWA reloads `start_url` or the original shortcut URL.
+- `index.html`, `styles.css`, `js/app.js`, `js/me.js`, `js/breath.js`, `js/cleanfood.js`, `js/posture.js`, `js/intensity.js`, `js/schedule.js`, `js/hold.js`: the app (Today, Daily Science Tip, Schedule & Split, Tomorrow pack list, Train, Posture check-in, Pro Finishers, Eat, Clean Food guide, Smart Timing, Simple / Pro mode, rest timer, hold timer, guided breathing, Focus, Settings, backup). Reloading (pull-to-refresh, manual reload, or a service-worker update) stays on the tab and Eat / Progress sub-view you were on, including when an installed PWA reloads `start_url` or the original shortcut URL.
 - `data/plan.json`: **the synced plan**: meals, phase timings, shop items, tips, sessions, week plan, quotes
 - `js/plan.js`: exercise metadata and calibration seeds, plus a bundled fallback copy of sessions, week plan and quotes
 - `js/library.js`: the 31 exercise loops (generated from `exercises/exercises.json`)
@@ -19,7 +19,7 @@ Craig's offline-first training PWA. Plain static files, no build step, no server
 
 Data is stored in `localStorage` on the phone. Settings → Backup has **Back up to Google Drive** (one `totem-backup-YYYY-MM-DD.json` file, shared through the Android share sheet, or downloaded if file sharing isn't supported) and **Restore from backup** (validates the file, shows its date and session/set counts, keeps a safety copy so the restore can be undone). The Today screen nudges after 7 days without a backup. Backup files carry `backupVersion` (currently 1); older exports without it are still read.
 
-Note: saving to Drive is manual (share sheet). Automatic background sync to Google Drive would need a Google Cloud OAuth client set up with Craig's Google account.
+Note: saving to Drive is manual (share sheet). Automatic background sync to Google Drive would need a Google Cloud OAuth client set up with the owner's Google account.
 
 ## Go live on GitHub Pages
 1. Create a GitHub account (free).
@@ -31,7 +31,7 @@ When app files change (anything except `data/`), rerun `python3 tools/build_sw.p
 
 ## How to update the plan
 
-Everything Craig sees on Eat, Shop and Tomorrow (and the training sessions, week plan and quotes) comes from **`data/plan.json`**.
+Meals, shop items, tips, sessions, week plan and quotes come from **`data/plan.json`**. Personal name, height, weight, gym, shops, and shift times live on the phone in `totem.me` (Settings → My details). The public plan keeps a generic example rota and "Your supermarket".
 The app fetches it network-first every time it opens or comes back online, and falls back to the cached copy offline.
 A plan edit needs **no** service-worker bump and no code change.
 
@@ -40,7 +40,7 @@ A plan edit needs **no** service-worker bump and no code change.
 3. Check it parses: `python3 -m json.tool data/plan.json > /dev/null`
 4. Commit and push to `main`:
    `git add data/plan.json && git commit -m "plan: <what changed>" && git push`
-5. GitHub Pages redeploys in about a minute. Craig's phone gets it next time he opens TOTEM with signal.
+5. GitHub Pages redeploys in about a minute. The phone gets it next time TOTEM opens with signal.
 
 Where things live in `data/plan.json`:
 - `meals`: each meal's name, kcal, protein, description and `uses` (shop item id → amount per portion). `{rub}` is replaced by this week's rub.
@@ -56,7 +56,7 @@ Where things live in `data/plan.json`:
 - `sessions`, `weekPlan`: training sessions (exercise ids must exist in the app's library or the session is ignored) and the session for each weekday.
 
 Things that stay on the phone and are never touched by a plan push: logged sessions, working weights, settings,
-the rota anchor, week swaps, day-type overrides, tomorrow session switches, shop ticks and Focus logs (`localStorage` key `totem.v1`). Tomorrow pack ticks live under `totem.pack.YYYY-MM-DD` (tomorrow’s date) and reset when the date rolls over. Workout time and bedtime live under `totem.timing`. Daily Smart Timing ticks live under `totem.timing.ticks.YYYY-MM-DD`. Breathing cue prefs live under `totem.breath`. Posture check-in areas, stature, and daily drill ticks live under `totem.posture`. Pro Finishers unlock, the baseline-form check, and daily finisher ticks live under `totem.intensity`. Schedule & Split choice and the flexible queue pointer live under `totem.schedule`.
+the rota anchor, week swaps, day-type overrides, tomorrow session switches, shop ticks and Focus logs (`localStorage` key `totem.v1`). Tomorrow pack ticks live under `totem.pack.YYYY-MM-DD` (tomorrow’s date) and reset when the date rolls over. Workout time and bedtime live under `totem.timing`. Daily Smart Timing ticks live under `totem.timing.ticks.YYYY-MM-DD`. Breathing cue prefs live under `totem.breath`. Posture check-in areas, stature, and daily drill ticks live under `totem.posture`. Pro Finishers unlock, the baseline-form check, and daily finisher ticks live under `totem.intensity`. Schedule & Split choice and the flexible queue pointer live under `totem.schedule`. Personal details (name, height, weight, gym, shops, rota and shift times) live under `totem.me`. Settings → My details can edit them, export `totem-me.json`, or import that file (or a private plan file with the same personal fields).
 
 ## Tomorrow
 Open the **Tomorrow** tab in the evening. It shows the next session (with target sets, reps and weights from your logs), the food to pack, and the supplement and kit checklist. Switch tomorrow’s session — for example Home 1 legs, Home 2 push, or Rest day — and the food and supplements update with it. Tick items as they go in the bag; when every box is ticked the screen shows **Ready for tomorrow**.
@@ -80,9 +80,9 @@ The shift rota itself is set on the phone: Settings → Shift rotation sets the 
 Earlies → Lates → Week off. "This week is" on the Eat tab swaps a single week.
 
 ## Schedule & Split
-Today keeps a concise daily brief at the top: greeting plus the day-state badge (`Earlies`, `Day Off`, `Unavailable`, or `Adapted · 17:30`). **Change schedule**, **Adjust today**, and **Edit past day** now live in Settings (top-right gear). Today and Tomorrow stay free of schedule-change clutter. Train no longer shows a Schedule pill, so the shift pattern cannot be changed between sets. Out of the box the schedule stays on Craig’s **Shift Rotation (2 on / 1 off)** with the existing Home / Ferry / Gym week. The picker can switch to:
+Today keeps a concise daily brief at the top: greeting plus the day-state badge (`Earlies`, `Day Off`, `Unavailable`, or `Adapted · 17:30`). **Change schedule**, **Adjust today**, and **Edit past day** now live in Settings (top-right gear). Today and Tomorrow stay free of schedule-change clutter. Train no longer shows a Schedule pill, so the shift pattern cannot be changed between sets. Out of the box the schedule stays on **Shift Rotation (2 on / 1 off)** with the existing Home / Ferry / Gym week. The picker can switch to:
 
-- **Shift Rotation:** keep Craig’s **2 on / 1 off** week cycle, or pick **2 on / 2 off**, **4 on / 4 off**, or **Custom** (`Days on` / `Days off` from 1–28 plus a cycle start date). On days use short sessions; off days use gym sessions. Meal and Tomorrow Prep cues follow work days vs off days.
+- **Shift Rotation:** keep the **2 on / 1 off** week cycle, or pick **2 on / 2 off**, **4 on / 4 off**, or **Custom** (`Days on` / `Days off` from 1–28 plus a cycle start date). On days use short sessions; off days use gym sessions. Meal and Tomorrow Prep cues follow work days vs off days. Shift clock times come from My details.
 - **Standard Weekly:** Full Body (3-day, Mon / Wed / Fri), Upper / Lower (4-day, Mon / Tue / Thu / Fri), or Push / Pull / Legs (3-day or 6-day). Training days can be toggled.
 - **Flexible · Next Session Up:** no fixed weekday. Today and Train show the next session in the chosen split. **Mark session done → Advance queue** moves the pointer on, and any session can be picked or skipped. Tomorrow Prep then packs for **Flexible: Next Up**.
 
