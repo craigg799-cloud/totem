@@ -31,7 +31,7 @@ When app files change (anything except `data/`), rerun `python3 tools/build_sw.p
 
 ## How to update the plan
 
-Meals, shop items, tips, sessions, week plan and quotes come from **`data/plan.json`**. Personal name, height, weight, gym, shops, and shift times live on the phone in `totem.me` (Settings → My details). The public plan keeps a generic example rota and "Your supermarket".
+Meals, shop items, tips, sessions, week plan and quotes come from **`data/plan.json`**. Personal name, height, weight, gym, shops, shift times and bed times live on the phone in `totem.me` (Settings → My details). The public plan keeps a generic example rota and "Your supermarket".
 The app fetches it network-first every time it opens or comes back online, and falls back to the cached copy offline.
 A plan edit needs **no** service-worker bump and no code change.
 
@@ -56,7 +56,7 @@ Where things live in `data/plan.json`:
 - `sessions`, `weekPlan`: training sessions (exercise ids must exist in the app's library or the session is ignored) and the session for each weekday.
 
 Things that stay on the phone and are never touched by a plan push: logged sessions, working weights, settings,
-the rota anchor, week swaps, day-type overrides, tomorrow session switches, shop ticks and Focus logs (`localStorage` key `totem.v1`). Tomorrow pack ticks live under `totem.pack.YYYY-MM-DD` (tomorrow’s date) and reset when the date rolls over. Workout time and bedtime live under `totem.timing`. Daily Smart Timing ticks live under `totem.timing.ticks.YYYY-MM-DD`. Breathing cue prefs live under `totem.breath`. Posture check-in areas, stature, and daily drill ticks live under `totem.posture`. Pro Finishers unlock, the baseline-form check, and daily finisher ticks live under `totem.intensity`. Schedule & Split choice and the flexible queue pointer live under `totem.schedule`. Personal details (name, height, weight, gym, shops, rota and shift times) live under `totem.me`. Settings → My details can edit them, export `totem-me.json`, or import that file (or a private plan file with the same personal fields).
+the rota anchor, week swaps, day-type overrides, tomorrow session switches, shop ticks and rough days (`localStorage` key `totem.v1`). Tomorrow pack ticks live under `totem.pack.YYYY-MM-DD` (tomorrow’s date) and reset when the date rolls over. Workout time and bedtime live under `totem.timing`. Daily Smart Timing ticks live under `totem.timing.ticks.YYYY-MM-DD`. Breathing cue prefs live under `totem.breath`. Posture check-in areas, stature, and daily drill ticks live under `totem.posture`. Pro Finishers unlock, the baseline-form check, and daily finisher ticks live under `totem.intensity`. Schedule & Split choice and the flexible queue pointer live under `totem.schedule`. Personal details (name, height, weight, gym, shops, rota, shift times and per-shift bed times) live under `totem.me`. Settings → My details can edit them, export `totem-me.json`, or import that file (or a private plan file with the same personal fields).
 
 ## Tomorrow
 Open the **Tomorrow** tab in the evening. It shows the next session (with target sets, reps and weights from your logs), the food to pack, and the supplement and kit checklist. Switch tomorrow’s session — for example Home 1 legs, Home 2 push, or Rest day — and the food and supplements update with it. Tick items as they go in the bag; when every box is ticked the screen shows **Ready for tomorrow**.
@@ -70,7 +70,7 @@ The header has a one-tap **Simple | Pro** switch. The choice is saved in `localS
 Switching mode never reloads the page and does not wipe a session in progress.
 
 ## Smart Timing
-Eat (Pro) shows clock-time windows built from two anchors: **Workout** (default 17:30, with Early / Afternoon / Evening presets) and **Bedtime** (default 22:30). Change either time and the windows move with it. Legs / hard days add the bicarb window (9g starter, 60–180 min before training). The cue includes **Sublingual mix: 1/3rd bicarb + a pinch of salt under the tongue**, plus the gut-tolerance and non-medical safety note. Training days add pre-workout carbs and caffeine, optional collagen + vitamin C, and intra-workout fuel on legs or sessions over 60 min. Rest days keep fish oil + D3 with a fat meal, protein pacing, pre-bed slow protein, and the any-time habits (creatine, magnesium). If the workout sits too close to bedtime, TOTEM warns that caffeine is past the ~8 hour cut-off.
+Eat (Pro) shows clock-time windows built from one clock: the rota. Training time is the `train` slot of that week in `totem.me`, and bedtime is the per-shift bed time stored there (defaults 21:00 on earlies, 01:30 on lates, 23:00 on the week off). Bed times can be changed in Settings → My details. A training time set for one day with **Adjust day** always wins. Other schedule patterns still use the two anchors, **Workout** and **Bedtime**. The last coffee is 9 hours before bed, and a strong pre-workout scoop needs 13 ([Gardiner and colleagues, 2023](https://pubmed.ncbi.nlm.nih.gov/36870101/)), so caffeine is offered before training only when it fits. Bicarb shows on legs days only, up to three days a week, always with its sodium warning. Training days also add pre-workout carbs, optional collagen + vitamin C, and intra-workout fuel on legs or sessions over 60 min. Rest days keep fish oil + D3 with a fat meal, protein pacing, pre-bed slow protein, and the any-time habits (creatine, magnesium).
 
 Today shows a compact **Daily Science Tip** that rotates by date, with a tap-to-expand Why note.
 
@@ -113,7 +113,7 @@ When one or more areas are selected, Train shows a single compact cue (`Posture 
 The notes are general mobility and movement-prep guidance, not medical or diagnostic advice. Stop if you feel sharp pain, pinching, or numbness, and see a physio or GP for persistent pain or injury.
 
 ## Finishers (Lengthened Partials & Rest-Pause)
-Train is one workout screen in both Simple and Pro. The header **Simple | Pro** toggle is hidden on Train and stays available on Today, Tomorrow, Eat, and Progress. Before a session starts, Train opens on the body map and today’s workout start card. The Focus streak lives on Progress. **Log Focus** and the collapsed **Finishers (optional) ▾** row sit at the bottom of Train. Tap Finishers open, tick **Baseline form and control are solid**, then unlock.
+Train is one workout screen in both Simple and Pro. The header **Simple | Pro** toggle is hidden on Train and stays available on Today, Tomorrow, Eat, and Progress. Before a session starts, Train opens on the body map and today’s workout start card. The rough-day count lives on Progress. The **Rough day?** card and the collapsed **Finishers (optional) ▾** row sit at the bottom of Train. Tap Finishers open, tick **Baseline form and control are solid**, then unlock.
 
 When unlocked, eligible exercises show small tap-to-expand badges:
 - **+ Partials** on safe stretched-position moves (heel-elevated or deep squats, leg press, calf raises, RDLs and hamstring curls, machine presses, rows and pulldowns, overhead extensions). Never on unspotted heavy axial free-weight lifts such as the barbell squat.
@@ -125,12 +125,12 @@ Final set only — never trade joint control for extra reps. These are general t
 
 ## Exercise drawings: fix one or add one
 
-Each loop is two line-art drawings (start and end position, 864×1152 portrait, dark background, teal muscle glow, white labels) that
+Each loop is two line-art drawings (start and end position, 864×1152 portrait, white lines on black, no words) that
 `tools/make_loop.py` holds, cross-fades, holds and fades back into a small GIF (same timings and compression for every loop).
-The drawings were made with the image generator from a text brief plus the previous frame as the reference, then labels were patched with Pillow.
+The drawings were made with the image generator from a text brief plus the previous frame as the reference, then cleaned with Pillow. `make_loop.py` drops any teal, because the app lights the muscles itself from `js/library.js`. A drawing can never light the wrong one.
 
 ### Form cues for every drawing
-Before drawing (new or fixed), write the key form cues into the image prompt for both frames: joint angles, spine position, feet, and where the elbows and knees go. Ask for one fixed camera for both frames. Put the teal highlight on the target muscle, and make the pair clearly show both the fully stretched position and the squeeze. Check both frames against those cues (and limb counts) before building the loop.
+Before drawing (new or fixed), write the key form cues into the image prompt for both frames: joint angles, spine position, feet, and where the elbows and knees go. Ask for one fixed camera for both frames. Leave out highlights and words, and make the pair clearly show both the fully stretched position and the squeeze. Check both frames against those cues (and limb counts) before building the loop.
 
 ### Add a new exercise (one command)
 1. Make the two drawings in the same style, following the form cues above, and save them somewhere as JPG/PNG.
@@ -169,20 +169,20 @@ A small **Sound / Muted** chip keeps the cues subtle. Audio and vibration are sk
 Bodyweight, timed, core, and mobility moves use **Easy / Spot on / Tough** and hide weight steppers. Loaded lifts keep kg controls and **Too light / Spot on / Too heavy**. A few bodyweight moves that can take extra load show a quiet **+ Add weight** toggle.
 
 ## Rest timer
-Logging a set (tapping the effort buttons) starts a rest countdown in a **Rest card** in the session view, directly under the logged sets and above the next-set inputs. The card has a large circular progress ring with "REST" and big digits, the next set's target and exercise name, a row of rounded −15s / pause / +15s buttons and a full-width Skip rest. When rest is over the ring fills teal and shows a big **GO** (subtle pulse) with a Done button.
+The set card shows what you did last time on the same set, for example **Last time 18 kg × 10**, so there is a number to beat. Logging a set (tapping the effort buttons) starts a rest countdown in a **Rest card** in the session view, directly under the logged sets and above the next-set inputs. The card has a large circular progress ring with "REST" and big digits, the next set's target and exercise name, a row of rounded −15s / pause / +15s buttons and a full-width Skip rest. When rest is over the ring fills teal and shows a big **GO** (subtle pulse) with a Done button.
 If the card is scrolled out of view, or you are on another tab, a small floating pill ("⏱ 1:24", or "⏱ GO") appears bottom-right; tap it to jump back to the card. When a rest starts, the card is scrolled into view.
 Defaults by library section: Compound 2:00, Isolation 1:15, Warm-up and stretch 0:30. Heavy low-rep compounds are longer: barbell squat 3:00; weighted dip, romanian deadlift, barbell row, pull-up and wide-grip pull-up 2:30 (`REST_HEAVY` in `js/app.js`).
 Using −15s / +15s remembers the new length for that exercise in `localStorage` key `totem.rest` (`{ mute, asked, byEx }`). The session screen shows the rest for the current exercise with a Reset chip, and Settings → Rest timer sound lists and resets remembered rests and mutes the beep.
 The running timer is stored under `totem.rest.run` as an end timestamp, so a reload or a hidden tab shows the right remaining time (or GO). While it runs the app asks for a screen wake lock, and, if notification permission is granted, asks the service worker to show a notification at the end. The first time a timer runs, a small question inside the card asks once whether to allow notifications. During rest, **Breathe through rest** opens Between-Set Recovery breathing without stopping the rest countdown.
 
 ## Guided breathing
-During a live session, Train shows the current exercise, a live **time into workout** clock, and one **Focus** button. Tap **Focus** to open **Focus & Breathing**: a select wheel of the guided protocols plus hard-day Focus logging. The option best suited to the current workout sits at the top, labelled **Recommended** / **Best for this workout**. Start launches the pacing ring, phase text (`Inhale` / `Hold` / `Exhale`), countdown, and Start / Pause / Reset. Today still opens guided breathing from its compact card. Three safe protocols:
+During a live session, Train shows the current exercise, a live **time into workout** clock, and one **Breathe** button. It opens **Breathing**: a select wheel of the guided protocols, plus **Log a rough day**. The option best suited to the current workout sits at the top, labelled **Recommended** / **Best for this workout**. Start launches the pacing ring, phase text (`Inhale` / `Hold` / `Exhale`), countdown, and Start / Pause / Reset. Today still opens guided breathing from its compact card. Three safe protocols:
 
-- **Pre-Set Focus** (~50s): 4s inhale / 2s brace hold / 4s exhale before a heavy set.
+- **Set-up breath** (~50s): 4s inhale / 2s brace hold / 4s exhale before a heavy set.
 - **Between-Set Recovery** (~1 min, or fitted to the rest timer): 4s nasal inhale / 7s slow exhale.
 - **Stamina & Mental Grit** (2–3 min, Pro): box breathing `4-4-4-4`, or a 4s in / 8s out slow-exhale cadence.
 
-Simple Mode offers Pre-Set Focus and Between-Set Recovery only. Pro Mode also lists Mental grit as box breathing or slow exhale. The panel always shows a safety note: seated or safe standing space only; stop if dizzy; never while driving or in/near water; no forced hyperventilation. Optional gentle vibration and a soft tone mark each phase change.
+Simple Mode offers Set-up breath and Between-Set Recovery only. Pro Mode also lists Mental grit as box breathing or slow exhale. The panel always shows a safety note: seated or safe standing space only; stop if dizzy; never while driving or in/near water; no forced hyperventilation. Optional gentle vibration and a soft tone mark each phase change.
 
-## Focus
-TOTEM rewards showing up on hard days. After a session is logged (Express counts), tap **Showed up on a hard day** in Pro Mode (**Log Focus**) or **Showed up today** in Simple Mode. Pro Mode can add a one-line note. Today and Progress show the Focus counter and current streak. Pro Progress also lists Focus history. The log lives in `totem.v1` and is included in Google Drive backups.
+## Rough days
+TOTEM rewards showing up on rough days. After a session is logged (Express counts), tap **That was a rough day** in Pro Mode or **Showed up today** in Simple Mode. Pro Mode can add a one-line note. Today and Progress show how many rough days you have shown up for, and the sessions kept this rota (for example 17 of 18). Planned rest and unavailable days never count against it, and a make-up session fills a gap. Pro Progress also lists them. The log lives in `totem.v1` as `callus` and is included in Google Drive backups. The app says "rough day", not "hard day", because "hard" already means a legs day.

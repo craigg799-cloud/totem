@@ -18,7 +18,7 @@ const PHASE = {
 export const BREATH_PROTOCOLS = {
   focus: {
     id: "focus",
-    name: "Pre-Set Focus",
+    name: "Set-up breath",
     short: "Pre-set focus",
     blurb: "4s inhale · 2s brace · 4s exhale. Lock in before a heavy set.",
     durationLabel: "~50s",
@@ -126,12 +126,12 @@ export function focusWheelOptions({ simple = false } = {}) {
   list.push({
     id: FOCUS_LOG_ID,
     kind: "log",
-    name: simple ? "Showed up today" : "Log Focus",
-    short: "Focus",
+    name: simple ? "Showed up today" : "Log a rough day",
+    short: "Rough day",
     blurb: simple
       ? "Mark that you showed up. Express counts."
-      : "Log Focus when you show up on a hard day, or push safely past the quit point.",
-    durationLabel: "Hard-day rep",
+      : "Log a rough day when you show up anyway, or push safely past the quit point.",
+    durationLabel: "Showed up",
     cadence: "One tap. No timer.",
   });
   return list;
@@ -288,7 +288,7 @@ export function breathLaunchCard({ simple = false, compact = false, safeOpen = f
 function focusWheelHTML({ simple = false, selectedId = "focus", recommendedId = "focus" } = {}) {
   const items = [...focusWheelOptions({ simple })].sort((a, b) => (a.id === recommendedId ? 0 : 1) - (b.id === recommendedId ? 0 : 1));
   return `<div class="focus-wheel-wrap">
-    <div class="focus-wheel" id="focusWheel" role="listbox" aria-label="Focus and breathing options" tabindex="0">
+    <div class="focus-wheel" id="focusWheel" role="listbox" aria-label="Breathing options" tabindex="0">
       <div class="focus-wheel-pad" aria-hidden="true"></div>
       ${items.map((o) => `<button type="button" class="focus-wheel-item ${o.id === selectedId ? "on" : ""}" role="option" aria-selected="${o.id === selectedId ? "true" : "false"}" data-act="focuspick" data-v="${esc(o.id)}">
         <span class="fw-name">${esc(o.name)}${o.id === recommendedId ? ` <span class="pill fw-rec">Recommended</span>` : ""}</span>
@@ -324,11 +324,11 @@ export function breathOverlayHTML({
     : `${option.cadence || protocolCadence(selected)} · ${option.blurb}`;
   const startAct = logPick ? "callus" : "breathstart";
   const pickerStart = logPick
-    ? (focusLogged ? (simple ? "Showed up today ✓" : "Focus logged") : (simple ? "Showed up today" : "Log Focus"))
+    ? (focusLogged ? (simple ? "Showed up today ✓" : "Rough day logged") : (simple ? "Showed up today" : "Log a rough day"))
     : "Start";
   const pickerDisabled = logPick && !canLogFocus;
   return `<div class="overlay breath-overlay" id="breathOverlay"><div class="wrap">
-    <div class="row between"><h1>Focus &amp; Breathing</h1><button class="btn ghost" data-act="breathclose">Done</button></div>
+    <div class="row between"><h1>Breathing</h1><button class="btn ghost" data-act="breathclose">Done</button></div>
     ${showPicker ? `${focusWheelHTML({ simple, selectedId: option.id, recommendedId })}
     <p class="focus-preview" id="focusPreview">${esc(preview)}</p>
     ${logPick && !canLogFocus ? `<p class="muted small">Available after you start or log today’s session. Express still counts.</p>` : ""}

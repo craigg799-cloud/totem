@@ -683,7 +683,7 @@ export function adjustSheetHTML({ esc, dateIso, past = false, error = "", now = 
       <p class="muted small">${o.mode === "off"
         ? "This day upgrades to a full off-day gym session and off-day meal / prep cues."
         : o.mode === "unavailable"
-          ? "Marked unavailable. Streaks stay intact. Flexible queue holds the next workout until you are back."
+          ? "Marked unavailable. It does not count as a miss. Flexible queue holds the next workout until you are back."
           : "Follows the active Schedule & Split."}</p>
     </div>
     <div class="sheet-sec"><h3>What time are you training?</h3>

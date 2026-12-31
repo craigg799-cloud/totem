@@ -201,7 +201,7 @@ export const QUOTES = [
   "The last two reps are the ones that count.",
   "Never miss twice.",
   "Slow down. Own the stretch.",
-  "Rough shift? Do the minimum. Keep the chain.",
+  "Rough shift? Do the minimum. It still counts.",
   "You don't need motivation. You need the next set.",
   "Heavy is a feeling. Log it honestly.",
   "Build the base. The totem climbs itself.",
