@@ -1,4 +1,4 @@
-// Schedule & Split engine. Default is Craig's Shift Rotation (2 weeks on / 1 week off).
+// Schedule & Split engine. Default is Shift Rotation (2 weeks on / 1 week off).
 // Other patterns persist under totem.schedule and travel with the Google Drive backup.
 
 export const SCHEDULE_KEY = "totem.schedule";
@@ -508,7 +508,7 @@ export function scheduleSheetHTML({ esc, sessions, schedule, confirmPending = fa
         <button class="chip ${s.shiftPreset === "custom" ? "on" : ""}" data-act="schedshift" data-v="custom">Custom</button>
       </div>`;
     if (s.shiftPreset === "2on1off") {
-      body += `<p class="muted small">Craig’s current cycle: Earlies, Lates, then a week off. Today, Train, and Tomorrow stay on this split unless you change it.</p>`;
+      body += `<p class="muted small">Default cycle: Earlies, Lates, then a week off. Today, Train, and Tomorrow stay on this split unless you change it. Shift times live in Settings → My details.</p>`;
     } else {
       body += `<p class="muted small">On days stay short (ferry or home). Off days use the gym sessions. Meal and pack cues follow work days and off days.</p>`;
       if (s.shiftPreset === "custom") {
