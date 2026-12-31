@@ -168,7 +168,7 @@ function partialsCueHTML(exId, p, esc) {
   return `<div class="why int-cue" data-cue="partials">
     <p>Complete full-ROM reps with clean form first, then add 3–5 controlled half-reps in the deep stretched position — smooth tempo, no bouncing.</p>
     ${extra ? `<p class="muted small">${esc(extra)}</p>` : ""}
-    <p><strong>Why?</strong> 2025–2026 stretch-mediated hypertrophy work finds that training in the lengthened position matches full-ROM growth and can raise per-set efficiency. Keep these half-reps honest: same stretch, no bounce.</p>
+    <p><strong>Why?</strong> In trained lifters, half reps in the stretch matched full reps over 8 weeks (Wolf and colleagues, 2025). They are a way to finish a set, not a better rep. Same stretch, no bounce.</p>
     <p class="muted small">Final working set only. Stop immediately if form breaks or a joint pinches.</p>
     ${tickRowHTML(exId, "partials", logged)}
   </div>`;

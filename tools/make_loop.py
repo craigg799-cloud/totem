@@ -4,19 +4,27 @@
     python3 tools/make_loop.py one-arm-row            # art/one-arm-row-start.jpg + -end.jpg -> loops/one-arm-row.gif
     python3 tools/make_loop.py a-start.jpg a-end.jpg loops/a.gif
 
-Frames are 864x1152 JPGs (3:4). The loop holds the start frame, cross-fades (two 40 ms blend frames) to the end
+Frames are 864x1152 JPGs (3:4): white lines on black, no words. Any teal in a frame is dropped, because the app lights
+the muscles itself from js/library.js, so a drawing can never light the wrong one. The loop holds the start frame, cross-fades (two 40 ms blend frames) to the end
 frame, holds it, and fades back. An optional art/<id>-mid.jpg adds a short mid-rep frame (used by pull-up).
-The GIF is then squeezed like the originals: gifsicle -O3 --colors 32 --lossy=60 --resize 384x512.
+The GIF is then squeezed like the originals: gifsicle -O3 --colors 16 --lossy=60 --resize 384x512.
 Needs: Pillow and gifsicle."""
 import os, sys, subprocess, tempfile
-from PIL import Image
+from PIL import Image, ImageChops
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SIZE = (864, 1152)
 
 
+def lines_only(path):
+    """Keep the darkest of red, green and blue at each pixel. Teal has almost no red, so it turns black; white stays white."""
+    r, g, b = Image.open(path).convert('RGB').split()
+    line = ImageChops.darker(ImageChops.darker(r, g), b)
+    return line.point(lambda v: max(0, min(255, int((v - 22) * 2)))).convert('RGB')
+
+
 def frames(start, end, mid=None, hold=650, fade=40, nfade=2):
-    load = lambda p: Image.open(p).convert('RGB').resize(SIZE, Image.LANCZOS)
+    load = lambda p: lines_only(p).resize(SIZE, Image.LANCZOS)
     s, e = load(start), load(end)
     m = load(mid) if mid else None
     blend = lambda a, b: [Image.blend(a, b, (i + 1) / (nfade + 1)) for i in range(nfade)]
@@ -33,7 +41,7 @@ def build(start, end, out, mid=None):
     with tempfile.TemporaryDirectory() as tmp:
         big = os.path.join(tmp, 'big.gif')
         fr[0].save(big, save_all=True, append_images=fr[1:], duration=du, loop=0, optimize=False)
-        subprocess.check_call(['gifsicle', '-O3', '--colors', '32', '--lossy=60', '--resize', '384x512', '-o', out, big],
+        subprocess.check_call(['gifsicle', '-O3', '--colors', '16', '--lossy=60', '--resize', '384x512', '-o', out, big],
                               stderr=subprocess.DEVNULL)
     print(f'{os.path.relpath(out, ROOT)}  {os.path.getsize(out) // 1024} KB')
 

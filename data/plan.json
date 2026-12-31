@@ -3,6 +3,20 @@
  "updated": "2026-12-23",
  "targets": {
   "kcal": 3000,
+  "byType": {
+   "train": [
+    2900,
+    3000
+   ],
+   "legs": [
+    2900,
+    3000
+   ],
+   "rest": [
+    2600,
+    2700
+   ]
+  },
   "proteinMin": 180,
   "proteinMax": 200,
   "supplementsNote": "Recomp targets: training days about 2,900–3,000 kcal, rest days about 2,600–2,700 kcal (rest days skip the two dextrose drinks). Protein 190–200g and fibre 35g+ every day. Egg white, dextrose and MCT are counted inside the meals."
@@ -201,11 +215,11 @@
    "kcal": 0,
    "protein": 0,
    "note": true,
-   "desc": "Weigh it. 9g starter, then 18g, never over 27g. 1–2 hours before training, with food. Sublingual mix: 1/3rd bicarb + a pinch of salt under the tongue. Max 2–3 times a week. Judge gut tolerance and stop if your stomach complains. Not medical advice."
+   "desc": "Weigh it. 9g starter, then 18g, never over 27g. 1–2 hours before training, with food and water. 2–3 times a week at most. 9g holds about 2.5g of sodium, roughly a full day's limit, so skip it with high blood pressure, kidney or heart disease. Not medical advice."
   }
  },
  "phases": {
-  "_note": "Generic example rota. Personal shift times live on the device in totem.me.",
+  "_note": "Generic example rota. Personal shift times and bed times live on the device in totem.me. Slots are listed in day order. byDay changes a slot's time (\"HH:MM\") or fields ({...}), or removes it (null). 'when': train = training days only, legs = leg/hard days only. Times before 04:00 count as after midnight.",
   "earlies": {
    "label": "Earlies",
    "shifts": {
@@ -780,14 +794,7 @@
     "dose": "9g starter",
     "when": "legs",
     "timing": "1–2 hours before training, with food",
-    "note": "Sublingual mix: 1/3rd bicarb + a pinch of salt under the tongue. Max 2–3 times a week."
-   },
-   {
-    "id": "salt",
-    "name": "Salt under the tongue",
-    "dose": "Pinch of salt",
-    "when": "nobicarb",
-    "timing": "Before training, or with a meal on rest days"
+    "note": "With food and water, 2–3 times a week at most. Skip it with high blood pressure, kidney or heart disease."
    }
   ],
   "kit": {
@@ -1850,7 +1857,7 @@
   "The last two reps are the ones that count.",
   "Never miss twice.",
   "Slow down. Own the stretch.",
-  "Rough shift? Do the minimum. Keep the chain.",
+  "Rough shift? Do the minimum. It still counts.",
   "You don't need motivation. You need the next set.",
   "Heavy is a feeling. Log it honestly.",
   "Build the base. The totem climbs itself.",

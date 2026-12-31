@@ -42,6 +42,7 @@ export const GENERIC_PHASES = {
         evening: { time: "22:20", label: "After-shift shake" },
       },
     },
+    bed: "21:00",
   },
   lates: {
     label: "Lates",
@@ -69,6 +70,7 @@ export const GENERIC_PHASES = {
         evening: { time: "21:20", label: "Evening shake" },
       },
     },
+    bed: "01:30",
   },
   off: {
     label: "Week off",
@@ -85,8 +87,12 @@ export const GENERIC_PHASES = {
       { id: "evening", time: "21:45", label: "Evening shake", meal: "$evening" },
     ],
     byDay: {},
+    bed: "23:00",
   },
 };
+
+const validHM = (s) => /^([01]\d|2[0-3]):[0-5]\d$/.test(String(s || ""));
+const DEFAULT_BEDS = { earlies: "21:00", lates: "01:30", off: "23:00" };
 
 const clone = (v) => JSON.parse(JSON.stringify(v));
 
@@ -130,6 +136,13 @@ function cleanPhases(raw) {
     }
     if (Array.isArray(src.slots) && src.slots.length) base[key].slots = clone(src.slots);
     if (src.byDay && typeof src.byDay === "object") base[key].byDay = clone(src.byDay);
+    if (validHM(src.bed)) base[key].bed = src.bed;
+    if (src.bedByDay && typeof src.bedByDay === "object") {
+      const days = {};
+      for (const d of DOW) if (validHM(src.bedByDay[d])) days[d] = src.bedByDay[d];
+      if (Object.keys(days).length) base[key].bedByDay = days;
+    }
+    if (!validHM(base[key].bed)) base[key].bed = DEFAULT_BEDS[key];
   }
   return base;
 }
@@ -270,6 +283,40 @@ export function shiftStartOn(date, phaseKey = "earlies") {
   if (!shifts) return "";
   const raw = shifts[DOW[date.getDay()]] || "";
   return String(raw).split(/[–-]/)[0] || "";
+}
+
+export function shiftLineOn(date, phaseKey = "earlies") {
+  const shifts = getMe().rota?.phases?.[phaseKey]?.shifts;
+  if (!shifts) return "";
+  return String(shifts[DOW[date.getDay()]] || "").replace("-", " to ").replace("–", " to ");
+}
+
+export function bedOn(date, phaseKey) {
+  const week = getMe().rota?.phases?.[phaseKey] || {};
+  const day = DOW[date.getDay()];
+  if (validHM(week.bedByDay?.[day])) return week.bedByDay[day];
+  if (validHM(week.bed)) return week.bed;
+  return DEFAULT_BEDS[phaseKey] || "22:30";
+}
+
+export function trainSlotOn(date, phaseKey) {
+  const week = getMe().rota?.phases?.[phaseKey] || {};
+  const dow = DOW[date.getDay()];
+  const patch = week.byDay?.[dow];
+  let time = (week.slots || []).find((s) => s.id === "train")?.time || "";
+  if (patch && typeof patch === "object" && patch.train != null) {
+    time = typeof patch.train === "string" ? patch.train : (patch.train.time || time);
+  }
+  return validHM(time) ? time : "";
+}
+
+export function setBed(phaseKey, hm) {
+  if (!PHASE_KEYS.includes(phaseKey) || !validHM(hm)) return getMe();
+  const me = getMe();
+  const phases = clone(me.rota.phases);
+  if (!phases[phaseKey]) return me;
+  phases[phaseKey].bed = hm;
+  return setMe({ rota: { ...me.rota, phases } });
 }
 
 export function calibrationGuessCopy() {

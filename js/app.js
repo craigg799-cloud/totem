@@ -1,8 +1,12 @@
 import { LIBRARY } from "./library.js";
 import { META, EXTRAS, SESSIONS, WEEK_PLAN, PHASES, ACCENTS, QUOTES } from "./plan.js";
 import {
-  getMe, setMe, exportMe, meFromImport, applyMeToPlan, greetLine, shiftStartOn, calibrationGuessCopy,
+  getMe, setMe, exportMe, meFromImport, applyMeToPlan, greetLine, shiftStartOn, shiftLineOn, calibrationGuessCopy,
+  bedOn, trainSlotOn, setBed,
 } from "./me.js";
+import {
+  ensureFigure, figureFailed, figureReady, weekLight, planLight, drawBody, bindFigure, figureCanvasHTML,
+} from "./figure.js";
 import { MUSCLES } from "./muscles.js";
 import { figure, miniFigure, paint, turntable, setAngle, TURN } from "./bodymap.js";
 import {
@@ -299,8 +303,54 @@ function todayDayState(date = new Date()) {
   const sess = plannedSession(date);
   return sess ? SESSIONS[sess].name : "Rest day";
 }
+const SCHEME_KEY = "totem.scheme";
+const SCHEMES = [["era", "Golden Era"], ["night", "Night Watch"], ["stone", "Standing Stone"]];
+function loadScheme() {
+  try { const v = localStorage.getItem(SCHEME_KEY); if (SCHEMES.some(([k]) => k === v)) return v; } catch (e) {}
+  return "era";
+}
+function applyScheme() {
+  const scheme = loadScheme();
+  document.documentElement.dataset.scheme = scheme;
+  const era = scheme === "era";
+  document.documentElement.classList.toggle("light", era || !!S.settings.light);
+  const theme = scheme === "era" ? "#f1e3c6" : scheme === "stone" ? "#1d2122" : (S.settings.light ? "#F4F6F8" : "#0B0F12");
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.content = theme;
+}
 function todayTopHTML(today) {
   return `<div class="row between today-head"><h1 class="today-greet">${esc(greetLine())}</h1><span class="pill">${esc(todayDayState())}</span></div>`;
+}
+function musclesOfId(id) { return EX[id]?.muscles || { main: [], helpers: [] }; }
+function mondayISO(d = new Date()) { return iso(mondayOf(d)); }
+function figureBlock(id, label) {
+  if (figureFailed()) return `<div class="fig-fallback">${figure("front", id === "todayFig" ? "map" : "map")}</div>`;
+  return figureCanvasHTML(id, label);
+}
+function todayHeroHTML() {
+  const key = plannedSession(), t = key && SESSIONS[key];
+  const date = new Date();
+  const phase = PH_KEYS[phaseIndex(date)];
+  const shift = isDefaultShift() ? shiftLineOn(date, phase) : "";
+  const when = date.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+  const trainAt = workoutHM(date);
+  const moves = t ? t.items.length : 0;
+  return `<section class="era-hero">
+    <div>
+      <div class="era-date">${esc(when)}</div>
+      <div class="era-rota">${esc(phaseLabel(phaseIndex(date)))}${shift ? `, ${esc(shift)}` : ""}</div>
+      <h2 class="era-session">${esc(t ? t.name : "Rest")}</h2>
+      <p class="era-meta">${t ? `${esc(t.sub)} · ${esc(trainAt)} · ${esc(t.mins)} · ${moves} moves` : esc(restDayCopy())}</p>
+    </div>
+    ${figureBlock("todayFig", "Body this week")}
+  </section>`;
+}
+function nextThreeHTML() {
+  try {
+    const slots = (dayPlan(new Date()).slots || []).filter((s) => s.time).slice(0, 3);
+    if (!slots.length) return "";
+    return `<div class="card soon">${slots.map((s) => `<div class="rowline"><span class="tm">${esc(s.time)}</span><span>${esc(s.label || s.m?.name || "")}</span></div>`).join("")}</div>`;
+  } catch (e) { return ""; }
 }
 function scheduleDaySettingsHTML() {
   const today = iso(new Date());
@@ -327,7 +377,7 @@ function swapSessionHTML(key) {
   return h;
 }
 const restDayCopy = (date = new Date()) => {
-  if (getOverride(iso(date))?.mode === "unavailable") return "Unavailable / off grid today. Recovery only — the streak stays intact.";
+  if (getOverride(iso(date))?.mode === "unavailable") return "Unavailable / off grid today. Recovery only. It does not count as a miss.";
   return isDefaultShift()
     ? "Walk Fern, stretch, drink water. Or pick a short session below."
     : "Walk, stretch, drink water. Or pick a short session below.";
@@ -442,6 +492,18 @@ function showingLoad(e, nx) {
   return !!(canOptionalLoad(e) && (loadOn[e.id] || (nx && nx.w > 0)));
 }
 const unit = (e) => (e.type === "time" ? "sec" : "reps");
+// What you did on set n (0 = first) of the last session with this exercise: [weight, reps, feel], or null.
+// More sets than last time? The extra ones show the last set's numbers.
+function lastTime(id, n) {
+  const sets = S.ex[id]?.history?.at(-1)?.sets;
+  return Array.isArray(sets) && sets.length ? sets[Math.min(n, sets.length - 1)] : null;
+}
+function lastTimeLine(it) {
+  const e = EX[it.exId], l = lastTime(it.exId, it.log.length);
+  if (!l) return `First time on this one. Aim for <strong>${it.lo === it.hi ? it.lo : `${it.lo}–${it.hi}`} ${unit(e)}</strong>`;
+  const [w, reps] = l, load = fmtLoad(e, w);
+  return `Last time <strong>${load && load !== "Bodyweight" ? `${load} × ${reps}` : `${reps} ${unit(e)}`}</strong>`;
+}
 
 // ---------- session flow ----------
 const EXPRESS_FALLBACK = [
@@ -589,19 +651,19 @@ function abandonSession() { if (confirm("Discard this session? Nothing will be l
 function callusReps() { S.callus ||= { reps: [] }; if (!Array.isArray(S.callus.reps)) S.callus.reps = []; return S.callus.reps; }
 function callusTotal() { return callusReps().length; }
 function callusDates() { return [...new Set(callusReps().map((r) => r.date).filter(Boolean))].sort().reverse(); }
-function callusStreak() {
-  const logged = new Set(callusDates());
-  if (!logged.size) return 0;
-  let d = new Date();
-  if (!logged.has(iso(d)) && !isUnavailableDay(iso(d))) d = addDays(d, -1);
-  let n = 0;
-  for (let i = 0; i < 400; i++) {
-    const k = iso(d);
-    if (logged.has(k)) n++;
-    else if (!isUnavailableDay(k)) break;
-    d = addDays(d, -1);
+// Sessions kept in this three-week rota. Rest days cost nothing, and a make-up session fills a gap.
+function rotaKept(today = new Date()) {
+  const start = addDays(mondayOf(today), -7 * phaseAuto(today)), t = iso(today);
+  const trained = new Set(S.sessions.map((s) => s.date));
+  let kept = 0, due = 0, total = 0;
+  for (let i = 0; i < 21; i++) {
+    const d = addDays(start, i), k = iso(d), did = trained.has(k);
+    if (did) kept++;
+    if (!plannedSession(d) || isUnavailableDay(k)) continue;
+    total++;
+    if (k < t || did) due++;
   }
-  return n;
+  return { kept: Math.min(kept, due), due, total };
 }
 function todayCallusTarget() {
   if (S.active) return S.active;
@@ -626,7 +688,7 @@ function toggleCallus() {
   if (!t.callus) t.callusNote = "";
   if (t.callus) upsertCallusRep(t); else removeCallusRep(t.id);
   save(); render();
-  toast(t.callus ? "Focus logged. Showed up on a hard day." : "Focus removed");
+  toast(t.callus ? "Rough day logged. You showed up anyway." : "Rough day removed");
 }
 function setCallusNote(note) {
   const t = todayCallusTarget();
@@ -635,20 +697,21 @@ function setCallusNote(note) {
   upsertCallusRep(t); save();
 }
 function callusMeterCard({ compact = false } = {}) {
-  const total = callusTotal(), streak = callusStreak();
-  return `<div class="card callus-meter"><div class="row between"><h3>Focus</h3><span class="pill ${total ? "solid" : ""}">${total} logged</span></div>
+  const total = callusTotal(), rota = rotaKept();
+  return `<div class="card callus-meter"><div class="row between"><h3>Showing up</h3><span class="pill ${total ? "solid" : ""}">${total} logged</span></div>
     <div class="simple-targets">
-      <div class="st"><span class="muted small">Focus</span><strong>${total}</strong></div>
-      <div class="st"><span class="muted small">Current streak</span><strong>${streak} ${streak === 1 ? "day" : "days"}</strong></div>
+      <div class="st"><span class="muted small">Rough days you showed up</span><strong>${total}</strong></div>
+      <div class="st"><span class="muted small">Sessions kept this rota</span><strong>${rota.due ? `${rota.kept} of ${rota.due}` : "Starts today"}</strong></div>
     </div>
-    ${compact ? "" : `<p class="muted small">Discipline over motivation. Log Focus when you show up on a hard day — Express counts, and so does pushing safely past the quit point.</p>`}</div>`;
+    <p class="muted small">${rota.total} sessions in these three weeks. Rest days never count against you.</p>
+    ${compact ? "" : `<p class="muted small">Discipline over motivation. Log a rough day when you show up anyway. Express counts, and so does pushing safely past the quit point.</p>`}</div>`;
 }
 function callusLogCard({ simple = false } = {}) {
   const t = todayCallusTarget();
   const on = !!t?.callus;
-  const label = simple ? (on ? "Showed up today ✓" : "Showed up today") : (on ? "Focus logged" : "Showed up on a hard day");
-  let h = `<div class="card callus-log ${on ? "on" : ""}"><div class="row between"><h3>${simple ? "Focus" : "Log Focus"}</h3>${on ? `<span class="pill solid">Logged</span>` : ""}</div>`;
-  if (!simple) h += `<p class="muted small">Tap if today was a rough, low-energy session, or if you pushed safely past the mental quit point.</p>`;
+  const label = simple ? (on ? "Showed up today ✓" : "Showed up today") : (on ? "Rough day logged" : "That was a rough day");
+  let h = `<div class="card callus-log ${on ? "on" : ""}"><div class="row between"><h3>Rough day?</h3>${on ? `<span class="pill solid">Logged</span>` : ""}</div>`;
+  if (!simple) h += `<p class="muted small">Tap if you were tired, flat or short on sleep and trained anyway, or pushed safely past the quit point.</p>`;
   h += `<button class="btn ${on ? "primary" : "ghost"} block" data-act="callus">${label}</button>`;
   if (!simple && on) h += `<input class="callus-note" id="callusNote" maxlength="80" placeholder="Optional one-line note" value="${esc(t.callusNote || "")}">`;
   if (!t) h += `<p class="muted small">Available after you log today’s session. Express still counts.</p>`;
@@ -656,8 +719,8 @@ function callusLogCard({ simple = false } = {}) {
 }
 function callusHistoryCard() {
   const reps = callusReps();
-  if (!reps.length) return `<div class="card"><h3>Focus history</h3><p class="muted small">No Focus logged yet. Mark a hard-day session on Today or Train.</p></div>`;
-  return `<div class="card"><h3>Focus history</h3><div class="list small">${reps.slice(0, 30).map((r) =>
+  if (!reps.length) return `<div class="card"><h3>Rough days</h3><p class="muted small">None logged yet. Mark one on Today or Train when you show up anyway.</p></div>`;
+  return `<div class="card"><h3>Rough days</h3><div class="list small">${reps.slice(0, 30).map((r) =>
     `<div class="li"><span>${esc(r.name || "Session")}${r.express ? ' <span class="muted">· Express</span>' : ""}${r.note ? `<div class="muted">${esc(r.note)}</div>` : ""}</span><span class="muted">${fmtDate(r.date)}</span></div>`).join("")}</div></div>`;
 }
 
@@ -773,7 +836,7 @@ function paintFocusPicker() {
   if (opt.kind === "log") {
     start.dataset.act = "callus";
     start.disabled = !target;
-    start.textContent = target?.callus ? (simple ? "Showed up today ✓" : "Focus logged") : (simple ? "Showed up today" : "Log Focus");
+    start.textContent = target?.callus ? (simple ? "Showed up today ✓" : "Rough day logged") : (simple ? "Showed up today" : "Log a rough day");
   } else {
     start.dataset.act = "breathstart";
     start.disabled = false;
@@ -1094,8 +1157,10 @@ function viewTodaySimple() {
   const doneToday = S.sessions.filter((s) => s.date === today);
   const xp = expressMeta(key);
   let h = todayTopHTML(today);
+  h += todayHeroHTML();
+  h += nextThreeHTML();
   if (isDayRota()) h += `<p class="muted small">${esc(rotaCue(loadSchedule()))}</p>`;
-  h += `<p class="muted small">Simple Mode · showing up counts. Keep the streak alive.</p>`;
+  h += `<p class="muted small">Simple Mode · showing up counts.</p>`;
   h += flexQueueCardHTML({ esc, sessions: SESSIONS, key });
   if (S.active) {
     const A = S.active, done = A.items.filter((i) => i.log.length >= i.sets).length;
@@ -1105,12 +1170,12 @@ function viewTodaySimple() {
   } else if (doneToday.length) {
     const s = doneToday[0];
     h += `<div class="card"><div class="row between"><h2>${esc(s.name)}</h2><span class="pill solid">${s.express ? "Express done" : "Done"}</span></div>
-      <p class="muted">${esc(s.sub)} · ${s.items.length} exercises · ${s.mins} min. Streak kept.</p></div>`;
+      <p class="muted">${esc(s.sub)} · ${s.items.length} exercises · ${s.mins} min. That one counts.</p></div>`;
     if (S.lastSummary?.adapted) h += adaptedBadgeHTML(S.lastSummary.adapted);
   } else {
     h += `<div class="card express"><div class="row between"><h2>${esc(xp.name)}</h2><span class="pill solid">15–20 min</span></div>
       <p class="muted">${key ? `Short version of today’s ${esc(SESSIONS[key].name)}.` : `${esc(restDayCopy())}`} Fewer sets, clear pacing.</p>
-      <div class="pace"><span>3–4 moves</span><span>2 sets each</span><span>Log it, keep the chain</span></div>
+      <div class="pace"><span>3–4 moves</span><span>2 sets each</span><span>Log it and it counts</span></div>
       ${expressList(xp.items)}
       <button class="btn primary block" data-act="startexpress" data-v="${key || ""}">Start Express session</button>
       ${swapSessionHTML(key)}</div>`;
@@ -1145,6 +1210,8 @@ function viewToday() {
   const p = phaseIndex(), key = plannedSession(), today = iso(new Date());
   const doneToday = S.sessions.filter((s) => s.date === today);
   let h = todayTopHTML(today);
+  h += todayHeroHTML();
+  h += nextThreeHTML();
   if (isDayRota()) h += `<p class="muted small">${esc(rotaCue(loadSchedule()))}</p>`;
   h += flexQueueCardHTML({ esc, sessions: SESSIONS, key });
   if (S.active) {
@@ -1234,6 +1301,13 @@ const chipsRow = (e) => `${mOf(e).main.map((m) => `<span class="mchip a">${esc(m
 const playIcon = (s) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="currentColor"><path d="M8 5l11 7-11 7z"/></svg>`;
 function exploreMap() {
   const nArea = (a) => Object.values(EX).filter((e) => e.area === a).length;
+  if (!figureFailed()) {
+    return `<div class="card mapcard figure-card">
+      ${figureCanvasHTML("trainFig", "Body this week. Drag to turn.")}
+      <p class="hint">Drag to turn. Lit muscles are the ones trained this week. Tap a muscle for its moves.</p>
+      <div class="arail chips">${LIB_AREAS.map((a) => `<button class="chip" data-act="xarea" data-v="${a}">${cap(a)}<i>${nArea(a)}</i></button>`).join("")}</div>
+    </div>`;
+  }
   return `<div class="card mapcard"><div class="maprow">
       <div class="vrail">${TURN.map(([v, a, n]) => `<button class="vbtn" data-act="xspin" data-turn="${a}" aria-label="${n} view">${miniFigure(v, a === 270)}${n}</button>`).join("")}</div>
       ${turntable(372, "map", "xmuscle")}
@@ -1294,6 +1368,7 @@ function paintAll() {
   document.querySelectorAll(".mq").forEach((svg) => {
     const c = svg.dataset.ctx;
     if (c === "map") paint(svg, { main: litIds() });
+    else if (c === "live") { const e = EX[cur()?.exId]; if (e) paint(svg, { main: mOf(e).main, helpers: mOf(e).helpers }); }
     else if (c === "ex" || c === "sheet") { const e = EX[c === "ex" ? X.ex : (overlay || "").slice(4)]; if (e) paint(svg, { main: mOf(e).main, helpers: mOf(e).helpers }); }
   });
 }
@@ -1358,10 +1433,10 @@ function syncWorkoutClock() {
   }
 }
 function trainFocusButton() {
-  return `<button type="button" class="focus-btn" data-act="focusopen" aria-label="Focus and breathing">
+  return `<button type="button" class="focus-btn" data-act="focusopen" aria-label="Breathing, or log a rough day">
     <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.2"/></svg>
-    <span class="focus-lab">Focus</span>
-    <span class="focus-sub">Breathing</span>
+    <span class="focus-lab">Breathe</span>
+    <span class="focus-sub">Set-up or rest</span>
   </button>`;
 }
 function trainSessionBar(A, e) {
@@ -1474,7 +1549,8 @@ function viewTrain() {
   let h = `${trainSessionBar(A, e)}
     <div class="progress-dots">${A.items.map((x, i) => `<span class="${x.log.length >= x.sets ? "done" : i === A.idx ? "cur" : ""}"></span>`).join("")}</div>
     ${cue}${A.express ? `<span class="pill solid train-flag">Express</span>` : A.calibration || !st.calibrated ? `<span class="pill train-flag">Calibrating</span>` : ""}
-    <div class="card train-excard">${loopBlock(e)}
+    <div class="card train-excard"><div class="howrow"><div>${loopBlock(e)}</div>
+        <div class="minis" role="img" aria-label="Works ${esc(mOf(e).main.map(mLab).join(", "))}">${figureFailed() ? `<div class="stage"><div class="v">${figure("front", "live")}</div></div><div class="stage"><div class="v">${figure("back", "live")}</div></div>` : figureCanvasHTML("liveFig", "Working muscles")}</div></div>
       <div><p class="muted small">${esc(e.equipment)}${it.exId !== it.planned ? ` · swapped from ${esc(EX[it.planned].name)}` : ""}</p></div>
       <p class="target"><strong>${it.sets} sets · ${range} ${unit(e)}</strong>${loaded && fmtLoad(e, nx.w) ? ` · ${fmtLoad(e, nx.w)}` : ""}${it.note ? ` <span class="muted">· ${esc(it.note)}</span>` : ""}</p>
       ${!simpleOpen.cues
@@ -1489,6 +1565,7 @@ function viewTrain() {
   const hs = holdState();
   const prepHold = !!(hs && hs.phase === "prep");
   h += `<div class="card" id="setcard" data-i="${A.idx}" data-ex="${esc(it.exId)}" data-n="${it.log.length}"><div class="row between"><h3>${done ? "Extra set?" : `Set ${it.log.length + 1} of ${it.sets}`}</h3>${it.log.length ? `<button class="chip" data-act="undo">Undo last</button>` : ""}</div>
+    <p class="last-time">${lastTimeLine(it)}</p>
     <div class="steppers ${loaded ? "" : "one"}">
       ${loaded ? `<div class="stepper"><label>${e.plus || optionalLoad ? "Added kg" : e.perHand ? "kg each hand" : "kg"}</label><div class="ctl"><button data-act="step" data-f="inW" data-d="-${e.step || 1}">−</button><input id="inW" type="number" inputmode="decimal" step="${e.step || 1}" value="${nx.w || 0}"><button data-act="step" data-f="inW" data-d="${e.step || 1}">+</button></div></div>` : ""}
       <div class="stepper"><label>${timed ? "Seconds" : "Reps"}</label><div class="ctl"><button data-act="step" data-f="inR" data-d="-${timed ? 5 : 1}">−</button><input id="inR" type="number" inputmode="numeric" value="${nx.reps}"><button data-act="step" data-f="inR" data-d="${timed ? 5 : 1}">+</button></div></div>
@@ -1522,7 +1599,7 @@ function viewProgress() {
   h += `<button type="button" class="chip" data-act="pastopen">Edit past day / Keep log factual</button>`;
   if (!isSimple()) h += callusHistoryCard();
   if (S.sessions.length) h += `<div class="card"><h3>Logged sessions</h3><div class="list small">${S.sessions.slice(0, 20).map((s) =>
-    `<div class="li"><span>${esc(s.name)} · ${esc(s.sub)}${s.express ? ' <span class="muted">· Express</span>' : ""}${s.callus ? ' <span class="muted">· Focus</span>' : ""}${s.calibration ? ' <span class="muted">· calibration</span>' : ""}</span><span class="muted">${fmtDate(s.date)}</span></div>`).join("")}</div></div>`;
+    `<div class="li"><span>${esc(s.name)} · ${esc(s.sub)}${s.express ? ' <span class="muted">· Express</span>' : ""}${s.callus ? ' <span class="muted">· rough day</span>' : ""}${s.calibration ? ' <span class="muted">· calibration</span>' : ""}</span><span class="muted">${fmtDate(s.date)}</span></div>`).join("")}</div></div>`;
   const known = Object.entries(S.ex).filter(([, v]) => v.n > 0);
   if (known.length) h += `<div class="card"><h3>Working weights</h3><div class="list small">${known.map(([id, v]) => { const e = EX[id];
     return `<div class="li"><span>${esc(e.name)}${v.calibrated ? "" : ' <span class="muted">· calibrating</span>'}</span><span>${e.type === "load" ? fmtLoad(e, v.w) + " × " + v.reps : v.reps + " " + unit(e)}</span></div>`; }).join("")}</div></div>`;
@@ -1543,11 +1620,86 @@ function restoreLiveSet() {
   const w = document.getElementById("inW"); if (w && liveSet.w != null) w.value = liveSet.w;
   if (r) syncHoldTarget(Number(r.value));
 }
+function dockState() {
+  const now = new Date();
+  if (S.active && RT && tab === "train") {
+    const left = restLeft(), go = !!RT.ended || (!RT.paused && left === 0);
+    return { kind: "rest", title: go ? "GO" : mmss(left), sub: go ? "Rest over" : "Rest", act: go ? "rdone" : "rskip", label: go ? "Done" : "Skip rest" };
+  }
+  if (S.active && tab === "train") {
+    const it = cur();
+    return { kind: "set", title: `Set ${it.log.length + 1} of ${it.sets}`, sub: EX[it.exId]?.name || "", act: "docklog", label: "Log set" };
+  }
+  if (S.active) return { kind: "live", title: "Session running", sub: S.active.name, act: "tab", v: "train", label: "Back to it" };
+  const key = plannedSession();
+  const bed = bedtimeHM(now), bedM = hmMins(bed), nowM = now.getHours() * 60 + now.getMinutes();
+  const untilBed = (bedM - nowM + 1440) % 1440;
+  if (untilBed > 0 && untilBed <= 90) {
+    return { kind: "pack", title: "Pack for tomorrow", sub: `Lights out by ${bed}`, act: "tab", v: "tomorrow", label: "Open Tomorrow" };
+  }
+  if (key && !S.sessions.some((s) => s.date === iso(now))) {
+    const t = SESSIONS[key];
+    return { kind: "start", title: t ? t.name : "Train", sub: `${workoutHM(now)} · ${t?.mins || ""}`, act: isSimple() ? "startexpress" : "start", v: key, label: t ? `Start ${t.name}` : "Start" };
+  }
+  try {
+    const next = (dayPlan(now).slots || []).find((s) => hmMins(s.time) >= nowM) || (dayPlan(now).slots || [])[0];
+    if (next) return { kind: "next", title: next.label || next.m?.name || "Next", sub: next.time, act: "tab", v: "eat", label: "Open Eat" };
+  } catch (e) {}
+  return { kind: "idle", title: "Nothing due", sub: coffeeLine(now), act: "", label: "" };
+}
+function renderDock() {
+  const el = document.getElementById("dock");
+  if (!el) return;
+  const d = dockState();
+  const key = plannedSession();
+  const showModes = d.kind === "start" && (tab === "today" || tab === "train");
+  const modes = showModes ? `<div class="dock-modes">
+      <button type="button" class="${!isSimple() ? "on" : ""}" data-act="mode" data-v="pro">Pro<small>full session</small></button>
+      <button type="button" class="${isSimple() ? "on" : ""}" data-act="mode" data-v="simple">Simple<small>short</small></button>
+      <button type="button" data-act="startexpress" data-v="${key || ""}">Rough day<small>just show up</small></button>
+    </div>` : "";
+  el.innerHTML = `<div class="dock-in ${showModes ? "" : "compact"}">
+    <div><div class="dock-kicker">${esc(d.sub || "")}</div><div class="dock-title">${esc(d.title)}</div></div>
+    ${modes}
+    ${d.label ? `<button type="button" class="dock-go" data-act="${d.act}" ${d.v ? `data-v="${esc(d.v)}"` : ""}>${esc(d.label)}</button>` : ""}
+  </div>`;
+}
+async function paintFigures() {
+  const need = document.getElementById("todayFig") || document.getElementById("trainFig") || document.getElementById("liveFig");
+  if (!need) return;
+  const ok = await ensureFigure();
+  if (!ok) { if (!figureFailed()) return; render(); return; }
+  const light = weekLight(S.sessions, musclesOfId, mondayISO());
+  const key = plannedSession();
+  const plan = key ? planLight(SESSIONS[key], musclesOfId) : {};
+  const today = document.getElementById("todayFig");
+  const train = document.getElementById("trainFig");
+  const live = document.getElementById("liveFig");
+  if (today) {
+    bindFigure(today, "today");
+    today.onfigredraw = () => drawBody(today, { light, plan, turnKey: "today" });
+    today.addEventListener("figredraw", today.onfigredraw);
+    drawBody(today, { light, plan, turnKey: "today" });
+  }
+  if (train) {
+    bindFigure(train, "train", (muscle) => { X.muscle = muscle; X.area = ""; render(); });
+    train.addEventListener("figredraw", () => drawBody(train, { light, plan, turnKey: "train" }));
+    drawBody(train, { light, plan, turnKey: "train" });
+  }
+  if (live) {
+    const e = EX[cur()?.exId];
+    const liveLight = {};
+    for (const id of mOf(e || {}).main || []) liveLight[id] = 1;
+    for (const id of mOf(e || {}).helpers || []) liveLight[id] = 0.45;
+    bindFigure(live, "live");
+    live.addEventListener("figredraw", () => drawBody(live, { light: liveLight, plan: {}, turnKey: "live" }));
+    drawBody(live, { light: liveLight, plan: {}, turnKey: "live" });
+  }
+}
 function render() {
   captureLiveSet();
-  document.documentElement.classList.toggle("light", !!S.settings.light);
-  document.documentElement.style.setProperty("--accent", S.settings.accent);
-  document.querySelector('meta[name="theme-color"]').content = S.settings.light ? "#F4F6F8" : "#0B0F12";
+  applyScheme();
+  if (loadScheme() === "night") document.documentElement.style.setProperty("--accent", S.settings.accent);
   renderModeToggle();
   renderTabs();
   const m = document.getElementById("main");
@@ -1558,6 +1710,8 @@ function render() {
     : viewProgress();
   if (tab === "train") setAngle(X.angle);
   paintAll();
+  renderDock();
+  paintFigures();
   renderOverlay();
   if (overlay === "breath") paintBreathUI({ simple: isSimple(), protocolId: breathPick });
   restoreLiveSet();
@@ -1623,7 +1777,7 @@ function dayPlan(date) {
     const m = PLAN.meals[id];
     if (!m) continue;
     let label = s.label || "";
-    if (s.id === "train" && session && SESSIONS[session]) label += ` · ${SESSIONS[session].name} ${SESSIONS[session].sub}`;
+    if (s.id === "train" && session && SESSIONS[session]) label += ` · ${SESSIONS[session].name}, ${SESSIONS[session].sub.toLowerCase()}`;
     slots.push({ ...s, label, mealId: id, m, name: fill(m.name, mk), desc: fill(m.desc, mk) });
   }
   slots.sort((a, b) => slotMins(a.time) - slotMins(b.time));
@@ -1641,7 +1795,7 @@ function weekShop(monday) {
     const it = PLAN.items[id]; if (!it || q <= 0) continue;
     const packs = Math.ceil(q / (it.pack || 1) - 1e-9);
     const qty = (it.pack || 1) === 1 ? `${packs}${it.packLabel ? " " + it.packLabel + (packs > 1 ? "s" : "") : ""}` : `${packs} × ${it.packLabel || it.pack + it.unit}`;
-    rows.push({ id, name: fill(it.name, mk), aisle: it.topup ? "Check the cupboard first" : it.aisle || "Other", qty, need: q, unit: it.unit, note: it.note || "", protein: (it.protein || 0) * q, topup: !!it.topup });
+    rows.push({ id, name: fill(it.name, mk), aisle: it.topup ? "Check the cupboard first" : it.aisle || "Other", qty, need: q, buy: packs * (it.pack || 1), unit: it.unit, note: it.note || "", protein: (it.protein || 0) * q, topup: !!it.topup });
   }
   return rows;
 }
@@ -1658,10 +1812,10 @@ const tipCard = (kind) => { const t = PLAN.tips?.[kind] || []; return t.length ?
 const SCIENCE_TIPS = [
   { tip: "Load the stretch: controlled depth on squats and RDLs beats short, bouncy reps.", why: "Stretch-mediated hypertrophy is the extra growth signal from loading a muscle in a lengthened position. Own the bottom of the rep, then drive up. General training guidance, not medical advice." },
   { tip: "Pace protein: 4–5 feeds of 25–40g beats one huge plate at night.", why: "Daily protein total still matters most, but spacing feeds every 3–4 hours keeps muscle protein synthesis ticking. Shakes count. Aim toward 180–200g." },
-  { tip: "Keep the last coffee about 8 hours before bed so sleep can repair.", why: "Caffeine has a long tail. A late pre-workout coffee can steal deep sleep even if you still drop off. Move training earlier, or skip the caffeine." },
+  { tip: "Keep the last coffee about 9 hours before bed so sleep can repair.", why: "Caffeine has a long tail. A late coffee can steal sleep even if you still drop off, and a strong pre-workout scoop needs about 13 hours. Move training earlier, or skip the caffeine." },
   { tip: "Between sets, a nasal inhale and slow nasal exhale settle the heart rate.", why: "Nasal recovery breathing is a simple way to downshift after a hard set without extra fatigue. Save mouth gasping for the last reps, then return to the nose. Stop if you feel dizzy." },
   { tip: "Cook with olive oil, rapeseed or ghee. Save delicate seed oils for dressings.", why: "High heat is hard on fragile oils. A stable cooking fat keeps flavour cleaner and avoids a smoking pan. This is kitchen guidance, not dietetic advice." },
-  { tip: "Consistency beats a perfect week. Hit the session, even the Express version.", why: "Muscle, tendons and habits respond to repeated weeks, not heroic one-offs. Showing up on a low-energy day keeps the chain intact." },
+  { tip: "Consistency beats a perfect week. Hit the session, even the Express version.", why: "Muscle, tendons and habits respond to repeated weeks, not heroic one-offs. Showing up on a low-energy day still counts in full." },
   { tip: "Lengthened partials are a finisher, only after full-range form is solid.", why: "Partial reps in the stretched position can add stimulus on safe machines and supported moves. Keep joint control first, and skip them on unspotted heavy free-weight lifts." },
   { tip: "Protect bedtime like a training slot. Repair happens while you sleep.", why: "Sleep is when hormones, glycogen and tissue repair catch up. A regular wind-down beats chasing a late session and a short night." },
   { tip: "Pair protein with fibre: veg, oats or beans keep shift-day digestion steadier.", why: "Fibre slows the meal, supports gut comfort and helps you stay fuller between feeds. It sits alongside the protein target, not instead of it." },
@@ -1678,24 +1832,46 @@ function scienceTipCard() {
     <p class="science-line">${esc(tip.tip)}</p>
     ${scienceOpen ? `<div class="why"><p>${esc(tip.why)}</p></div>` : ""}</div>`;
 }
+// The day's own calorie range (targets.byType in data/plan.json), with 50 kcal of slack either side.
+function kcalRange(type) {
+  const r = PLAN?.targets?.byType?.[type];
+  return Array.isArray(r) && r.length === 2 && r.every((n) => Number.isFinite(n)) ? r : null;
+}
+function kcalVerdict(kcal, type) {
+  const r = kcalRange(type); if (!r) return "";
+  if (kcal < r[0] - 50) return `${(r[0] - kcal).toLocaleString("en-GB")} under`;
+  if (kcal > r[1] + 50) return `${(kcal - r[1]).toLocaleString("en-GB")} over`;
+  return "On target";
+}
+function kcalBar(kcal, type) {
+  const r = kcalRange(type), n = (x) => x.toLocaleString("en-GB"), single = PLAN?.targets?.kcal || 3000;
+  return r ? barRow("Calories", kcal, r[1], `<strong>${kcalVerdict(kcal, type)}</strong> · ${n(kcal)} of ${n(r[0])}–${n(r[1])} kcal`)
+    : barRow("Calories", kcal, single, `${n(kcal)} / ${n(single)} kcal`);
+}
 const barRow = (label, val, target, txt) => `<div class="meter"><div class="row between small"><span>${label}</span><span>${txt}</span></div><div class="bar"><span style="width:${Math.min(100, Math.round((val / target) * 100))}%"></span></div></div>`;
 
-// ---------- smart timing (workout + bedtime anchors) ----------
+// ---------- smart timing (one clock: training time and bedtime both follow the rota) ----------
+// Training time: a time set for that day, then the plan's "train" slot, then the saved fallback.
+// Bedtime: the plan's bedByDay, then the bedtime saved for that week, then the plan's bed, then the fallback.
 const TIMING_KEY = "totem.timing";
 const TIMING_TICK_PREFIX = "totem.timing.ticks.";
 const TIMING_DEFAULTS = { workout: "17:30", bedtime: "22:30" };
 const WORKOUT_PRESETS = [["10:30", "Early"], ["15:30", "Afternoon"], ["17:30", "Evening"]];
-const CAFFEINE_CUTOFF_H = 8;
+// Hours to leave between the last caffeine and bed: about 9 for a cup of coffee, about 13 for a strong pre-workout
+// scoop (Gardiner and colleagues, 2023, https://pubmed.ncbi.nlm.nih.gov/36870101/).
+const CAFFEINE_H = { coffee: 9, scoop: 13 };
 const validHM = (s) => /^([01]\d|2[0-3]):[0-5]\d$/.test(String(s || ""));
+const loadBeds = (b) => Object.fromEntries(Object.entries(b && typeof b === "object" ? b : {}).filter(([k, v]) => PH_KEYS.includes(k) && validHM(v)));
 function loadTiming() {
   try {
     const t = JSON.parse(localStorage.getItem(TIMING_KEY));
     if (t && typeof t === "object") return {
       workout: validHM(t.workout) ? t.workout : TIMING_DEFAULTS.workout,
       bedtime: validHM(t.bedtime) ? t.bedtime : TIMING_DEFAULTS.bedtime,
+      bed: loadBeds(t.bed),
     };
   } catch (e) {}
-  return { ...TIMING_DEFAULTS };
+  return { ...TIMING_DEFAULTS, bed: {} };
 }
 let TIMING = loadTiming();
 const saveTiming = () => { try { localStorage.setItem(TIMING_KEY, JSON.stringify(TIMING)); } catch (e) {} };
@@ -1725,14 +1901,30 @@ function proteinMealBits(date) {
     return (dayPlan(date).slots || []).filter((s) => !s.m?.note && (s.m.protein || 0) >= 20).map((s) => `${s.time} · ${s.m.protein}g`);
   } catch (e) { return []; }
 }
+function planTrainHM(date) {
+  if (!isDefaultShift()) return null;
+  const fromMe = trainSlotOn(date, PH_KEYS[phaseIndex(date)]);
+  if (fromMe) return fromMe;
+  try { return dayPlan(date).slots.find((s) => s.id === "train")?.time || null; } catch (e) { return null; }
+}
 function workoutHM(date = new Date()) {
-  return dayTrainTime(iso(date)) || TIMING.workout;
+  return dayTrainTime(iso(date)) || planTrainHM(date) || TIMING.workout;
 }
-function caffeineCutoffMins(date = new Date()) {
-  const bed = hmMins(TIMING.bedtime), work = hmMins(workoutHM(date));
-  return (bed <= work ? bed + 1440 : bed) - CAFFEINE_CUTOFF_H * 60;
+function bedtimeHM(date = new Date()) {
+  if (!isDefaultShift()) return TIMING.bedtime;
+  const key = PH_KEYS[phaseIndex(date)];
+  return bedOn(date, key) || TIMING.bed?.[key] || TIMING.bedtime;
 }
-const caffeineTooLate = (date = new Date()) => hmMins(workoutHM(date)) - 60 > caffeineCutoffMins(date);
+function caffeineCutoffMins(date = new Date(), kind = "coffee") {
+  const bed = hmMins(bedtimeHM(date)), work = hmMins(workoutHM(date));
+  return (bed <= work ? bed + 1440 : bed) - CAFFEINE_H[kind] * 60;
+}
+// What still fits an hour before training: "scoop", "coffee" or "none".
+function caffeineFits(date = new Date()) {
+  const at = hmMins(workoutHM(date)) - 60;
+  return at <= caffeineCutoffMins(date, "scoop") ? "scoop" : at <= caffeineCutoffMins(date) ? "coffee" : "none";
+}
+const coffeeLine = (date) => `Last coffee by ${fmtHM(caffeineCutoffMins(date))} for a ${bedtimeHM(date)} bed.`;
 function timingTicks(date) {
   try { const t = JSON.parse(localStorage.getItem(TIMING_TICK_PREFIX + iso(date))); return t && typeof t === "object" ? t : {}; } catch (e) { return {}; }
 }
@@ -1754,14 +1946,14 @@ function timingSchedule(date) {
   const type = PLAN ? dayType(date) : "rest";
   const key = plannedSession(date);
   const customTime = dayTrainTime(iso(date));
-  const work = hmMins(customTime || TIMING.workout), bed = hmMins(TIMING.bedtime);
+  const work = hmMins(workoutHM(date)), bed = hmMins(bedtimeHM(date));
   const bedAbs = bed <= work ? bed + 1440 : bed;
   const train = type === "train" || type === "legs" || !!customTime, legs = type === "legs";
   const used = PLAN ? bicarbDaysThisWeek(date) : 0;
   const bicarbOk = legs && used < 3;
   const intra = legs || (train && sessionMinsMax(key) >= 60);
   const brk = breakfastMins(date), feeds = proteinMealBits(date);
-  const cut = caffeineCutoffMins(date), lateCaf = train && caffeineTooLate(date);
+  const cut = caffeineCutoffMins(date), fits = train ? caffeineFits(date) : "none", lateCaf = train && fits === "none";
   const items = [];
   items.push({
     id: "fish", start: brk, end: brk + 45, clock: true, time: fmtHM(brk),
@@ -1773,18 +1965,18 @@ function timingSchedule(date) {
     id: "bicarb", start: customTime ? work - 60 : work - 180, end: customTime ? work - 45 : work - 60, clock: true, highlight: true,
     time: customTime ? winLabel(work - 60, work - 45) : winLabel(work - 180, work - 60),
     title: customTime
-      ? "Bicarb / salt & hydration · 45–60 min before training"
-      : "Bicarb 9g starter · Sublingual mix: 1/3rd bicarb + a pinch of salt under the tongue",
-    why: "On legs or other hard sessions, sodium bicarbonate 60–180 min before training can help buffer hard efforts. Start at 9g so you can judge gut tolerance. Sublingual mix: 1/3rd bicarb + a pinch of salt under the tongue. Keep it to 2–3 times a week.",
-    safety: "Weigh the dose, never guess. Ramp slowly if your stomach complains. Not medical advice — speak to a GP if you have blood pressure, kidney issues, or take medication.",
+      ? "Bicarb 9g starter + water · 45–60 min before training"
+      : "Bicarb 9g starter · with food and water",
+    why: "On legs or other hard sessions, sodium bicarbonate 60–180 min before training may help buffer hard efforts. Part of the effect may be placebo. Start at 9g to judge your gut, and keep it to 2–3 times a week.",
+    safety: "9g holds about 2.5g of sodium, roughly a full day’s limit. Skip it if you have high blood pressure, kidney or heart disease, or take medicine for them. Weigh the dose, never guess, and stop if your stomach complains.",
   });
   if (train) {
     items.push({
       id: "pre", start: customTime ? work - 120 : work - 90, end: customTime ? work - 90 : work - 60, clock: true, warn: lateCaf,
       time: customTime ? winLabel(work - 120, work - 90) : winLabel(work - 90, work - 60),
-      title: lateCaf ? "Pre-workout carbs 30–60g · skip caffeine (past cut-off)" : "Pre-workout carbs 30–60g + caffeine",
-      why: "A 30–60g carb hit about an hour before training tops up fuel. Caffeine around 60 min pre-workout can help output. Keep the last caffeine about 8 hours before bedtime so sleep stays intact.",
-      safety: lateCaf ? `Caffeine cut-off is ${fmtHM(cut)}. This workout sits too close to bedtime for a pre-session coffee.` : "If caffeine makes you jittery or keeps you awake, drop the dose or skip it.",
+      title: fits === "scoop" ? "Pre-workout carbs 30–60g + caffeine" : fits === "coffee" ? "Pre-workout carbs 30–60g + a coffee, not a scoop" : "Pre-workout carbs 30–60g · no caffeine this time",
+      why: "A 30–60g carb hit about an hour before training tops up fuel. Caffeine an hour before can help output, but sleep matters more. A coffee needs about 9 hours before bed and a strong pre-workout scoop about 13.",
+      safety: lateCaf ? `${coffeeLine(date)} An hour before this session is too late for it.` : "If caffeine makes you jittery or keeps you awake, drop the dose or skip it.",
     });
     items.push({
       id: "collagen", start: work - 60, end: work - 30, clock: true, highlight: legs,
@@ -1860,6 +2052,12 @@ function timingRow(item, ticks, tickable) {
     </div>${timingWhyBlock(item)}</div>`;
 }
 function timingAnchors() {
+  if (isDefaultShift()) {   // one row per rota week: training time from the plan, bedtime yours to change
+    return `<div class="tweeks">${PH_KEYS.map((k, i) => {
+      const w = PLAN?.phases?.[k] || {}, train = (w.slots || []).find((s) => s.id === "train")?.time;
+      return `<label class="tweek ${phaseIndex(timingTickDate()) === i ? "on" : ""}"><span><strong>${esc(phaseLabel(i))}</strong><span class="muted small">${train ? `Train ${esc(train)}` : ""}</span></span><span class="muted small">Bed</span><input type="time" data-act="tbed" data-week="${k}" aria-label="Bedtime on ${esc(phaseLabel(i))}" value="${esc(bedOn(new Date(), k) || TIMING.bed?.[k] || w.bed || TIMING.bedtime)}"></label>`;
+    }).join("")}</div>`;
+  }
   return `<div class="tanchors">
       <label>Workout<input type="time" data-act="twork" value="${esc(TIMING.workout)}"></label>
       <label>Bedtime<input type="time" data-act="tbed" value="${esc(TIMING.bedtime)}"></label>
@@ -1868,18 +2066,17 @@ function timingAnchors() {
 }
 function caffeineWarnBanner(sch) {
   if (!sch.lateCaf) return "";
-  return `<div class="flag warn">Caffeine cut-off ${esc(fmtHM(sch.cut))} · workout is too close to bedtime. Skip pre-workout caffeine so sleep isn’t wrecked.</div>`;
+  return `<div class="flag warn">No caffeine before this session. It would still be in you at bedtime.</div>`;
 }
 function timingFullCard(date, { tickable = true, anchors = true } = {}) {
   pruneTimingTicks();
   const sch = timingSchedule(date), ticks = tickable ? timingTicks(date) : {};
-  const typeWord = { train: "Training", legs: "Legs / hard", rest: "Rest" };
-  let h = `<div class="card timing"><div class="row between"><h3>Smart Timing</h3><span class="pill ${sch.type === "rest" ? "" : "solid"}">${typeWord[sch.type]}</span></div>
-    <p class="muted small">Windows follow workout ${esc(sch.customTime || TIMING.workout)} and bedtime ${esc(TIMING.bedtime)}. Rest days drop the training-only slots.</p>`;
+  let h = `<div class="card timing"><div class="row between"><h3>Smart Timing</h3><span class="pill ${sch.type === "rest" ? "" : "solid"}">${dayWord(sch.type, sch.key)}</span></div>
+    <p class="muted small">${sch.train ? `Built around training at ${esc(workoutHM(date))} and bed at ${esc(bedtimeHM(date))}.` : `Built around bed at ${esc(bedtimeHM(date))}. No training windows today.`} <strong>${esc(coffeeLine(date))}</strong></p>`;
   if (anchors) h += timingAnchors();
   h += caffeineWarnBanner(sch);
-  if (sch.bicarbOk) h += `<div class="flag warn">Legs / hard day · bicarb window open. Sublingual mix: 1/3rd bicarb + a pinch of salt under the tongue.</div>`;
-  else if (sch.legs && sch.used >= 3) h += `<div class="flag warn">Already ${sch.used} bicarb days this week · skip bicarb. Salt under the tongue instead.</div>`;
+  if (sch.bicarbOk) h += `<div class="flag warn">Legs / hard day · bicarb window open. Weigh 9g and take it with food and water.</div>`;
+  else if (sch.legs && sch.used >= 3) h += `<div class="flag warn">Already ${sch.used} bicarb days this week · skip bicarb.</div>`;
   h += `<div class="tlist">${sch.items.map((it) => timingRow(it, ticks, tickable)).join("")}</div>
     <h4 class="anytime">Any-time daily habits</h4>
     <p class="muted small">No clock-watching. Consistency beats timing.</p>
@@ -1894,7 +2091,7 @@ function timingNextCard(date, { expand = false, eatLink = false } = {}) {
     if (!it) return "";
     return `<div class="card timing-next"><div class="row between"><h3>Next timing window</h3><span class="pill">${esc(it.time || "Any time")}</span></div>
       <p><strong>${esc(it.title)}</strong></p>
-      ${sch.lateCaf ? `<div class="flag warn">Caffeine cut-off ${esc(fmtHM(sch.cut))} · skip caffeine if this session is late.</div>` : ""}
+      <p class="muted small">${esc(coffeeLine(date))}</p>
       <div class="row">
         ${eatLink ? `<button class="chip" data-act="tab" data-v="eat">Eat</button>` : ""}
         ${expand ? `<button class="chip" data-act="timingmore">${simpleOpen.timing ? "Hide full timing" : "Show full timing"}</button>` : `<button class="chip" data-act="twhy" data-v="${esc(it.id)}">Why?</button>`}
@@ -1907,9 +2104,9 @@ function tomorrowTimingCard() {
   try {
     const tmr = tomorrowDate(), sch = timingSchedule(tmr);
     const keys = sch.items.filter((x) => ["bicarb", "pre", "collagen", "intra", "fish", "prebed"].includes(x.id));
-    const dayWord = sch.type === "legs" ? "legs / hard" : sch.type === "train" ? "training" : "rest";
-    return `<div class="card"><div class="row between"><h3>Tomorrow’s timing</h3><span class="muted small">Workout ${esc(sch.customTime || TIMING.workout)}</span></div>
-      <p class="muted small">Cues follow tomorrow’s ${dayWord} day, using the same workout and bedtime anchors.</p>
+    const word = dayWord(sch.type, sch.key).toLowerCase().replace(/ day$/, "");
+    return `<div class="card"><div class="row between"><h3>Tomorrow’s timing</h3><span class="muted small">${sch.train ? `Train ${esc(workoutHM(tmr))} · ` : ""}Bed ${esc(bedtimeHM(tmr))}</span></div>
+      <p class="muted small">Cues follow tomorrow’s ${word} day on your rota. <strong>${esc(coffeeLine(tmr))}</strong></p>
       ${caffeineWarnBanner(sch)}
       <div class="list small">${keys.map((x) => `<div class="li"><span>${esc(x.title)}</span><span class="muted">${esc(x.time)}</span></div>`).join("")}</div></div>`;
   } catch (e) { return ""; }
@@ -1952,12 +2149,12 @@ function viewEat() {
     `<button class="chip ${phaseIndex(ws) === i ? "on" : ""}" data-act="swapweek" data-v="${i}">${esc(phaseLabel(i))}</button>`).join("")}</div></div>`;
   h += `<div class="daychips">${[0, 1, 2, 3, 4, 5, 6].map((i) => { const d = addDays(ws, i), on = iso(d) === iso(sel);
     return `<button class="dchip ${on ? "on" : ""} ${iso(d) === today ? "today" : ""}" data-act="eatday" data-v="${i}"><span>${d.toLocaleDateString("en-GB", { weekday: "short" })}</span><strong>${d.getDate()}</strong></button>`; }).join("")}</div>`;
-  const typeWord = { train: "Training", legs: "Legs / hard", rest: "Rest" };
+  const typeWord = { train: "Training", legs: "Legs / hard", rest: "Light or rest" };
   const over = S.dayType[iso(sel)];
-  h += `<div class="card"><div class="row between"><h2>${sel.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "short" })}</h2><span class="pill ${dp.type === "rest" ? "" : "solid"}">${typeWord[dp.type]}</span></div>
-    <p class="muted small">${dp.shift ? `Shift ${dp.shift}` : `No shift · ${esc(dp.ph.gym || "day off")}`}${dp.session && SESSIONS[dp.session] ? ` · ${esc(SESSIONS[dp.session].name)} ${esc(SESSIONS[dp.session].sub)}` : ""}</p>
+  h += `<div class="card"><div class="row between"><h2>${sel.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "short" })}</h2><span class="pill ${dp.type === "rest" ? "" : "solid"}">${dayWord(dp.type, dp.session)}</span></div>
+    <p class="muted small">${dp.shift ? `Shift ${dp.shift}` : `No shift · ${esc(dp.ph.gym || "day off")}`}${dp.session && SESSIONS[dp.session] ? ` · ${esc(SESSIONS[dp.session].name)}<br>${esc(SESSIONS[dp.session].sub)}` : ""}</p>
     <div class="chips">${["train", "legs", "rest"].map((k) => `<button class="chip ${dp.type === k ? "on" : ""}" data-act="daytype" data-v="${k}">${typeWord[k]}</button>`).join("")}${over ? `<button class="chip" data-act="daytype" data-v="auto">Back to plan</button>` : ""}</div>
-    ${barRow("Calories", dp.kcal, T.kcal || 3000, `${dp.kcal.toLocaleString("en-GB")} / ${(T.kcal || 3000).toLocaleString("en-GB")} kcal`)}
+    ${kcalBar(dp.kcal, dp.type)}
     ${barRow("Protein", dp.protein, T.proteinMin || 180, `${dp.protein}g / ${T.proteinMin || 180}–${T.proteinMax || 200}g`)}
     <div class="slots">${dp.slots.map((s) => `<div class="slot ${s.m.note ? "note" : ""}"><div class="t">${esc(s.time)}</div><div class="b">
       <div class="row between"><span class="small muted">${esc(s.label)}${s.where ? ` · <span class="where">${esc(s.where)}</span>` : ""}</span>${s.m.note ? "" : `<span class="small muted">${s.m.kcal} kcal · ${s.m.protein}g</span>`}</div>
@@ -1973,10 +2170,10 @@ function viewShop() {
   if (!PLAN) return `<h1>Shop</h1><div class="card"><p class="muted">Loading the plan… open TOTEM once with signal.</p></div>`;
   const ws = weekStart(), rows = weekShop(ws), ticks = S.shopTicks[iso(ws)] || {}, done = rows.filter((r) => ticks[r.id]).length;
   let h = foodHeader("Shop");
-  const meat = rows.filter((r) => r.aisle === "Meat & fish" && r.unit === "g").reduce((t, r) => t + r.need, 0);
+  const meatRows = rows.filter((r) => r.aisle === "Meat & fish" && r.unit === "g"), sum = (k) => meatRows.reduce((t, r) => t + r[k], 0);
   const prot = rows.reduce((t, r) => t + r.protein, 0);
   h += `<div class="card"><div class="row between"><h3>${done} of ${rows.length} ticked</h3>${done ? `<button class="chip" data-act="clearticks">Clear ticks</button>` : ""}</div>
-    <p class="muted small">Default shop: ${esc(PLAN.shop?.default || "")}. Meat this week ${fmtQty(meat, "g")} as bought${prot ? `, about ${Math.round(prot)}g protein from meat and fish (${Math.round(prot / 7)}g a day)` : ""}.</p></div>`;
+    <p class="muted small">Default shop: ${esc(PLAN.shop?.default || "")}. Meat and fish: the meals use ${fmtQty(sum("need"), "g")} and the packs come to ${fmtQty(sum("buy"), "g")}${prot ? `, about ${Math.round(prot)}g protein from meat and fish (${Math.round(prot / 7)}g a day)` : ""}.</p></div>`;
   const order = ["Meat & fish", "Dairy & eggs", "Fruit & veg", "Frozen", "Cupboard", "Other", "Check the cupboard first"];
   const groups = [...new Set([...order, ...rows.map((r) => r.aisle)])].filter((g) => rows.some((r) => r.aisle === g));
   for (const g of groups) h += `<div class="card"><h3>${esc(g)}</h3><div class="ticks">${rows.filter((r) => r.aisle === g).map((r) =>
@@ -1994,8 +2191,7 @@ const PREP_FALLBACK = {
     { id: "mct", name: "C8 MCT", dose: "1 tsp (building toward 1 tbsp)", when: "always", timing: "With breakfast" },
     { id: "fish", name: "Fish oil", dose: "5–7.5 ml", when: "always", timing: "With breakfast", optional: "Flaxseed oil if you want it" },
     { id: "intra", name: "Dextrose + clear whey", dose: "30–50g dextrose + 1 scoop clear whey", when: "train", timing: "Intra-workout" },
-    { id: "bicarb", name: "Bicarb", dose: "9g starter", when: "legs", timing: "1–2 hours before training, with food", note: "Sublingual mix: 1/3rd bicarb + a pinch of salt under the tongue. Max 2–3 times a week." },
-    { id: "salt", name: "Salt under the tongue", dose: "Pinch of salt", when: "nobicarb", timing: "Before training, or with a meal on rest days" },
+    { id: "bicarb", name: "Bicarb", dose: "9g starter", when: "legs", timing: "1–2 hours before training, with food", note: "With food and water, 2–3 times a week at most. Skip it with high blood pressure, kidney or heart disease." },
   ],
   kit: { gym: ["Gym kit", "Training shoes", "Water bottle", "Towel"], home: ["Training shoes", "Water bottle"], ferry: ["Water bottle"], core: ["Water bottle"], deload: ["Training shoes", "Water bottle"], rest: ["Water bottle"] },
 };
@@ -2090,12 +2286,8 @@ function tomorrowSessionChips(date, key) {
   if (S.sessionOverride?.[iso(date)]) chips.push(`<button class="chip" data-act="tmrsess" data-v="auto">Back to plan</button>`);
   return chips.join("");
 }
-function tomorrowTypePill(t, type) {
-  if (!t) return "Rest";
-  if (type === "legs") return "Legs / hard";
-  if (type === "train") return "Training";
-  return "Light";
-}
+// One word for the kind of day, the same on every screen.
+const dayWord = (type, session) => type === "legs" ? "Legs / hard" : type === "train" ? "Training" : session ? "Light day" : "Rest day";
 function tickRow(id, ticks, name, detail) {
   const on = !!ticks[id];
   return `<button class="tickrow ${on ? "on" : ""}" data-act="packt" data-v="${esc(id)}"><span class="box">${on ? "✓" : ""}</span><span class="nm">${esc(name)}${detail ? `<span class="small muted">${esc(detail)}</span>` : ""}</span><span class="q"></span></button>`;
@@ -2170,7 +2362,7 @@ function viewTomorrowFull() {
   let h = `<div class="row between"><h1>Tomorrow</h1><span class="pill">${esc(isDefaultShift() ? phaseLabel(dp.pi) : scheduleLabel())}</span></div>`;
   h += `<p class="muted">${tmr.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "short" })}${isDefaultShift() && dp.shift ? ` · Shift ${esc(dp.shift)}` : ""}${isDayRota() ? ` · ${esc(rotaCue(loadSchedule(), tmr))}` : ""}${flex ? " · Flexible: Next Up" : ""}</p>`;
   if (ready) h += `<div class="card ready"><div class="row between"><h2>Ready for tomorrow</h2><span class="pill solid">Packed</span></div><p class="muted small">Bag, food and supplements are ticked. Morning is just shoes and go.</p></div>`;
-  h += `<div class="card"><div class="row between"><h2>${flex ? (t ? `Next Up · ${esc(t.name)}` : "Flexible") : (t ? esc(t.name) : "Rest day")}</h2><span class="pill ${dp.type === "rest" ? "" : "solid"}">${esc(tomorrowTypePill(t, dp.type))}</span></div>
+  h += `<div class="card"><div class="row between"><h2>${flex ? (t ? `Next Up · ${esc(t.name)}` : "Flexible") : (t ? esc(t.name) : "Rest day")}</h2><span class="pill ${dp.type === "rest" ? "" : "solid"}">${esc(dayWord(dp.type, key))}</span></div>
     <p class="muted">${t ? `${esc(t.sub)} · ${esc(t.mins)}` : "Walk, stretch, drink water. Pack tomorrow’s food tonight."}${trainSlot ? ` · Train ${esc(trainSlot.time)}` : ""}</p>`;
   if (t) h += `<div class="list small">${t.items.map((i) => `<div class="li"><span>${esc(EX[i.id]?.name || i.id)}${i.note ? ` <span class="muted">· ${esc(i.note)}</span>` : ""}</span><span class="muted">${esc(moveTarget(i))}</span></div>`).join("")}</div>`;
   h += `<p class="muted small">Switch tomorrow’s session and the food and supplement list updates with it.</p>
@@ -2180,10 +2372,9 @@ function viewTomorrowFull() {
     <p class="muted small">${esc(prepPlan().proteinNote || "180–200g protein, shakes included.")} ${dp.kcal.toLocaleString("en-GB")} kcal on tomorrow’s plan.</p>
     <div class="ticks">${food.map((f) => tickRow(f.id, ticks, f.name, f.detail)).join("")}</div></div>`;
   h += `<div class="card"><h3>Supplements</h3>`;
-  if (bicarbOk) h += `<div class="flag warn">Bicarb day · Sublingual mix: 1/3rd bicarb + a pinch of salt under the tongue. Weigh 9g, never guess.</div>`;
-  else if (dp.type === "legs" && used >= 3) h += `<div class="flag warn">Already ${used} bicarb days this week · skip bicarb tomorrow. Salt under the tongue instead.</div>`;
-  else h += `<div class="flag">Salt under the tongue · bicarb stays packed away.</div>`;
-  h += `<div class="ticks">${supps.map((s) => tickRow("supp:" + s.id, ticks, s.name, [s.dose, s.timing, s.optional, s.note].filter(Boolean).join(" · "))).join("")}</div></div>`;
+  if (bicarbOk) h += `<div class="flag warn">Bicarb day · weigh 9g, never guess. Take it with food and water.</div>`;
+  else if (dp.type === "legs" && used >= 3) h += `<div class="flag warn">Already ${used} bicarb days this week · skip bicarb tomorrow.</div>`;
+  h += `<div class="ticks">${supps.map((s) => tickRow("supp:" + s.id, ticks, s.name, [s.dose, s.timing, s.optional, s.note].filter(Boolean).join(" · "))).join("")}</div><p class="muted small">General guidance, not medical advice.</p></div>`;
   h += tomorrowTimingCard();
   if (kit.length) h += `<div class="card"><h3>Kit</h3><div class="ticks">${kit.map((name, i) => tickRow("kit:" + i, ticks, name, "")).join("")}</div></div>`;
   h += `<div class="card ${ready ? "ready" : ""}"><div class="row between"><h3>${ready ? "Ready for tomorrow" : "Pack checklist"}</h3><span class="pill ${ready ? "solid" : ""}">${done} / ${list.length}</span></div>
@@ -2248,8 +2439,10 @@ function renderOverlay() {
       <div class="card"><h3>Shift rotation</h3><p class="muted small">Three-week cycle: earlies, lates, week off. Set which week this is and TOTEM works out the rest. Eat and Shop follow it. To swap just one week, use "This week is" on the Eat tab.</p>
         <select class="sel" data-act="phase">${PHASES.map((p, i) => `<option value="${i}" ${phaseIndex() === i ? "selected" : ""}>This week is: ${p}</option>`).join("")}</select></div>
       <div class="card"><div class="row between"><div><h3>Deload week</h3><p class="muted small">Swap training days for the knees-over-toes deload.</p></div><button class="toggle ${st.deload ? "on" : ""}" data-act="deload" aria-label="Deload week"></button></div></div>
-      <div class="card"><div class="row between"><h3>Light mode</h3><button class="toggle ${st.light ? "on" : ""}" data-act="light" aria-label="Light mode"></button></div>
-        <h3>Accent</h3><div class="swatches">${ACCENTS.map(([n, c]) => `<button class="sw ${st.accent === c ? "on" : ""}" style="background:${c}" data-act="accent" data-v="${c}" aria-label="${n}" title="${n}"></button>`).join("")}</div></div>
+      <div class="card"><h3>Look</h3><p class="muted small">Golden Era is the default. Night Watch and Standing Stone stay available.</p>
+        <div class="scheme-picks">${SCHEMES.map(([k, n]) => `<button type="button" class="${loadScheme() === k ? "on" : ""}" data-act="scheme" data-v="${k}">${n}</button>`).join("")}</div>
+        ${loadScheme() === "night" ? `<div class="row between"><h3>Light mode</h3><button class="toggle ${st.light ? "on" : ""}" data-act="light" aria-label="Light mode"></button></div>
+        <h3>Accent</h3><div class="swatches">${ACCENTS.map(([n, c]) => `<button class="sw ${st.accent === c ? "on" : ""}" style="background:${c}" data-act="accent" data-v="${c}" aria-label="${n}" title="${n}"></button>`).join("")}</div>` : ""}</div>
       <div class="card"><div class="row between"><div><h3>Rest timer sound</h3><p class="muted small">A short beep when rest is over. Vibration is separate.</p></div><button class="toggle ${RP.mute ? "" : "on"}" data-act="rmute" aria-label="Rest timer sound"></button></div>
         <p class="muted small">Defaults: Compound 2:00 (heavy lifts 2:30–3:00) · Isolation 1:15 · Warm-up and stretch 0:30. Change a rest with −15s / +15s while it runs and TOTEM remembers it for that exercise.</p>
         ${Object.keys(RP.byEx).length ? `<div class="list small">${Object.entries(RP.byEx).map(([id, sec]) => `<div class="li"><span>${esc(EX[id]?.name ?? id)}</span><span class="row" style="gap:8px"><span>${sec ? mmss(sec) : "No timer"}</span><button class="chip" data-act="rreset" data-v="${id}">Reset</button></span></div>`).join("")}</div>` : ""}</div>
@@ -2297,6 +2490,10 @@ function myDetailsHTML() {
     <p class="muted small">Rota pattern: ${esc(scheduleLabel(sched))}. Change it with Change schedule above. Shift times below drive Today, Eat and Tomorrow.</p>
     ${shiftInputsHTML("earlies", "Earlies shift times")}
     ${shiftInputsHTML("lates", "Lates shift times")}
+    <p class="muted small">Bed times for each week of the rota. Smart Timing uses these.</p>
+    <div class="me-beds">
+      ${["earlies", "lates", "off"].map((k) => `<label>${esc(me.rota.phases[k]?.label || k)} bed<input type="time" data-act="mebed" data-p="${k}" value="${esc(me.rota.phases[k]?.bed || "")}" aria-label="${esc(me.rota.phases[k]?.label || k)} bed time"></label>`).join("")}
+    </div>
     <div class="row"><button class="btn primary" data-act="meexport">Export</button><button class="btn ghost" data-act="meimport">Import</button></div>
   </div>`;
 }
@@ -2629,6 +2826,12 @@ document.addEventListener("click", (ev) => {
   else if (a === "deload") { S.settings.deload = !S.settings.deload; save(); render(); }
   else if (a === "light") { S.settings.light = !S.settings.light; save(); render(); }
   else if (a === "accent") { S.settings.accent = v; save(); render(); }
+  else if (a === "scheme") { try { localStorage.setItem(SCHEME_KEY, v); } catch (e) {} applyScheme(); render(); }
+  else if (a === "docklog") {
+    const spot = document.querySelector('#setcard [data-act="fb"][data-v="spot"]');
+    if (spot) spot.click();
+    else document.getElementById("setcard")?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
   else if (a === "week") { viewWeek = Number(v); eatDay = viewWeek ? 0 : null; saveNav(); render(); }
   else if (a === "eatday") { eatDay = Number(v); saveNav(); render(); }
   else if (a === "eatview") { eatView = v === "clean" ? "clean" : "plan"; cleanOpen = ""; saveNav(); render(); scrollTo(0, 0); }
@@ -2718,7 +2921,11 @@ document.addEventListener("change", (ev) => {
   if (t.dataset.act === "mefield") { saveMeField(t); render(); }
   if (t.dataset.act === "meshift") { saveMeShift(t); render(); }
   if (t.dataset.act === "twork" && t.value) setTiming({ workout: t.value });
-  if (t.dataset.act === "tbed" && t.value) setTiming({ bedtime: t.value });
+  if (t.dataset.act === "tbed" && t.value) {
+    if (t.dataset.week) { setBed(t.dataset.week, t.value); if (PLAN) applyMeToPlan(PLAN); render(); }
+    else setTiming({ bedtime: t.value });
+  }
+  if (t.dataset.act === "mebed" && t.value) { setBed(t.dataset.p, t.value); if (PLAN) applyMeToPlan(PLAN); render(); }
   if (t.dataset.act === "schedon" && t.value) { schedDraft = draftDaysOn(t.value, schedDraft || loadSchedule()); schedConfirm = false; render(); }
   if (t.dataset.act === "schedoff" && t.value) { schedDraft = draftDaysOff(t.value, schedDraft || loadSchedule()); schedConfirm = false; render(); }
   if (t.dataset.act === "schedstart" && t.value) { schedDraft = draftCycleStart(t.value, schedDraft || loadSchedule()); schedConfirm = false; render(); }
@@ -2777,4 +2984,4 @@ render();
 renderRestUI();
 tickRest();
 syncPlan();
-window.__totem = { get state() { return S; }, get plan() { return PLAN; }, EX, dayPlan, weekShop, buildBackup, parseBackup, get backupMeta() { return BK; }, packTicks, plannedSession, get mode() { return MODE; }, expressMeta, timingSchedule, nextTimingItem, get timing() { return TIMING; }, get tab() { return tab; }, get eatView() { return eatView; }, get trainView() { return "workout"; }, get progressView() { return progressView; }, loadPosture, loadIntensity, loadSchedule, callusTotal, callusStreak, get breath() { return breathActive(); }, getMe, setMe };
+window.__totem = { get state() { return S; }, get plan() { return PLAN; }, EX, dayPlan, weekShop, buildBackup, parseBackup, get backupMeta() { return BK; }, packTicks, plannedSession, get mode() { return MODE; }, expressMeta, kcalVerdict, workoutHM, bedtimeHM, timingSchedule, nextTimingItem, get timing() { return TIMING; }, get tab() { return tab; }, get eatView() { return eatView; }, get trainView() { return "workout"; }, get progressView() { return progressView; }, loadPosture, loadIntensity, loadSchedule, callusTotal, rotaKept, get breath() { return breathActive(); }, getMe, setMe };
