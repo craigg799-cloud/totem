@@ -420,6 +420,39 @@ const LIFTS = {
     { hips: [0, -3.85, 0], pelvis: [0, 0, 0], spine: [-2, 0, 0], head: [2, 0, 0], arm: { at: [.5, 9.4, -.3], soft: 1, palm: [0, 1, 0], fingers: [-.45, 0, -1], elbow: [.6, .2, 1], sho: .42, clav: .2, shrug: 6 }, leg: { at: [1.5, -7.4577, 3.9], knee: [.15, 1, 1], foot: [0, 10, 0] } },
     { hips: [0, -3.85, 0], pelvis: [0, 0, 0], spine: [-4, 0, 0], head: [6, 0, 0], arm: { at: [.5, 4.6, -2.5], soft: 1, palm: [0, 1, 0], fingers: [-.45, -.1, -1], elbow: [.35, 1, .55], sho: .42, clav: .2, shrug: 4 }, leg: { at: [1.5, -7.4577, 3.9], knee: [.15, 1, 1], foot: [0, 10, 0] } }],
     kit(o, sk, B) { const c = V.m(palmAt(B, sk, "L"), palmAt(B, sk, "R"), .5), y = (k) => V.a(c, [0, k, 0]); for (const k of [0, -2.35]) Kit.rod(o, y(k), y(k + .62), .72, IRON, 10); Kit.rod(o, y(.1), y(-1.9), .17, STEEL, 10); flatBench(o, -3.6, 1.9, 4.35, 1.5); } },
+  /* ---------- bodyweight ---------- */
+  "push-up": { hands: "LR", cam: { turn: 58, tilt: 9, dist: 50, at: [0, -3.6, 0] }, tempo: [2, .3, 1, .5], keys: [
+    { hold: 1, ...board(6.0), head: [-16, 0, 0], arm: palm(2.5, 4.55) },
+    { hold: 1, ...board(1.88), head: [-20, 0, 0], arm: palm(2.5, 4.55, [.08, 0, 1], [.75, .35, -1], { reach: 8 }) }],
+    kit(o) { mat(o); } },
+  "wide-push-up": { hands: "LR", cam: { turn: 40, tilt: 10, dist: 50, at: [0, -3.8, 0] }, tempo: [2.6, .3, 1.2, .8], keys: [
+    { hold: 1, ...board(5.75), head: [-16, 0, 0], arm: palm(4.0, 4.5, [.25, 0, 1], [1, .2, -.5]) },
+    { hold: 1, ...board(1.88), head: [-20, 0, 0], arm: palm(4.0, 4.5, [.25, 0, 1], [1, .35, -.55], { reach: 10 }) }],
+    kit(o) { mat(o, -9.4, 9.2, 4.9); } },
+  "diamond-push-up": { hands: "LR", cam: { turn: 32, tilt: 13, dist: 50, at: [0, -3.8, 0] }, tempo: [2.6, .3, 1.2, .6], keys: [
+    { hold: 1, ...board(5.95), head: [-16, 0, 0], arm: palm(.62, 4.0, [-.62, 0, 1], [1, .2, -.7]) },
+    { hold: 1, ...board(1.95), head: [-22, 0, 0], arm: palm(.62, 4.0, [-.62, 0, 1], [.75, .4, -1], { reach: 6 }) }],
+    kit(o) { mat(o); } },
+  "decline-push-up": { hands: "LR", cam: { turn: 58, tilt: 9, dist: 50, at: [0, -3.0, 0] }, tempo: [2.5, .3, 1.2, .5], keys: [
+    { hold: 1, ...board(6.0, { on: 4, z: -9.0 }), head: [-14, 0, 0], arm: palm(2.6, 5.0) },
+    { hold: 1, ...board(2.15, { on: 4, z: -9.0 }), head: [-32, 0, 0], arm: palm(2.6, 5.0, [.08, 0, 1], [.75, .35, -1], { reach: 8 }) }],
+    kit(o) { mat(o, -1, 9.6); Kit.box(o, [0, GY + 3.72, -8.1], [2.4, .28, 1.5], PAD); for (const x of [-1.9, 1.9]) for (const z of [-9.2, -7.0]) Kit.rod(o, [x, GY + 3.5, z], [x, GY, z], .15, STEEL, 8); } },
+  "pike-push-up": { hands: "LR", cam: { turn: 62, tilt: 7, dist: 47, at: [0, -2.9, 0] }, tempo: [2.6, .3, 1.3, .5], keys: [
+    { hold: 1, hips: [0, -.25, .24], pelvis: [146, 0, 0], head: [4, 0, 0], arm: palm(2.4, 6.65, [.08, 0, 1], [.9, .1, -.6], { sho: .4, clav: .2, shrug: 6 }), leg: { ...step(.85, -6.63, 58, 0, 3), knee: [.08, -.2, 1] } },
+    { hold: 1, hips: [0, -2.02, 2.76], pelvis: [140, 0, 0], head: [2, 0, 0], arm: palm(2.4, 6.65, [.08, 0, 1], [1, .5, -.7], { sho: .3, clav: .14 }), leg: { ...step(.85, -6.63, 74, 0, 3), knee: [.08, -.6, 1] } }],
+    kit(o) { mat(o, -7.4, 9.4); } },
+  "bodyweight-squat": { hands: "LR", cam: { turn: -46, dist: 52, at: [0, .4, .6] }, tempo: [1.8, .3, 1.1, .4], keys: [
+    { hips: [0, .05, 0], pelvis: [2, 0, 0], head: [0, 0, 0], arm: { dir: [.18, -.12, 1], fore: [.02, 0, 1], bar: [.5, -1, 0] }, leg: { at: [1.45, -7.4577, 0], knee: [.35, 0, 1], foot: [0, 16, 0] } },
+    { hips: [0, -4.7, -1.95], pelvis: [33, 0, 0], spine: [5, 0, 0], head: [-24, 0, 0], arm: { dir: [.18, .52, 1], fore: [.02, .62, 1], bar: [.5, -1, .5] }, leg: { at: [1.45, -7.4577, 0], knee: [.55, 0, 1], foot: [0, 16, 0] } }],
+    kit() {} },
+  "glute-bridge": { hands: "LR", cam: { turn: 62, tilt: 9, dist: 42, at: [0, -5.2, 0] }, tempo: [1.1, 1, 2, .4], up: true, keys: [
+    { rest: 1, hips: [0, -9.02, .1], pelvis: [-90, 0, 0], spine: [-3, 0, 0], head: [6, 0, 0], arm: { at: [3.0, GY, .3], palm: [0, -1, 0], fingers: [.05, 0, 1], elbow: [1, .3, -.3], sho: .1, clav: .04 }, leg: { at: [1.35, -7.4577, 5.0], knee: [.1, 1, .5], foot: [0, 6, 0] } },
+    { hips: [0, -6.85, .5], pelvis: [-119, 0, 0], spine: [1, 0, 0], head: [46, 0, 0], arm: { at: [3.0, GY, .3], palm: [0, -1, 0], fingers: [.05, 0, 1], elbow: [1, .3, -.3], sho: .1, clav: .04 }, leg: { at: [1.35, -7.4577, 5.0], knee: [.1, 1, .5], foot: [0, 6, 0] } }],
+    kit(o) { mat(o, -8.4, 7.2); } },
+  "hanging-knee-raise": { cam: { turn: -58, dist: 69, at: [0, 4.2, 0] }, tempo: [1.3, .5, 2.4, .6], up: true, keys: [
+    { hold: 1, hips: [0, .95, .3], pelvis: [2, 0, 0], spine: [-2, 0, 0], head: [2, 0, 0], arm: { at: [2.7, 14.8, .55], bar: [1, 0, 0], elbow: [1, -.1, .3], sho: .42, clav: .2, shrug: 9 }, leg: { on: "hips", at: [.75, -7.4, .1], knee: [.05, 0, 1], foot: [30, 0, 0] } },
+    { hold: 1, hips: [0, 1.35, -.2], pelvis: [-24, 0, 0], spine: [22, 0, 0], head: [10, 0, 0], arm: { at: [2.7, 14.8, .55], bar: [1, 0, 0], elbow: [1, -.1, .3], sho: .4, clav: .18, shrug: 5 }, leg: { on: "hips", at: [.75, -1.6, 3.6], knee: [.05, 1, .6], foot: [18, 0, 0] } }],
+    kit(o) { highBar(o, 14.8); } },
 };
 const gripAt = (B, sk, s) => { const i = B.bn["hand" + s]; return V.a(sk.H[i], M3.v(sk.R[i], V.s(B.grip[s], B.bones[i].h))); };
 const liftPose = (L, t, B) => { let K = L.keys; if (B) { B.fits ||= new Map(); K = B.fits.get(L); if (!K) B.fits.set(L, K = L.keys.map((k) => settle(B, k))); } const n = K.length - 1, f = Math.min(.9999, Math.max(0, t)) * n, i = Math.floor(f); return mixPose(K[i], K[i + 1], f - i); };
