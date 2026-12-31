@@ -1,3 +1,7 @@
+@font-face {
+  font-family: Archivo; src: url(fonts/archivo.woff2) format("woff2");
+  font-weight: 400 850; font-stretch: 68% 118%; font-display: swap;
+}
 :root {
   --bg: #0B0F12; --card: #161B22; --card2: #1D232C; --line: #2A323C;
   --text: #F2F5F7; --muted: #8A94A0; --accent: #00E8C4; --on-accent: #04110E;
@@ -6,7 +10,7 @@
   --logo-size: 22px;
   --nav-size: 12px;
   --fig-body: #0F1318; --fig-edge: #262D37; --fig-m: #1F2833; --fig-ms: #303B48; --fig-mini: #4B5766;
-  font-family: Inter, "Inter var", system-ui, -apple-system, Roboto, "Segoe UI", sans-serif;
+  font-family: Archivo, system-ui, -apple-system, Roboto, "Segoe UI", sans-serif;
   color-scheme: dark;
 }
 :root.light {
@@ -90,7 +94,7 @@ p { margin: 0; line-height: 1.45; }
 .stepper { background: var(--card2); border-radius: 14px; padding: 10px; display: flex; flex-direction: column; gap: 6px; align-items: center; }
 .stepper .ctl { display: flex; align-items: center; gap: 6px; width: 100%; }
 .stepper button { width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); font-size: 22px; cursor: pointer; }
-.stepper input { flex: 1; min-width: 0; width: 0; text-align: center; font-size: 26px; font-weight: 700; background: none; border: 0; padding: 0; }
+.stepper input { flex: 1; min-width: 0; width: 0; text-align: center; font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; background: none; border: 0; padding: 0; }
 .stepper label { font-size: 12px; color: var(--muted); }
 .fb { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .fb button { padding: 16px 6px; border-radius: 14px; border: 1px solid var(--line); background: var(--card2); font-weight: 650; font-size: 15px; cursor: pointer; }

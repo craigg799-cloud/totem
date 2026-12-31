@@ -5,7 +5,7 @@ but NOT part of the hash: it is served network-first, so plan edits never need a
 import os, hashlib, json
 APP = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 shell = ['index.html', 'styles.css', 'manifest.webmanifest', 'js/app.js', 'js/plan.js', 'js/library.js', 'js/muscles.js', 'js/bodymap.js', 'js/breath.js', 'js/cleanfood.js', 'js/posture.js', 'js/intensity.js', 'js/schedule.js', 'js/hold.js',
-         'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png']
+         'fonts/archivo.woff2', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png']
 shell += sorted(f'loops/{f}' for f in os.listdir(f'{APP}/loops'))
 h = hashlib.sha1()
 for f in shell:
