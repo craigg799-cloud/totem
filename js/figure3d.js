@@ -48,21 +48,37 @@ async function loadBody(D) {
   for (let i = 0; i < S * S; i++) { surf[i * 4] = s[i * 4]; surf[i * 4 + 1] = s[(i + S * S) * 4]; surf[i * 4 + 2] = s[(i + 2 * S * S) * 4]; surf[i * 4 + 3] = s[(i + 3 * S * S) * 4]; ids[i] = d[i * 4]; }
   const mus = new Uint8Array(n); for (let i = 0; i < n; i++) mus[i] = ids[Math.min(S - 1, uv[i * 2 + 1] * S | 0) * S + Math.min(S - 1, uv[i * 2] * S | 0)] & 63;
   const bones = m.bones.slice(), bn = {}; bones.forEach((b, i) => { bn[b.n] = i; }); addToes(n, pos, bi, bw, bones, bn);
-  return { n, idx, pos, uv, nor, bi, bw, surf, ids, mus, bones, bn, grip: m.grip, fist: m.fist, names: D.muscles };   // names[k] = [muscle, group] for label k+1
+  return { n, idx, pos, uv, nor, bi, bw, surf, ids, mus, bones, bn, grip: m.grip, fist: m.fist, names: D.muscles, palms: readPalms(D.palms) };   // names[k] = [muscle, group] for label k+1
 }
+
+/* normals for a changed shape, shared across the seams of the skin map */
+function freshNormals(B, pos) {
+  const key = new Map(), id = new Int32Array(B.n), acc = []; for (let i = 0; i < B.n; i++) { const k = `${Math.round(B.pos[i * 3] * 500)},${Math.round(B.pos[i * 3 + 1] * 500)},${Math.round(B.pos[i * 3 + 2] * 500)}`; let j = key.get(k); if (j === undefined) { j = key.size; key.set(k, j); acc.push(0, 0, 0); } id[i] = j; } for (let q = 0; q < B.idx.length; q += 3) { const [a, b, c] = [B.idx[q] * 3, B.idx[q + 1] * 3, B.idx[q + 2] * 3], n = V.x([pos[b] - pos[a], pos[b + 1] - pos[a + 1], pos[b + 2] - pos[a + 2]], [pos[c] - pos[a], pos[c + 1] - pos[a + 1], pos[c + 2] - pos[a + 2]]); for (const v of [a, b, c]) for (let k = 0; k < 3; k++) acc[id[v / 3] * 3 + k] += n[k]; } const nor = new Float32Array(B.n * 3); for (let i = 0; i < B.n; i++) { const n = V.n([acc[id[i] * 3], acc[id[i] * 3 + 1], acc[id[i] * 3 + 2]]); nor.set(n, i * 3); }
+  return nor;
+}
+/* The hands are fists, made for bars. This is the same body with a flat palm: which = "L", "R" or "LR". */
+function openHands(B, which) {
+  if (!which || !B.palms) return B; B.open ||= {}; if (B.open[which]) return B.open[which];
+  const { n, k, idx, d } = B.palms, pos = B.pos.slice(), wide = (s) => V.l(V.s(B.grip[s], B.bones[B.bn["hand" + s]].h)) / 1.0790;
+  for (let i = 0; i < n; i++) { const v = idx[i] * 3, s = B.pos[v] > 0 ? "L" : "R"; if (!which.includes(s)) continue; for (let a = 0; a < 3; a++) pos[v + a] += d[a * n + i] * k * wide(s); }
+  return B.open[which] = { ...B, pos, nor: freshNormals(B, pos), open: null, fits: null };
+}
+function readPalms(b) { if (!b) return null; const v = new DataView(b), n = v.getUint16(0, true); return { n, k: v.getFloat32(2, true), idx: Uint16Array.from({ length: n }, (_, i) => v.getUint16(6 + i * 2, true)), d: new Int8Array(b, 6 + n * 2, n * 3) }; }
 
 /* another build on the same mesh: a woman's, a bigger one, or where you started. Everything else (muscle map, moves) carries over. */
 async function buildOf(B, D, name, t = 1) {
   const s = D.shapes[name]; if (!s) return B; if (!s.a) { const raw = new Uint8Array(await new Response(new Blob([unb64(s.d)]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer()), n = B.n, a = s.a = new Float32Array(n * 3); for (let k = 0; k < 3; k++) { let p = 0; for (let i = 0; i < n; i++) { const z = raw[(2 * k) * n + i] << 8 | raw[(2 * k + 1) * n + i]; p += z & 1 ? -((z + 1) >> 1) : z >> 1; a[i * 3 + k] = p * s.k; } } }
   const pos = new Float32Array(B.n * 3); for (let i = 0; i < pos.length; i++) pos[i] = B.pos[i] + s.a[i] * t; const mixv = (a, b) => a.map((v, i) => v + (b[i] - v) * t);
-  // fresh normals, shared across the seams of the skin map
-  const key = new Map(), id = new Int32Array(B.n), acc = []; for (let i = 0; i < B.n; i++) { const k = `${Math.round(B.pos[i * 3] * 500)},${Math.round(B.pos[i * 3 + 1] * 500)},${Math.round(B.pos[i * 3 + 2] * 500)}`; let j = key.get(k); if (j === undefined) { j = key.size; key.set(k, j); acc.push(0, 0, 0); } id[i] = j; } for (let q = 0; q < B.idx.length; q += 3) { const [a, b, c] = [B.idx[q] * 3, B.idx[q + 1] * 3, B.idx[q + 2] * 3], n = V.x([pos[b] - pos[a], pos[b + 1] - pos[a + 1], pos[b + 2] - pos[a + 2]], [pos[c] - pos[a], pos[c + 1] - pos[a + 1], pos[c + 2] - pos[a + 2]]); for (const v of [a, b, c]) for (let k = 0; k < 3; k++) acc[id[v / 3] * 3 + k] += n[k]; } const nor = new Float32Array(B.n * 3); for (let i = 0; i < B.n; i++) { const n = V.n([acc[id[i] * 3], acc[id[i] * 3 + 1], acc[id[i] * 3 + 2]]); nor.set(n, i * 3); }
-  return { ...B, pos, nor, bones: B.bones.map((b, i) => ({ ...b, h: s.b[i] ? mixv(b.h, s.b[i]) : V.a(mixv(B.bones[b.p].h, s.b[b.p]), V.s(b.h, B.bones[b.p].h)) })), grip: { L: mixv(B.grip.L, s.g.L), R: mixv(B.grip.R, s.g.R) }, build: name };
+  const nor = freshNormals(B, pos);
+  return { ...B, pos, nor, bones: B.bones.map((b, i) => ({ ...b, h: s.b[i] ? mixv(b.h, s.b[i]) : V.a(mixv(B.bones[b.p].h, s.b[b.p]), V.s(b.h, B.bones[b.p].h)) })), grip: { L: mixv(B.grip.L, s.g.L), R: mixv(B.grip.R, s.g.R) }, build: name, open: null, fits: null };
 }
 
 /* ---------- posing: say where the hips, hands and feet are, the joints follow ---------- */
+/* the open hand at rest: the way the fingers run, the back of the hand, and the wrist's place above the middle of the palm */
+const PALM = { f: [.4365, -.5828, .6855], n: [.7852, .6187, .026], along: .6, off: .38 };
 const REST_FOOT = { L: [1.9636, -7.4577, .1892], R: [-1.9636, -7.4577, .1892] };
 function solvePose(B, p) {
+  const want = {};
   const n = B.bones.length, R = new Array(n), H = new Array(n), b = B.bn, h = (k) => B.bones[b[k]].h;
   const put = (k, r) => { const i = b[k], q = B.bones[i].p; R[i] = r; H[i] = q < 0 ? V.a(B.bones[i].h, p.hips || [0, 0, 0]) : V.a(H[q], M3.v(R[q], V.s(B.bones[i].h, B.bones[q].h))); return H[i]; };
   const E = (a) => a ? M3.euler(a[0], a[1], a[2]) : M3.I, hip = E(p.pelvis), sp = p.spine || [0, 0, 0], sA = E([sp[0] * .3, sp[1] * .3, sp[2] * .3]), sB = E([sp[0] * .4, sp[1] * .4, sp[2] * .4]), sC = E([sp[0] * .3, sp[1] * .3, sp[2] * .3]);
@@ -79,11 +95,13 @@ function solvePose(B, p) {
       if (A.twist) { const t = M3.axis(f, sg * A.twist), th = M3.axis(f, sg * A.twist * .5); HR = M3.mul(t, Rf); put("ua" + s, Ru); put("fa" + s, Rf); put("fb" + s, M3.mul(th, Rf)); } else { put("ua" + s, Ru); put("fa" + s, Rf); put("fb" + s, Rf); }
       if (A.wrist) HR = M3.mul(HR, M3.euler(A.wrist[0], A.wrist[1] * sg, A.wrist[2] * sg)); put("hand" + s, HR);
     } else {   // hand on something: the fist closes round `at`, with the bar running along `bar`
-      const ch = b.spC, cw = (q) => A.on === "chest" ? V.a(H[ch], M3.v(chest, V.s(q, B.bones[ch].h))) : q, at = cw(mir(A.at)), br = V.n(mir(A.bar) || [sg, 0, 0]), bar = A.on === "chest" ? M3.v(chest, br) : br; u = V.n(V.s(at, h("ua" + s))); HR = null; let wr = at;
+      const ch = b.spC, cw = (q) => A.on === "chest" ? V.a(H[ch], M3.v(chest, V.s(q, B.bones[ch].h))) : q, at = cw(mir(A.at)), br = V.n(mir(A.bar) || [sg, 0, 0]), bar = A.on === "chest" ? M3.v(chest, br) : br; u = V.n(V.s(at, h("ua" + s))); HR = null; let wr = at, flat = null;
+      if (A.palm) { const m = (v) => [v[0] * sg, v[1], v[2]], f1 = m(PALM.f), n1 = m(PALM.n), big = V.l(g0) / 1.079; flat = M3.mul(M3.frame(V.k(mir(A.palm), -1), mir(A.fingers || [0, 0, 1])), M3.t(M3.frame(n1, f1))); wr = V.s(at, M3.v(flat, V.a(V.k(f1, PALM.along * big), V.k(n1, -PALM.off * big)))); }
       for (let k = 0; k < 7; k++) {
-        S = girdle(u); let to = V.s(wr, S), L = V.l(to); const mx = (l1 + l2) * .997; if (L > mx) { to = V.k(to, mx / L); L = mx; } const d = V.k(to, 1 / L), ca = (l1 * l1 + L * L - l2 * l2) / (2 * l1 * L), pl = V.n(V.s(pole, V.k(d, V.d(pole, d)))); u = V.n(V.a(V.k(d, ca), V.k(pl, Math.sqrt(Math.max(0, 1 - ca * ca))))); const el = V.a(S, V.k(u, l1)); f = V.n(V.s(V.a(S, to), el));
+        S = girdle(u); let to = V.s(wr, S), L = V.l(to); const mx = (l1 + l2) * .997; if (A.soft && L > mx * .9) { const q = mx * (.9 + .1 * Math.tanh((L / mx - .9) / .1)); to = V.k(to, q / L); L = q; } if (L > mx) { to = V.k(to, mx / L); L = mx; } const d = V.k(to, 1 / L), ca = (l1 * l1 + L * L - l2 * l2) / (2 * l1 * L), pl = V.n(V.s(pole, V.k(d, V.d(pole, d)))); u = V.n(V.a(V.k(d, ca), V.k(pl, Math.sqrt(Math.max(0, 1 - ca * ca))))); const el = V.a(S, V.k(u, l1)); f = V.n(V.s(V.a(S, to), el));
         hx = V.x(u, f); if (V.l(hx) < .05) hx = V.x(pl, d); Ru = M3.mul(M3.frame(u, hx), M3.t(F0)); Rf = M3.mul(M3.frame(f, hx), M3.t(G0));
         let ax = M3.v(Rf, B.fist[s]); const pr = (v) => V.n(V.s(v, V.k(f, V.d(v, f)))), a1 = pr(ax); let a2 = pr(bar); let tw = Math.atan2(V.d(V.x(a1, a2), f), V.d(a1, a2)) * 180 / Math.PI; if (A.flip && Math.abs(tw) > 95) { a2 = V.k(a2, -1); tw = Math.atan2(V.d(V.x(a1, a2), f), V.d(a1, a2)) * 180 / Math.PI; }
+        if (flat) { a2 = pr(M3.v(flat, B.fist[s])); tw = Math.atan2(V.d(V.x(a1, a2), f), V.d(a1, a2)) * 180 / Math.PI; A._h = M3.axis(f, tw * .5); HR = flat; want[s] = wr; continue; }
         const t = M3.axis(f, tw), half = M3.axis(f, tw * .5); HR = M3.mul(t, Rf); ax = M3.v(HR, B.fist[s]); HR = M3.mul(M3.part(M3.between(ax, V.d(ax, bar) < 0 ? V.k(bar, -1) : bar), .8), HR); wr = V.s(at, M3.v(HR, g0)); A._h = half;
       }
       S = girdle(u); put("ua" + s, Ru); put("fa" + s, Rf); put("fb" + s, M3.mul(A._h, Rf)); put("hand" + s, HR);
@@ -94,7 +112,16 @@ function solvePose(B, p) {
     const RT = M3.mul(M3.frame(tt, hinge), M3.t(M3.frame(t0, kx))), RC = M3.mul(M3.frame(cc, hinge), M3.t(M3.frame(c0, kx))); put("thigh" + s, RT); put("shin" + s, RC); const ft = Lg.foot || [0, 0, 0]; const fr = M3.euler(ft[0], ft[1] * sg, ft[2] * sg); put("foot" + s, Lg.on === "hips" ? M3.mul(hip, fr) : fr); put("toe" + s, M3.mul(R[b["foot" + s]], M3.axis([1, 0, 0], -(Lg.toe || 0))));
   }
   const out = new Float32Array(n * 12); for (let i = 0; i < n; i++) { const m = R[i], t = V.s(H[i], M3.v(m, B.bones[i].h)); out.set([m[0], m[1], m[2], t[0], m[3], m[4], m[5], t[1], m[6], m[7], m[8], t[2]], i * 12); }
-  return { m: out, R, H };
+  return { m: out, R, H, want };
+}
+/* fit one position to a body. hold: the hips follow the hands when the arms are too short to reach. rest: the back, seat or thighs lie on the floor. */
+function settle(B, p) {
+  if (!p.hold && !p.rest) return p; const q = { ...p, hips: [...(p.hips || [0, 0, 0])] };
+  for (let i = 0; i < 6; i++) { const sk = solvePose(B, q); let y = 0, z = 0;
+    if (p.hold) { let n = 0; for (const s of ["L", "R"]) { const A = q["arm" + s] || q.arm; if (!A?.at || A.on) continue; const h = sk.H[B.bn["hand" + s]], got = A.palm ? h : gripAt(B, sk, s), to = A.palm ? sk.want[s] : A.at; y += to[1] - got[1]; z += to[2] - got[2]; n++; } if (n) { y /= n; z /= n; } }
+    else { const own = ["hips", "spA", "spB", "spC", "thighL", "thighR"].map((n) => B.bn[n]); let lo = 99; for (let v = 0; v < B.n; v++) { if (!own.includes(B.bi[v * 4])) continue; let h = 0; for (let k = 0; k < 4; k++) { const w = B.bw[v * 4 + k] / 255, j = B.bi[v * 4 + k] * 12 + 4; if (w) h += w * (sk.m[j] * B.pos[v * 3] + sk.m[j + 1] * B.pos[v * 3 + 1] + sk.m[j + 2] * B.pos[v * 3 + 2] + sk.m[j + 3]); } if (h < lo) lo = h; } y = GY - .06 - lo; }
+    q.hips[1] += y; q.hips[2] += z; if (Math.hypot(y, z) < .01) break; }
+  return q;
 }
 const mixPose = (a, b, t) => { const o = {}; for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) { const x = a[k], y = b[k]; o[k] = x === undefined ? y : y === undefined ? x : typeof x === "number" ? x + (y - x) * t : Array.isArray(x) ? x.map((v, i) => typeof v === "number" ? v + (y[i] - v) * t : v) : typeof x === "object" ? mixPose(x, y, t) : x; } return o; };
 function skin(B, m) { const o = new Float32Array(B.n * 3), P = B.pos; for (let i = 0; i < B.n; i++) { const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2]; let a = 0, b = 0, c = 0; for (let k = 0; k < 4; k++) { const w = B.bw[i * 4 + k] / 255; if (!w) continue; const j = B.bi[i * 4 + k] * 12; a += w * (m[j] * x + m[j + 1] * y + m[j + 2] * z + m[j + 3]); b += w * (m[j + 4] * x + m[j + 5] * y + m[j + 6] * z + m[j + 7]); c += w * (m[j + 8] * x + m[j + 9] * y + m[j + 10] * z + m[j + 11]); } o[i * 3] = a; o[i * 3 + 1] = b; o[i * 3 + 2] = c; } return o; }
@@ -235,6 +262,26 @@ const GAIT = [[1, 0, -13], [.55, 0, 0], [0, 0, 0], [-.55, 0, 7], [-1, 0, 30], [-
 const stride = ({ len = 2, lift = .8, sway = .15, lean = 2, x = .82, heels = false, arms }) => Array.from({ length: 9 }, (_, i) => { const a = i / 4 * Math.PI, leg = (s, p) => { const [z, h, q] = GAIT[p % 8]; return step(s * x, z * len, heels ? -20 : q, h * lift); }; return { hips: [sway * Math.sin(a + .4), -.12 - .07 * Math.cos(2 * a), 0], pelvis: [lean, -5 * Math.cos(a), 0], spine: [0, 7 * Math.cos(a), 0], head: [-1, -2 * Math.cos(a), 0], legL: leg(1, i), legR: leg(-1, i + 4), ...arms(a) }; });
 /* hands clasped in front of the chest */
 const FRONT = { on: "chest", at: [.32, 4.6, 3.3], bar: [.3, -1, .1], elbow: [1, -.9, 0] };
+/* a hanging arm with something heavy in it: the target is out of reach, so the arm stays straight */
+const hang = (x, y, z, bar = [0, 0, -1], more = {}) => ({ at: [x, y, z], soft: 1, bar, elbow: [.6, 0, -1], sho: .2, clav: .1, ...more });
+/* a flat bench along z: top = height of the pad above the floor */
+const flatBench = (o, z0, z1, top = 4.3, w = 1.3, x = 0) => { Kit.box(o, [x, GY + top - .28, (z0 + z1) / 2], [w, .28, (z1 - z0) / 2], PAD); for (const z of [z0 + .7, z1 - .7]) { Kit.rod(o, [x, GY + top - .5, z], [x, GY + .15, z], .16, STEEL, 8); Kit.rod(o, [x - w * .95, GY + .15, z], [x + w * .95, GY + .15, z], .15, STEEL, 8); } };
+/* pull-up bar on two uprights */
+const highBar = (o, y = 13.2, z = .55, w = 4.8) => { Kit.rod(o, [-w, y, z], [w, y, z], .19, STEEL, 12); for (const x of [-w, w]) { Kit.rod(o, [x, y, z], [x, y + 1, z - 1.75], .16, IRON, 10); } };
+/* a body in one straight line from the ankles to the shoulders, face down: high = shoulder height above the floor, on = height of what the feet are on */
+const board = (high, { on = 0, foot = 75, x = .7, z = -9.6, sag = .3 } = {}) => { const leg = { ...step(x, z, foot, on, 3), knee: [.08, -1, 0] }, [, ay, az] = leg.at, c = (high + GY - ay) / 13.29, P = Math.acos(c), si = Math.sin(P); return { hips: [0, ay + 8.74 * c + .72 * si - 1.28 - sag, az + 8.74 * si - .72 * c + .53], pelvis: [P * 180 / Math.PI - sag * 12, 0, 0], leg }; };
+/* a palm flat on the floor */
+const palm = (x, z, fingers = [.08, 0, 1], elbow = [.7, .3, -1], more = {}) => ({ at: [x, GY, z], palm: [0, -1, 0], fingers, elbow, sho: .22, clav: .1, ...more });
+/* a palm resting on a knee or a thigh */
+const ON = (x, y, z) => ({ at: [x, y, z], palm: [0, -1, 0], fingers: [0, -.1, 1], elbow: [x > -1 ? .9 : -.9, .1, -1], sho: .2, clav: .1 });
+/* the spot under the middle of an open palm */
+const palmAt = (B, sk, s) => { const i = B.bn["hand" + s], g = s === "L" ? 1 : -1, big = V.l(V.s(B.grip[s], B.bones[i].h)) / 1.079, m = (v, k) => [v[0] * g * k * big, v[1] * k * big, v[2] * k * big]; return V.a(sk.H[i], M3.v(sk.R[i], V.a(m(PALM.f, PALM.along), m(PALM.n, -PALM.off)))); };
+const mat = (o, z0 = -9.4, z1 = 9.2, w = 3.2) => Kit.box(o, [0, GY + .03, (z0 + z1) / 2], [w, .05, (z1 - z0) / 2], PAD);
+/* on hands and knees: the hands under the shoulders, the knees under the hips */
+const FOURS = { arm: palm(2.2, 2.55, [.05, 0, 1], [.5, -.2, -1], { sho: .14, clav: .06 }), leg: { at: [1.0, GY + .62, -6.6], knee: [.02, -1, .3], foot: [166, 2, 0], toe: -8 } };
+const wall = (o, z, { x = 0, w = 4.4, top = 9.9, side = 1 } = {}) => Kit.box(o, [x, (GY + top) / 2, z + side * .16], [w, (top - GY) / 2, .16], WOOD);
+/* a stretchy band through a list of points */
+const BAND = [.05, .15, .40, .3], band = (o, pts, r = .1) => { for (let i = 1; i < pts.length; i++) Kit.rod(o, pts[i - 1], pts[i], r, BAND, 7); };
 /* ---- */
 const STANCE = { hips: [.10, -.05, 0], pelvis: [0, -4, 2.2], spine: [2, 7, -4.5], head: [7, 12, 1], armL: { dir: [.30, -1, -.02], fore: [.02, -1, .36] }, armR: { dir: [-.36, -1, .02], fore: [-.06, -1, .30] }, legL: { at: [1.25, -7.4577, .05], knee: [.15, 0, 1], foot: [0, 8, 0] }, legR: { at: [-1.45, -7.4577, .75], knee: [-.35, 0, 1], foot: [0, 20, 0] } };
 const PROUD = { hips: [.12, -.12, 0], pelvis: [-2, -10, 1.5], spine: [-6, 12, -4], head: [-1, -24, 4], armL: { dir: [1, -.02, .06], fore: [-.52, 1, .12], twist: -108, wrist: [26, 0, -20], clav: .02, sho: .06 }, armR: { dir: [-1, -.12, .04], fore: [.60, 1, .14], twist: -108, wrist: [26, 0, -20], clav: .02, sho: .06 }, legL: { at: [1.55, -7.4577, 1.0], knee: [.45, 0, 1], foot: [0, 34, 0] }, legR: { at: [-1.25, -7.4577, -.35], knee: [-.25, 0, 1], foot: [0, 14, 0] } };
@@ -308,7 +355,7 @@ const LIFTS = {
   "heel-walk": { cam: { turn: -48, dist: 51, at: [0, .4, 0] }, tempo: [1.0, 0, 0, 0], loop: true, keys: stride({ len: 1.25, lift: .3, sway: .1, lean: 1, heels: true, arms: (a) => ({ armL: { dir: [.36, -1, -.13 * Math.cos(a)], fore: [.05, -1, .36 - .22 * Math.cos(a)] }, armR: { dir: [-.36, -1, .13 * Math.cos(a)], fore: [-.05, -1, .36 + .22 * Math.cos(a)] } }) }), kit() {} },
 };
 const gripAt = (B, sk, s) => { const i = B.bn["hand" + s]; return V.a(sk.H[i], M3.v(sk.R[i], V.s(B.grip[s], B.bones[i].h))); };
-const liftPose = (L, t) => { const K = L.keys, n = K.length - 1, f = Math.min(.9999, Math.max(0, t)) * n, i = Math.floor(f); return mixPose(K[i], K[i + 1], f - i); };
+const liftPose = (L, t, B) => { let K = L.keys; if (B) { B.fits ||= new Map(); K = B.fits.get(L); if (!K) B.fits.set(L, K = L.keys.map((k) => settle(B, k))); } const n = K.length - 1, f = Math.min(.9999, Math.max(0, t)) * n, i = Math.floor(f); return mixPose(K[i], K[i + 1], f - i); };
 /* where a rep is after s seconds: [position 0..1, phase]. A lift with loop: true is a walk: the keys go round and round. */
 const repAt = (L, s) => { const [a, b, c, d] = L.tempo, T = a + b + c + d, e = (x) => x < .5 ? 2 * x * x : 1 - 2 * (1 - x) * (1 - x); s %= T; if (L.loop) return [s / T, 0]; return s < a ? [e(s / a), 0] : s < a + b ? [1, 1] : s < a + b + c ? [1 - e((s - a - b) / c), 2] : [0, 3]; };
 
@@ -320,7 +367,7 @@ const LOOKS = {
 };
 const Body3D = { S: null, base: null, builds: {}, now: "", scheme: "night", ok: false,
   async start(D) { const B = this.base = await loadBody(D); this.builds[""] = B; for (const n of ["woman", "bigger"]) this.builds[n] = await buildOf(B, D, n); this.S = new Stage(document.createElement("canvas"), B); this.S.cv.width = 64; this.S.cv.height = 64; this.ok = true; },
-  use(fig) { const n = fig?.build || ""; if (this.now !== n) { this.now = n; this.S.setBody(this.builds[n]); } },
+  use(fig, hands = "") { const n = fig?.build || "", k = n + hands; if (this.now !== k) { this.now = k; this.S.setBody(openHands(this.builds[n], hands)); } },
   room(w, h) { const c = this.S.cv; if (c.width < w || c.height < h) { c.width = Math.max(c.width, w); c.height = Math.max(c.height, h); } this.S.vw = w; this.S.vh = h; } };
 const makeFigure = (build) => ({ build: build || "" });
 /* light: 0 to 1 by muscle. plan: outlined, for today. focus: this one, the rest stand back. */
@@ -337,10 +384,10 @@ class Mover {
   constructor(cv, id, o = {}) { Object.assign(this, { cv, id, L: LIFTS[id], turn: 0, on: () => true, light: {} }, o); this.ctx = cv.getContext("2d"); this.t0 = performance.now(); this.last = 0; if (o.drag) { let s = null; cv.style.touchAction = "pan-y"; cv.addEventListener("pointerdown", (e) => { s = [e.clientX, this.turn]; try { cv.setPointerCapture(e.pointerId); } catch (_) {} }); cv.addEventListener("pointermove", (e) => { if (s) { this.turn = s[1] + (e.clientX - s[0]) * .6; if (matchMedia("(prefers-reduced-motion: reduce)").matches) this.draw(performance.now()); } }); for (const n of ["pointerup", "pointercancel"]) cv.addEventListener(n, () => { s = null; }); }
     const loop = (t) => { if (!cv.isConnected) return; if (this.on() && t - this.last > 30) { this.last = t; this.draw(t); } if (!matchMedia("(prefers-reduced-motion: reduce)").matches) requestAnimationFrame(loop); }; requestAnimationFrame(loop); }
   draw(t) { if (!Body3D.ok) return; const { cv, L } = this, r = cv.getBoundingClientRect(); if (!r.width) return; const d = Math.min(2.5, devicePixelRatio || 1), W = Math.round(r.width * d), H = Math.round(r.height * d); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
-    const S = Body3D.S; Body3D.use(this.fig?.()); Body3D.room(W, H); S.look = { ...LOOKS[Body3D.scheme], ...(this.plain ? { acc: [.80, .84, .83] } : {}), shAt: [0, -1, 0] }; const still = matchMedia("(prefers-reduced-motion: reduce)").matches, [p] = still ? [1] : repAt(L, (t - this.t0) / 1000); S.setPose(liftPose(L, p)); const o = []; L.kit(o, S.sk, S.B); S.setSolids(o); S.setFloor(GY); paintMuscles(S, this.light, {}, ""); S.cam = { tilt: 6, fov: 20, ox: 0, oy: 0, ...L.cam, turn: L.cam.turn + this.turn, dist: L.cam.dist * 1.07 }; S.render(t / 1000); S.floor = null;
+    const S = Body3D.S; Body3D.use(this.fig?.(), L.hands); Body3D.room(W, H); S.look = { ...LOOKS[Body3D.scheme], ...(this.plain ? { acc: [.80, .84, .83] } : {}), shAt: [0, -1, 0] }; const still = matchMedia("(prefers-reduced-motion: reduce)").matches, [p] = still ? [1] : repAt(L, (t - this.t0) / 1000); S.setPose(liftPose(L, p, S.B)); const o = []; L.kit(o, S.sk, S.B); S.setSolids(o); S.setFloor(GY); paintMuscles(S, this.light, {}, ""); S.cam = { tilt: 6, fov: 20, ox: 0, oy: 0, ...L.cam, turn: L.cam.turn + this.turn, dist: L.cam.dist * 1.07 }; S.render(t / 1000); S.floor = null;
     this.ctx.clearRect(0, 0, W, H); this.ctx.drawImage(S.cv, 0, S.cv.height - H, W, H, 0, 0, W, H); }
 }
 
 /* the body's own files */
-async function fetchBody(dir) { const g = async (f) => { const r = await fetch(dir + f); if (!r.ok) throw new Error(f + " " + r.status); return r; }, b = async (f) => (await g(f)).arrayBuffer(), j = await (await g("body.json")).json(), [mesh, surf, ids, ...d] = await Promise.all([b("mesh.bin"), b("surface.webp"), b("muscles.webp"), ...Object.keys(j.shapes).map((n) => b(`build-${n}.bin`))]); Object.values(j.shapes).forEach((s, i) => { s.d = d[i]; }); return { ...j, mesh, surf, ids }; }
+async function fetchBody(dir) { const g = async (f) => { const r = await fetch(dir + f); if (!r.ok) throw new Error(f + " " + r.status); return r; }, b = async (f) => (await g(f)).arrayBuffer(), j = await (await g("body.json")).json(), [mesh, surf, ids, ...d] = await Promise.all([b("mesh.bin"), b("surface.webp"), b("muscles.webp"), ...Object.keys(j.shapes).map((n) => b(`build-${n}.bin`))]); Object.values(j.shapes).forEach((s, i) => { s.d = d[i]; }); return { ...j, mesh, surf, ids, palms: await b("hands.bin").catch(() => null) }; }
 export { fetchBody, loadBody, buildOf, solvePose, liftPose, repAt, Stage, Kit, LIFTS, LOOKS, STANCE, PROUD, Body3D, makeFigure, drawFigure, touchFigure, Mover };
