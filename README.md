@@ -125,12 +125,12 @@ Final set only — never trade joint control for extra reps. These are general t
 
 ## Exercise drawings: fix one or add one
 
-Each loop is two line-art drawings (start and end position, 864×1152 portrait, dark background, teal muscle glow, white labels) that
+Each loop is two line-art drawings (start and end position, 864×1152 portrait, white lines on black, no words) that
 `tools/make_loop.py` holds, cross-fades, holds and fades back into a small GIF (same timings and compression for every loop).
-The drawings were made with the image generator from a text brief plus the previous frame as the reference, then labels were patched with Pillow.
+The drawings were made with the image generator from a text brief plus the previous frame as the reference, then cleaned with Pillow. `make_loop.py` drops any teal, because the app lights the muscles itself from `js/library.js`. A drawing can never light the wrong one.
 
 ### Form cues for every drawing
-Before drawing (new or fixed), write the key form cues into the image prompt for both frames: joint angles, spine position, feet, and where the elbows and knees go. Ask for one fixed camera for both frames. Put the teal highlight on the target muscle, and make the pair clearly show both the fully stretched position and the squeeze. Check both frames against those cues (and limb counts) before building the loop.
+Before drawing (new or fixed), write the key form cues into the image prompt for both frames: joint angles, spine position, feet, and where the elbows and knees go. Ask for one fixed camera for both frames. Leave out highlights and words, and make the pair clearly show both the fully stretched position and the squeeze. Check both frames against those cues (and limb counts) before building the loop.
 
 ### Add a new exercise (one command)
 1. Make the two drawings in the same style, following the form cues above, and save them somewhere as JPG/PNG.

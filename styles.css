@@ -265,6 +265,8 @@ select.sel { width: 100%; padding: 12px; border-radius: 12px; background: var(--
 .sheet .head > div { flex: 1; min-width: 0; }
 .howrow { display: grid; grid-template-columns: minmax(0,1fr) 78px; gap: 12px; align-items: start; }
 .howrow .loop { max-height: 300px; }
+.train-excard .howrow .loop, .train-excard .howrow .noloop { height: 240px; max-height: none; aspect-ratio: auto; }
+.train-excard .minis .stage { height: 116px; }
 .minis { display: flex; flex-direction: column; gap: 8px; }
 .minis .stage { height: 138px; background: var(--fig-body); border-radius: 12px; padding: 6px 0; border: 1px solid var(--line); }
 .minis .stage .v { inset: 6px 0; }

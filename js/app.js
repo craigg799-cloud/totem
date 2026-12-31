@@ -1286,6 +1286,7 @@ function paintAll() {
   document.querySelectorAll(".mq").forEach((svg) => {
     const c = svg.dataset.ctx;
     if (c === "map") paint(svg, { main: litIds() });
+    else if (c === "live") { const e = EX[cur()?.exId]; if (e) paint(svg, { main: mOf(e).main, helpers: mOf(e).helpers }); }
     else if (c === "ex" || c === "sheet") { const e = EX[c === "ex" ? X.ex : (overlay || "").slice(4)]; if (e) paint(svg, { main: mOf(e).main, helpers: mOf(e).helpers }); }
   });
 }
@@ -1466,7 +1467,8 @@ function viewTrain() {
   let h = `${trainSessionBar(A, e)}
     <div class="progress-dots">${A.items.map((x, i) => `<span class="${x.log.length >= x.sets ? "done" : i === A.idx ? "cur" : ""}"></span>`).join("")}</div>
     ${cue}${A.express ? `<span class="pill solid train-flag">Express</span>` : A.calibration || !st.calibrated ? `<span class="pill train-flag">Calibrating</span>` : ""}
-    <div class="card train-excard">${loopBlock(e)}
+    <div class="card train-excard"><div class="howrow"><div>${loopBlock(e)}</div>
+        <div class="minis" role="img" aria-label="Works ${esc(mOf(e).main.map(mLab).join(", "))}"><div class="stage"><div class="v">${figure("front", "live")}</div></div><div class="stage"><div class="v">${figure("back", "live")}</div></div></div></div>
       <div><p class="muted small">${esc(e.equipment)}${it.exId !== it.planned ? ` · swapped from ${esc(EX[it.planned].name)}` : ""}</p></div>
       <p class="target"><strong>${it.sets} sets · ${range} ${unit(e)}</strong>${loaded && fmtLoad(e, nx.w) ? ` · ${fmtLoad(e, nx.w)}` : ""}${it.note ? ` <span class="muted">· ${esc(it.note)}</span>` : ""}</p>
       ${!simpleOpen.cues
