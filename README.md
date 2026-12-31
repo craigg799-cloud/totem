@@ -10,7 +10,7 @@ Offline-first training PWA. Plain static files, no build step, no server code. P
 - `index.html`, `styles.css`, `js/app.js`, `js/me.js`, `js/breath.js`, `js/cleanfood.js`, `js/posture.js`, `js/intensity.js`, `js/schedule.js`, `js/hold.js`: the app (Today, Daily Science Tip, Schedule & Split, Tomorrow pack list, Train, Posture check-in, Pro Finishers, Eat, Clean Food guide, Smart Timing, Simple / Pro mode, rest timer, hold timer, guided breathing, Focus, Settings, backup). Reloading (pull-to-refresh, manual reload, or a service-worker update) stays on the tab and Eat / Progress sub-view you were on, including when an installed PWA reloads `start_url` or the original shortcut URL.
 - `data/plan.json`: **the synced plan**: meals, phase timings, shop items, tips, sessions, week plan, quotes
 - `js/plan.js`: exercise metadata and calibration seeds, plus a bundled fallback copy of sessions, week plan and quotes
-- `js/library.js`: every exercise: name, muscles, cues and, where there is one, its GIF
+- `js/library.js`: every exercise: name, muscles, cues and, where there is one, its GIF. A gym lift also has `simple` and `pro` (`sets` and `how`, the app shows the one for the current mode) and `home` (the id of its swap for days away from the gym)
 - `js/figure3d.js`: the 3D body and its lifts (`LIFTS`). `js/figure.js` puts it on the screens. `body/` holds its shape, skin, builds and open hands
 - `loops/`: compressed loop GIFs, shown when an exercise has no lift in `LIFTS` yet or the phone has no WebGL 2
 - `art/`: the source drawings: `<id>-start.jpg` and `<id>-end.jpg` (864×1152) for every loop. Not cached by the phone
