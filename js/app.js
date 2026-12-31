@@ -436,6 +436,18 @@ function showingLoad(e, nx) {
   return !!(canOptionalLoad(e) && (loadOn[e.id] || (nx && nx.w > 0)));
 }
 const unit = (e) => (e.type === "time" ? "sec" : "reps");
+// What you did on set n (0 = first) of the last session with this exercise: [weight, reps, feel], or null.
+// More sets than last time? The extra ones show the last set's numbers.
+function lastTime(id, n) {
+  const sets = S.ex[id]?.history?.at(-1)?.sets;
+  return Array.isArray(sets) && sets.length ? sets[Math.min(n, sets.length - 1)] : null;
+}
+function lastTimeLine(it) {
+  const e = EX[it.exId], l = lastTime(it.exId, it.log.length);
+  if (!l) return `First time on this one. Aim for <strong>${it.lo === it.hi ? it.lo : `${it.lo}–${it.hi}`} ${unit(e)}</strong>`;
+  const [w, reps] = l, load = fmtLoad(e, w);
+  return `Last time <strong>${load && load !== "Bodyweight" ? `${load} × ${reps}` : `${reps} ${unit(e)}`}</strong>`;
+}
 
 // ---------- session flow ----------
 const EXPRESS_FALLBACK = [
@@ -1483,6 +1495,7 @@ function viewTrain() {
   const hs = holdState();
   const prepHold = !!(hs && hs.phase === "prep");
   h += `<div class="card" id="setcard" data-i="${A.idx}" data-ex="${esc(it.exId)}" data-n="${it.log.length}"><div class="row between"><h3>${done ? "Extra set?" : `Set ${it.log.length + 1} of ${it.sets}`}</h3>${it.log.length ? `<button class="chip" data-act="undo">Undo last</button>` : ""}</div>
+    <p class="last-time">${lastTimeLine(it)}</p>
     <div class="steppers ${loaded ? "" : "one"}">
       ${loaded ? `<div class="stepper"><label>${e.plus || optionalLoad ? "Added kg" : e.perHand ? "kg each hand" : "kg"}</label><div class="ctl"><button data-act="step" data-f="inW" data-d="-${e.step || 1}">−</button><input id="inW" type="number" inputmode="decimal" step="${e.step || 1}" value="${nx.w || 0}"><button data-act="step" data-f="inW" data-d="${e.step || 1}">+</button></div></div>` : ""}
       <div class="stepper"><label>${timed ? "Seconds" : "Reps"}</label><div class="ctl"><button data-act="step" data-f="inR" data-d="-${timed ? 5 : 1}">−</button><input id="inR" type="number" inputmode="numeric" value="${nx.reps}"><button data-act="step" data-f="inR" data-d="${timed ? 5 : 1}">+</button></div></div>

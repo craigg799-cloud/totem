@@ -94,6 +94,8 @@ p { margin: 0; line-height: 1.45; }
 .stepper { background: var(--card2); border-radius: 14px; padding: 10px; display: flex; flex-direction: column; gap: 6px; align-items: center; }
 .stepper .ctl { display: flex; align-items: center; gap: 6px; width: 100%; }
 .stepper button { width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); font-size: 22px; cursor: pointer; }
+.last-time { font-size: 17px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.last-time strong { color: var(--text); font-weight: 700; }
 .stepper input { flex: 1; min-width: 0; width: 0; text-align: center; font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; background: none; border: 0; padding: 0; }
 .stepper label { font-size: 12px; color: var(--muted); }
 .fb { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
