@@ -215,7 +215,7 @@
    "kcal": 0,
    "protein": 0,
    "note": true,
-   "desc": "Weigh it. 9g starter, then 18g, never over 27g. 1–2 hours before training, with food. Sublingual mix: 1/3rd bicarb + a pinch of salt under the tongue. Max 2–3 times a week. Judge gut tolerance and stop if your stomach complains. Not medical advice."
+   "desc": "Weigh it. 9g starter, then 18g, never over 27g. 1–2 hours before training, with food and water. 2–3 times a week at most. 9g holds about 2.5g of sodium, roughly a full day's limit, so skip it with high blood pressure, kidney or heart disease. Not medical advice."
   }
  },
  "phases": {
@@ -803,14 +803,7 @@
     "dose": "9g starter",
     "when": "legs",
     "timing": "1–2 hours before training, with food",
-    "note": "Sublingual mix: 1/3rd bicarb + a pinch of salt under the tongue. Max 2–3 times a week."
-   },
-   {
-    "id": "salt",
-    "name": "Salt under the tongue",
-    "dose": "Pinch of salt",
-    "when": "nobicarb",
-    "timing": "Before training, or with a meal on rest days"
+    "note": "With food and water, 2–3 times a week at most. Skip it with high blood pressure, kidney or heart disease."
    }
   ],
   "kit": {
