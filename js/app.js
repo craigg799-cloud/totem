@@ -2340,28 +2340,24 @@ function tomorrowPrepCard(simple = false) {
   const sessLine = flex
     ? `${fmtDate(date)} · Flexible: Next Up${t ? ` · ${esc(t.sub)}` : ""}. Pack for the next session whenever you train`
     : `${fmtDate(date)}${t ? ` · ${esc(t.sub)}` : " · rest day"}`;
-  const packed = total ? `${done} of ${total} packed` : "";
-  const body = simple
-    ? `<div class="row between"><h3>Tomorrow</h3><span class="pill ${ready ? "solid" : ""}">${ready ? "Ready" : esc(sessPill)}</span></div>
+  if (simple) {
+    return `<div class="card ${ready ? "ready" : ""}"><div class="row between"><h3>Tomorrow</h3><span class="pill ${ready ? "solid" : ""}">${ready ? "Ready" : esc(sessPill)}</span></div>
       <p class="muted small">${sessLine}. Pack protein and daily supplements tonight.</p>
-      <button class="btn ghost block" data-act="tab" data-v="tomorrow">${ready ? "Ready for tomorrow" : "Open Tomorrow"}</button>`
-    : `<div class="row between"><h3>Pack for tomorrow</h3><span class="pill ${ready ? "solid" : ""}">${ready ? "Ready" : esc(sessPill)}</span></div>
-      <p class="muted small">${sessLine}. Food, supplements and kit — tick them off tonight.${packed ? ` ${packed}.` : ""}</p>
-      <button class="btn primary block" data-act="tab" data-v="tomorrow">${ready ? "Ready for tomorrow" : "Open Tomorrow"}</button>`;
-  return packBagHTML(body, ready, packed);
+      <button class="btn ghost block" data-act="tab" data-v="tomorrow">${ready ? "Ready for tomorrow" : "Open Tomorrow"}</button></div>`;
+  }
+  return `<div class="card ${ready ? "ready" : ""}"><div class="row between"><h3>Pack for tomorrow</h3><span class="pill ${ready ? "solid" : ""}">${ready ? "Ready" : esc(sessPill)}</span></div>
+    <p class="muted small">${sessLine}. Food, supplements and kit — tick them off tonight.${total ? ` ${done} of ${total} packed.` : ""}</p>
+    ${packDuffelButton(ready ? "Ready for tomorrow" : "Open Tomorrow")}</div>`;
 }
-function packBagHTML(inner, ready, packed) {
-  return `<div class="pack-bag${ready ? " ready" : ""}">
-    <svg class="pack-handles" viewBox="0 0 240 48" aria-hidden="true" focusable="false">
-      <path d="M42 48 C42 8 96 8 96 48"/>
-      <path d="M144 48 C144 8 198 8 198 48"/>
+function packDuffelButton(label) {
+  return `<button type="button" class="btn primary block pack-duffel-btn" data-act="tab" data-v="tomorrow">
+    <svg class="pack-btn-handles" viewBox="0 0 200 30" aria-hidden="true" focusable="false">
+      <path d="M46 30 C46 4 88 4 88 30"/>
+      <path d="M112 30 C112 4 154 4 154 30"/>
     </svg>
-    ${packed ? `<span class="pack-tag">${esc(packed)}</span>` : ""}
-    <div class="card pack-duffel${ready ? " ready" : ""}">
-      <div class="pack-zip" aria-hidden="true"><span class="pack-zip-pull"></span></div>
-      ${inner}
-    </div>
-  </div>`;
+    <span class="pack-btn-zip" aria-hidden="true"><i></i></span>
+    <span class="pack-btn-label">${esc(label)}</span>
+  </button>`;
 }
 function viewTomorrowSimple() {
   if (!PLAN) return `<h1>Tomorrow</h1><div class="card"><p class="muted">Loading the plan… open TOTEM once with signal.</p></div>`;
