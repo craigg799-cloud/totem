@@ -323,7 +323,7 @@ function swapSessionHTML(key) {
   return h;
 }
 const restDayCopy = (date = new Date()) => {
-  if (getOverride(iso(date))?.mode === "unavailable") return "Unavailable / off grid today. Recovery only — the streak stays intact.";
+  if (getOverride(iso(date))?.mode === "unavailable") return "Unavailable / off grid today. Recovery only. It does not count as a miss.";
   return isDefaultShift()
     ? "Walk Fern, stretch, drink water. Or pick a short session below."
     : "Walk, stretch, drink water. Or pick a short session below.";
@@ -583,19 +583,19 @@ function abandonSession() { if (confirm("Discard this session? Nothing will be l
 function callusReps() { S.callus ||= { reps: [] }; if (!Array.isArray(S.callus.reps)) S.callus.reps = []; return S.callus.reps; }
 function callusTotal() { return callusReps().length; }
 function callusDates() { return [...new Set(callusReps().map((r) => r.date).filter(Boolean))].sort().reverse(); }
-function callusStreak() {
-  const logged = new Set(callusDates());
-  if (!logged.size) return 0;
-  let d = new Date();
-  if (!logged.has(iso(d)) && !isUnavailableDay(iso(d))) d = addDays(d, -1);
-  let n = 0;
-  for (let i = 0; i < 400; i++) {
-    const k = iso(d);
-    if (logged.has(k)) n++;
-    else if (!isUnavailableDay(k)) break;
-    d = addDays(d, -1);
+// Sessions kept in this three-week rota. Rest days cost nothing, and a make-up session fills a gap.
+function rotaKept(today = new Date()) {
+  const start = addDays(mondayOf(today), -7 * phaseAuto(today)), t = iso(today);
+  const trained = new Set(S.sessions.map((s) => s.date));
+  let kept = 0, due = 0, total = 0;
+  for (let i = 0; i < 21; i++) {
+    const d = addDays(start, i), k = iso(d), did = trained.has(k);
+    if (did) kept++;
+    if (!plannedSession(d) || isUnavailableDay(k)) continue;
+    total++;
+    if (k < t || did) due++;
   }
-  return n;
+  return { kept: Math.min(kept, due), due, total };
 }
 function todayCallusTarget() {
   if (S.active) return S.active;
@@ -629,12 +629,13 @@ function setCallusNote(note) {
   upsertCallusRep(t); save();
 }
 function callusMeterCard({ compact = false } = {}) {
-  const total = callusTotal(), streak = callusStreak();
+  const total = callusTotal(), rota = rotaKept();
   return `<div class="card callus-meter"><div class="row between"><h3>Focus</h3><span class="pill ${total ? "solid" : ""}">${total} logged</span></div>
     <div class="simple-targets">
       <div class="st"><span class="muted small">Focus</span><strong>${total}</strong></div>
-      <div class="st"><span class="muted small">Current streak</span><strong>${streak} ${streak === 1 ? "day" : "days"}</strong></div>
+      <div class="st"><span class="muted small">Sessions kept this rota</span><strong>${rota.due ? `${rota.kept} of ${rota.due}` : "Starts today"}</strong></div>
     </div>
+    <p class="muted small">${rota.total} sessions in these three weeks. Rest days never count against you.</p>
     ${compact ? "" : `<p class="muted small">Discipline over motivation. Log Focus when you show up on a hard day — Express counts, and so does pushing safely past the quit point.</p>`}</div>`;
 }
 function callusLogCard({ simple = false } = {}) {
@@ -1089,7 +1090,7 @@ function viewTodaySimple() {
   const xp = expressMeta(key);
   let h = todayTopHTML(today);
   if (isDayRota()) h += `<p class="muted small">${esc(rotaCue(loadSchedule()))}</p>`;
-  h += `<p class="muted small">Simple Mode · showing up counts. Keep the streak alive.</p>`;
+  h += `<p class="muted small">Simple Mode · showing up counts.</p>`;
   h += flexQueueCardHTML({ esc, sessions: SESSIONS, key });
   if (S.active) {
     const A = S.active, done = A.items.filter((i) => i.log.length >= i.sets).length;
@@ -1099,12 +1100,12 @@ function viewTodaySimple() {
   } else if (doneToday.length) {
     const s = doneToday[0];
     h += `<div class="card"><div class="row between"><h2>${esc(s.name)}</h2><span class="pill solid">${s.express ? "Express done" : "Done"}</span></div>
-      <p class="muted">${esc(s.sub)} · ${s.items.length} exercises · ${s.mins} min. Streak kept.</p></div>`;
+      <p class="muted">${esc(s.sub)} · ${s.items.length} exercises · ${s.mins} min. That one counts.</p></div>`;
     if (S.lastSummary?.adapted) h += adaptedBadgeHTML(S.lastSummary.adapted);
   } else {
     h += `<div class="card express"><div class="row between"><h2>${esc(xp.name)}</h2><span class="pill solid">15–20 min</span></div>
       <p class="muted">${key ? `Short version of today’s ${esc(SESSIONS[key].name)}.` : `${esc(restDayCopy())}`} Fewer sets, clear pacing.</p>
-      <div class="pace"><span>3–4 moves</span><span>2 sets each</span><span>Log it, keep the chain</span></div>
+      <div class="pace"><span>3–4 moves</span><span>2 sets each</span><span>Log it and it counts</span></div>
       ${expressList(xp.items)}
       <button class="btn primary block" data-act="startexpress" data-v="${key || ""}">Start Express session</button>
       ${swapSessionHTML(key)}</div>`;
@@ -1652,7 +1653,7 @@ const SCIENCE_TIPS = [
   { tip: "Keep the last coffee about 8 hours before bed so sleep can repair.", why: "Caffeine has a long tail. A late pre-workout coffee can steal deep sleep even if you still drop off. Move training earlier, or skip the caffeine." },
   { tip: "Between sets, a nasal inhale and slow nasal exhale settle the heart rate.", why: "Nasal recovery breathing is a simple way to downshift after a hard set without extra fatigue. Save mouth gasping for the last reps, then return to the nose. Stop if you feel dizzy." },
   { tip: "Cook with olive oil, rapeseed or ghee. Save delicate seed oils for dressings.", why: "High heat is hard on fragile oils. A stable cooking fat keeps flavour cleaner and avoids a smoking pan. This is kitchen guidance, not dietetic advice." },
-  { tip: "Consistency beats a perfect week. Hit the session, even the Express version.", why: "Muscle, tendons and habits respond to repeated weeks, not heroic one-offs. Showing up on a low-energy day keeps the chain intact." },
+  { tip: "Consistency beats a perfect week. Hit the session, even the Express version.", why: "Muscle, tendons and habits respond to repeated weeks, not heroic one-offs. Showing up on a low-energy day still counts in full." },
   { tip: "Lengthened partials are a finisher, only after full-range form is solid.", why: "Partial reps in the stretched position can add stimulus on safe machines and supported moves. Keep joint control first, and skip them on unspotted heavy free-weight lifts." },
   { tip: "Protect bedtime like a training slot. Repair happens while you sleep.", why: "Sleep is when hormones, glycogen and tissue repair catch up. A regular wind-down beats chasing a late session and a short night." },
   { tip: "Pair protein with fibre: veg, oats or beans keep shift-day digestion steadier.", why: "Fibre slows the meal, supports gut comfort and helps you stay fuller between feeds. It sits alongside the protein target, not instead of it." },
@@ -2673,4 +2674,4 @@ render();
 renderRestUI();
 tickRest();
 syncPlan();
-window.__totem = { get state() { return S; }, get plan() { return PLAN; }, EX, dayPlan, weekShop, buildBackup, parseBackup, get backupMeta() { return BK; }, packTicks, plannedSession, get mode() { return MODE; }, expressMeta, workoutHM, bedtimeHM, timingSchedule, nextTimingItem, get timing() { return TIMING; }, get tab() { return tab; }, get eatView() { return eatView; }, get trainView() { return "workout"; }, get progressView() { return progressView; }, loadPosture, loadIntensity, loadSchedule, callusTotal, callusStreak, get breath() { return breathActive(); } };
+window.__totem = { get state() { return S; }, get plan() { return PLAN; }, EX, dayPlan, weekShop, buildBackup, parseBackup, get backupMeta() { return BK; }, packTicks, plannedSession, get mode() { return MODE; }, expressMeta, workoutHM, bedtimeHM, timingSchedule, nextTimingItem, get timing() { return TIMING; }, get tab() { return tab; }, get eatView() { return eatView; }, get trainView() { return "workout"; }, get progressView() { return progressView; }, loadPosture, loadIntensity, loadSchedule, callusTotal, rotaKept, get breath() { return breathActive(); } };
