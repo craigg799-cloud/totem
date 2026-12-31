@@ -6,7 +6,7 @@ import os, hashlib, json
 APP = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 shell = ['index.html', 'styles.css', 'manifest.webmanifest', 'js/app.js', 'js/me.js', 'js/plan.js', 'js/library.js', 'js/muscles.js', 'js/bodymap.js', 'js/breath.js', 'js/cleanfood.js', 'js/posture.js', 'js/intensity.js', 'js/schedule.js', 'js/hold.js', 'js/figure.js', 'js/figure3d.js',
          'fonts/archivo.woff2', 'fonts/anton.woff2', 'fonts/bitter.woff2',
-         'body/body.json', 'body/mesh.bin', 'body/surface.webp', 'body/muscles.webp', 'body/build-woman.bin', 'body/build-bigger.bin', 'body/build-start.bin',
+         'body/body.json', 'body/mesh.bin', 'body/surface.webp', 'body/muscles.webp', 'body/hands.bin', 'body/build-woman.bin', 'body/build-bigger.bin', 'body/build-start.bin',
          'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png']
 shell += sorted(f'loops/{f}' for f in os.listdir(f'{APP}/loops'))
 h = hashlib.sha1()

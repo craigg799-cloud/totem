@@ -100,6 +100,7 @@ export function defaultMe() {
   return {
     version: 1,
     name: "",
+    petName: "",
     height: "",
     weightKg: "",
     gym: "",
@@ -155,6 +156,7 @@ export function normaliseMe(raw) {
   return {
     version: 1,
     name: str(raw.name, 40),
+    petName: str(raw.petName, 40),
     height: str(raw.height, 20),
     weightKg: numOrBlank(raw.weightKg ?? raw.weight),
     gym: str(raw.gym, 80),
@@ -221,7 +223,7 @@ function shopTipFromPlan(plan) {
 
 export function meFromImport(raw) {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return { ok: false, error: "That file isn't TOTEM personal details." };
-  if (raw.kind === "totem.me" || raw.name != null || raw.rota || raw.gym != null || raw.shops || raw.height != null || raw.weightKg != null) {
+  if (raw.kind === "totem.me" || raw.name != null || raw.petName != null || raw.rota || raw.gym != null || raw.shops || raw.height != null || raw.weightKg != null) {
     return { ok: true, me: normaliseMe(raw) };
   }
   if (raw.meals && raw.phases && raw.items) {
@@ -232,6 +234,7 @@ export function meFromImport(raw) {
       ok: true,
       me: normaliseMe({
         name: raw.name || "",
+        petName: raw.petName || "",
         height: raw.height || "",
         weightKg: raw.weightKg || raw.weight || "",
         gym: gym || (gymFromLabel && gymFromLabel !== "Train" ? gymFromLabel : ""),

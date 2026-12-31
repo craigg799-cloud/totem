@@ -10,10 +10,11 @@ Offline-first training PWA. Plain static files, no build step, no server code. P
 - `index.html`, `styles.css`, `js/app.js`, `js/me.js`, `js/breath.js`, `js/cleanfood.js`, `js/posture.js`, `js/intensity.js`, `js/schedule.js`, `js/hold.js`: the app (Today, Daily Science Tip, Schedule & Split, Tomorrow pack list, Train, Posture check-in, Pro Finishers, Eat, Clean Food guide, Smart Timing, Simple / Pro mode, rest timer, hold timer, guided breathing, Focus, Settings, backup). Reloading (pull-to-refresh, manual reload, or a service-worker update) stays on the tab and Eat / Progress sub-view you were on, including when an installed PWA reloads `start_url` or the original shortcut URL.
 - `data/plan.json`: **the synced plan**: meals, phase timings, shop items, tips, sessions, week plan, quotes
 - `js/plan.js`: exercise metadata and calibration seeds, plus a bundled fallback copy of sessions, week plan and quotes
-- `js/library.js`: the 31 exercise loops (generated from `exercises/exercises.json`)
-- `loops/`: compressed loop GIFs (what the app shows)
+- `js/library.js`: every exercise: name, muscles, cues and, where there is one, its GIF
+- `js/figure3d.js`: the 3D body and its lifts (`LIFTS`). `js/figure.js` puts it on the screens. `body/` holds its shape, skin, builds and open hands
+- `loops/`: compressed loop GIFs, shown when an exercise has no lift in `LIFTS` yet or the phone has no WebGL 2
 - `art/`: the source drawings: `<id>-start.jpg` and `<id>-end.jpg` (864×1152) for every loop. Not cached by the phone
-- `tools/`: `build_sw.py` (cache version), `make_loop.py` (drawings → GIF), `add_exercise.py` (new exercise in one command)
+- `tools/`: `build_sw.py` (cache version), `make_loop.py` (drawings → GIF), `add_exercise.py` (new exercise in one command), `lifts.html` (every body animation on one page, for checking by eye)
 - `sw.js`: offline cache (relative paths, so it works under `https://<user>.github.io/<repo>/`)
 - `manifest.webmanifest`: install to the Android home screen, with Today, Tomorrow and Train shortcuts
 
@@ -122,6 +123,25 @@ When unlocked, eligible exercises show small tap-to-expand badges:
 Each expanded cue has a **Finisher logged today** tick. Ticks reset each day. Unlock state and ticks live under `totem.intensity` and travel with the Google Drive backup.
 
 Final set only — never trade joint control for extra reps. These are general training cues, not medical advice.
+
+## The moving body: add or change a lift
+
+During a set (Today and Train), on an exercise's card and in its how-to sheet, the 3D body does the exercise. `LIFTS` in `js/figure3d.js` holds one entry per exercise id:
+
+- `cam`: where to look from. `turn` in degrees (0 = facing you, 90 = facing right, 180 = back), `dist`, `at` (what to look at), `tilt`.
+- `tempo`: `[a, b, c, d]` in seconds: first key to last, hold, back to the first, hold. `up: true` means the first part is the lifting part.
+- `keys`: two or more body positions along the rep. `loop: true` makes them go round and round instead of there and back (the walks).
+- `kit(o, sk, B)`: draws the bar, bench or cable for this moment. Use the hands' real positions (`gripAt`), so it fits every build.
+
+A position says where the hips, hands and feet are and the joints follow. 1 unit is 10 cm, x is the figure's left, y is up, z is forwards, the floor is `GY`.
+
+- `hips` moves the pelvis. `pelvis`, `spine` and `head` are `[nod, turn, lean]` in degrees.
+- `arm` (both, mirrored) or `armL` / `armR`: a hand on something is `at` (centre of the fist), `bar` (the direction from the thumb to the little finger) and `elbow` (which way it points). A free arm is `dir` and `fore`, the directions of the upper arm and forearm, with an optional `bar`. `shrug` lifts the shoulder, `reach` pulls it back. `soft: 1` lets an arm that is told to reach too far straighten gently.
+- An open hand flat on something: `at` (under the middle of the palm), `palm` (the way it faces) and `fingers` (the way they point). `palm()` writes this for the floor. The lift also needs `hands: "LR"` (or `"L"` / `"R"`), which swaps the fists for open hands.
+- `leg` or `legL` / `legR`: `at` (the ankle), `knee` (which way it points), `foot` (`[pitch, turn out, tilt]`) and `toe` (how far the toes bend up). `stand()` and `step()` write these for you, `stride()` writes a whole walk and `board()` a straight plank.
+- `hold: 1` moves the body to the hands on a build whose arms are too short to reach the bar or the floor. `rest: 1` lays the back or the seat on the mat on every build. Both are worked out once per body, then the rep moves smoothly between the keys.
+
+To check one, serve the repo and open `/tools/lifts.html`: it shows them all moving, on every build and colour scheme. Then run `python3 tools/build_sw.py`.
 
 ## Exercise drawings: fix one or add one
 

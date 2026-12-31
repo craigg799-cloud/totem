@@ -5,7 +5,7 @@ import {
   bedOn, trainSlotOn, setBed,
 } from "./me.js";
 import {
-  ensureFigure, figureFailed, figureReady, weekLight, planLight, drawBody, bindFigure, figureCanvasHTML,
+  ensureFigure, figureFailed, weekLight, planLight, drawBody, bindFigure, figureCanvasHTML, hasLift, moveBody, turnFigure, onFigureBack,
 } from "./figure.js";
 import { MUSCLES } from "./muscles.js";
 import { figure, miniFigure, paint, turntable, setAngle, TURN } from "./bodymap.js";
@@ -314,7 +314,7 @@ function applyScheme() {
   document.documentElement.dataset.scheme = scheme;
   const era = scheme === "era";
   document.documentElement.classList.toggle("light", era || !!S.settings.light);
-  const theme = scheme === "era" ? "#f1e3c6" : scheme === "stone" ? "#1d2122" : (S.settings.light ? "#F4F6F8" : "#0B0F12");
+  const theme = scheme === "era" ? "#5C1414" : scheme === "stone" ? "#1d2122" : (S.settings.light ? "#F4F6F8" : "#0B0F12");
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.content = theme;
 }
@@ -330,6 +330,15 @@ function figureBlock(id, label) {
 function todayHeroHTML() {
   const key = plannedSession(), t = key && SESSIONS[key];
   const date = new Date();
+  if (S.active) {
+    const it = cur(), e = EX[it.exId], n = it.log.length;
+    return `<section class="era-hero era-live">
+      <div><div class="era-date">${esc(S.active.name)}, exercise ${S.active.idx + 1} of ${S.active.items.length}</div>
+        <h2 class="era-session">${esc(e.name)}</h2>
+        <p class="era-meta">${n >= it.sets ? "All sets done" : `Set ${n + 1} of ${it.sets}`}</p></div>
+      ${moveBlock(e, "today")}
+    </section>`;
+  }
   const phase = PH_KEYS[phaseIndex(date)];
   const shift = isDefaultShift() ? shiftLineOn(date, phase) : "";
   const when = date.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
@@ -347,7 +356,8 @@ function todayHeroHTML() {
 }
 function nextThreeHTML() {
   try {
-    const slots = (dayPlan(new Date()).slots || []).filter((s) => s.time).slice(0, 3);
+    const now = new Date(), nowM = slotMins(`${now.getHours()}:${now.getMinutes()}`);
+    const slots = (dayPlan(now).slots || []).filter((s) => s.time && slotMins(s.time) >= nowM).slice(0, 3);
     if (!slots.length) return "";
     return `<div class="card soon">${slots.map((s) => `<div class="rowline"><span class="tm">${esc(s.time)}</span><span>${esc(s.label || s.m?.name || "")}</span></div>`).join("")}</div>`;
   } catch (e) { return ""; }
@@ -378,8 +388,10 @@ function swapSessionHTML(key) {
 }
 const restDayCopy = (date = new Date()) => {
   if (getOverride(iso(date))?.mode === "unavailable") return "Unavailable / off grid today. Recovery only. It does not count as a miss.";
+  const pet = String(getMe().petName || "").trim();
+  const walk = pet ? `Walk ${pet}` : "Walk the dog";
   return isDefaultShift()
-    ? "Walk Fern, stretch, drink water. Or pick a short session below."
+    ? `${walk}, stretch, drink water. Or pick a short session below.`
     : "Walk, stretch, drink water. Or pick a short session below.";
 };
 const SPLIT_SESSION_KEYS = new Set(["fbA", "fbB", "fbC", "upperA", "lowerA", "upperB", "lowerB", "pushA", "pullA", "legsA", "pushB", "pullB", "legsB"]);
@@ -985,8 +997,9 @@ function renderRestUI() {
   if (!RT) {
     if (slot && slot.innerHTML) slot.innerHTML = "";
     if (pill) pill.hidden = true;
-    restSig = ""; return;
+    restSig = ""; tickDock(); return;
   }
+  tickDock();
   const left = restLeft(), go = !!RT.ended || (!RT.paused && left === 0);
   const sig = [go ? "go" : RT.paused ? "p" : "r", !!restAsk, RT.exId].join();
   if (slot && (sig !== restSig || !slot.firstChild)) {
@@ -1012,12 +1025,12 @@ function renderRestUI() {
   const e1 = document.getElementById("rcEye"); if (e1) e1.textContent = eye;
   const t1 = document.getElementById("rcTime"); if (t1) t1.textContent = big;
   const tg = document.getElementById("rcTarget"); if (tg) tg.textContent = restNextLine();
-  // floating pill when the card is not on screen (or we are on another tab)
+  // floating pill, for a rest that outlives its session. During one the dock shows the time.
   if (pill) {
     const card = document.getElementById("restcard");
     let visible = false;
     if (card && tab === "train" && S.active) { const r = card.getBoundingClientRect(); visible = r.bottom > 70 && r.top < innerHeight - 80; }
-    pill.hidden = visible;
+    pill.hidden = visible || !!S.active;
     const ps = (go ? "go" : RT.paused ? "p" : "r");
     if (pill.dataset.s !== ps) { pill.dataset.s = ps; pill.className = "restpill " + (go ? "go" : RT.paused ? "paused" : ""); }
     pill.innerHTML = `<span class="rp-ico" aria-hidden="true">⏱</span><span class="rp-t">${go ? "GO" : mmss(left)}</span>`;
@@ -1261,6 +1274,16 @@ function loopBlock(e) {
   if (r) return `<img class="loop" src="${r.gif}" alt="${esc(r.name)} loop"><div class="ref">No loop yet. Closest movement shown: ${esc(r.name)}.</div>`;
   return `<div class="noloop">No loop for this one yet.<br>Follow the three cues below.</div>`;
 }
+// The body doing the exercise. Without an animation (or without 3D) it is the GIF, with the working muscles beside it.
+function moveBlock(e, place) {
+  if (hasLift(e.id)) return `<canvas class="body3d lift" data-lift="${e.id}" data-place="${place}" role="img" aria-label="${esc(e.name)}, done by the body. Drag to turn it."></canvas>`;
+  const ctx = place === "card" ? "ex" : place === "sheet" ? "sheet" : "live";
+  return `<div class="howrow"><div>${loopBlock(e)}</div>
+    <div class="minis" role="img" aria-label="Works ${esc(mOf(e).main.map(mLab).join(", "))}">${figureFailed()
+      ? ["front", "back"].map((v) => `<div class="stage"><div class="v">${figure(v, ctx)}</div></div>`).join("")
+      : `<canvas class="body3d still" data-still="${e.id}"></canvas>`}</div></div>`;
+}
+const litFor = (e) => Object.fromEntries([...mOf(e).helpers.map((m) => [m, 0.4]), ...mOf(e).main.map((m) => [m, 1])]);
 // ---------- exercise library (sections + filters; filter choice is not saved) ----------
 const LIB_SECTIONS = [["warmup", "Warm-up"], ["compound", "Compound"], ["isolation", "Isolation"], ["stretch", "Stretch / mobility"]];
 const LIB_AREAS = ["legs", "chest", "back", "shoulders", "arms", "core", "calves"];
@@ -1270,8 +1293,9 @@ function libraryCard() {
   const shown = all.filter((e) => (!libFilter.section || e.section === libFilter.section) && (!libFilter.area || e.area === libFilter.area));
   const chip = (kind, v, label) => `<button class="chip ${libFilter[kind] === v ? "on" : ""}" data-act="libfilter" data-k="${kind}" data-v="${v}">${esc(label)}</button>`;
   const label = (a) => a[0].toUpperCase() + a.slice(1);
+  const moving = all.filter((e) => e.gif || hasLift(e.id)).length;
   let h = `<div class="card"><div class="row between"><h3>Exercise library</h3><button class="chip" data-act="totop">Map ↑</button></div>
-    <p class="muted small">${shown.length} of ${all.length} exercises. ${LIBRARY.length} have loops, the rest are cue cards.</p>
+    <p class="muted small">${shown.length} of ${all.length} exercises. ${moving === all.length ? "Every one shows the move." : `${moving} show the move, the rest are cue cards.`}</p>
     <div class="filter"><span class="flabel">Section</span><div class="frow">${chip("section", "", "All")}${LIB_SECTIONS.map(([k, n]) => chip("section", k, n)).join("")}</div></div>
     <div class="filter"><span class="flabel">Area</span><div class="frow">${chip("area", "", "All")}${LIB_AREAS.map((a) => chip("area", a, label(a))).join("")}</div></div>`;
   for (const [k, n] of LIB_SECTIONS) {
@@ -1292,6 +1316,7 @@ const mOf = (e) => e.muscles || { main: [], helpers: [] };
 const mLab = (id) => MUS[id]?.label ?? id;
 const litIds = () => (X.muscle ? [X.muscle] : X.area ? MUSCLES.filter((m) => m.area === X.area).map((m) => m.id) : []);
 const selName = () => (X.muscle ? mLab(X.muscle) : cap(X.area));
+const areaCount = (a) => Object.values(EX).filter((e) => mOf(e).main.some((m) => MUS[m]?.area === a)).length; // the same number its list shows
 function hits() {
   const lit = new Set(litIds()), all = Object.values(EX);
   const isMain = (e) => mOf(e).main.some((m) => lit.has(m));
@@ -1301,21 +1326,29 @@ const chipsRow = (e) => `${mOf(e).main.map((m) => `<span class="mchip a">${esc(m
 const playIcon = (s) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="currentColor"><path d="M8 5l11 7-11 7z"/></svg>`;
 function exploreMap() {
   const nArea = (a) => Object.values(EX).filter((e) => e.area === a).length;
-  if (!figureFailed()) {
-    return `<div class="card mapcard figure-card">
-      ${figureCanvasHTML("trainFig", "Body this week. Drag to turn.")}
-      <p class="hint">Drag to turn. Lit muscles are the ones trained this week. Tap a muscle for its moves.</p>
-      <div class="arail chips">${LIB_AREAS.map((a) => `<button class="chip" data-act="xarea" data-v="${a}">${cap(a)}<i>${nArea(a)}</i></button>`).join("")}</div>
-    </div>`;
-  }
   return `<div class="card mapcard"><div class="maprow">
       <div class="vrail">${TURN.map(([v, a, n]) => `<button class="vbtn" data-act="xspin" data-turn="${a}" aria-label="${n} view">${miniFigure(v, a === 270)}${n}</button>`).join("")}</div>
       ${turntable(372, "map", "xmuscle")}
-      <div class="arail">${LIB_AREAS.map((a) => `<button class="chip" data-act="xarea" data-v="${a}">${cap(a)}<i>${nArea(a)}</i></button>`).join("")}</div></div>
+      <div class="arail">${LIB_AREAS.map((a) => `<button class="chip" data-act="xarea" data-v="${a}">${cap(a)}<i>${areaCount(a)}</i></button>`).join("")}</div></div>
     <div class="turn"><button data-act="xstep" data-d="-90" aria-label="Turn left">‹</button>
       <div class="track">${TURN.map(([, a]) => `<span class="stop" style="left:${6 + a / 270 * 88}%"></span>`).join("")}<span class="knob"></span></div>
       <button data-act="xstep" data-d="90" aria-label="Turn right">›</button></div>
     <p class="hint">Drag the figure to turn it · tap a muscle · or pick an area</p></div>`;
+}
+// The 3D body, always in the same place: drag to turn it, tap a muscle to pick it. The list beside it does the same job for small muscles.
+function pickerCard() {
+  const count = (id) => Object.values(EX).filter((e) => mOf(e).main.includes(id)).length;
+  const row = (act, v, label, n) => `<button class="chip" data-act="${act}" data-v="${v}">${esc(label)}<i>${n}</i></button>`;
+  const sel = X.muscle || X.area, { main, help } = sel ? hits() : { main: [], help: [] };
+  const side = X.muscle
+    ? `<h2>${esc(selName())}</h2><p class="muted small">${esc(MUS[X.muscle].desc)}</p>
+       <p class="pick-n"><b>${main.length}</b> ${main.length === 1 ? "exercise" : "exercises"}</p>${help.length ? `<p class="pick-n"><b>${help.length}</b> also work it</p>` : ""}`
+    : X.area ? `<h2>${esc(selName())}</h2><div class="arail">${MUSCLES.filter((m) => m.area === X.area).map((m) => row("xmuscle", m.id, m.label, count(m.id))).join("")}</div>`
+    : `<div class="arail">${LIB_AREAS.map((a) => row("xarea", a, cap(a), areaCount(a))).join("")}</div>`;
+  return `<div class="card mapcard pick">
+    ${figureCanvasHTML("trainFig", sel ? `${esc(selName())} lit on the body. Drag to turn it, tap a muscle to pick it.` : "Your body, with this week's muscles lit. Drag to turn it, tap a muscle to pick it.")}
+    <div class="pick-side">${side}${sel ? `<button class="chip pick-clear" data-act="xclear">Clear</button>` : ""}</div>
+    <p class="hint">${sel ? "Tap another muscle, or drag to turn." : "Lit muscles were trained this week. Tap one to see its exercises."}</p></div>`;
 }
 function exploreCompact() {
   const n = hits().main.length;
@@ -1328,14 +1361,11 @@ function exploreCompact() {
 }
 function exploreExercise() {
   const e = EX[X.ex], sec = LIB_SECTIONS.find((s) => s[0] === e.section)?.[1] ?? "";
-  const pg = e.gif || (e.ref && EX[e.ref]?.gif);
   const m = mOf(e);
   return `<div class="card mapcard">
     <div class="row between" style="flex-wrap:nowrap"><div style="min-width:0"><span class="eyebrow">${esc(sec)} · ${esc(cap(e.area))}</span><h2>${esc(e.name)}</h2></div>
       <button class="xbtn" data-act="xclearex" aria-label="Close">✕</button></div>
-    <div class="two"><div><div class="stage" style="height:232px"><div class="v">${figure("front", "ex")}</div><div class="floor"></div></div><div class="cap">Front</div></div>
-      <div><div class="stage" style="height:232px"><div class="v">${figure("back", "ex")}</div><div class="floor"></div></div><div class="cap">Back</div></div>
-      <div><button class="prev" data-act="xsheet" aria-label="Open how-to">${pg ? `<img src="${pg}" alt="">` : `<span class="nopv">Cue card<br>no loop yet</span>`}<span class="play">${playIcon(14)}</span></button><div class="prevcap">Tap for how-to</div></div></div>
+    ${moveBlock(e, "card")}
     <div class="mrows"><div class="row" style="gap:6px"><span class="eyebrow">Main</span>${m.main.map((id) => `<span class="mchip a">${esc(mLab(id))}</span>`).join("")}</div>
       ${m.helpers.length ? `<div class="row" style="gap:6px"><span class="eyebrow">Helpers</span>${m.helpers.map((id) => `<span class="mchip b">${esc(mLab(id))}</span>`).join("")}</div>` : ""}</div>
     <button class="btn primary block" data-act="xsheet" style="display:flex;gap:8px;justify-content:center;align-items:center">${playIcon(16)} How to do it</button></div>`;
@@ -1350,19 +1380,19 @@ function exploreResults() {
   const { main, help } = hits();
   const shown = main.filter((e) => !X.secf || e.section === X.secf);
   const chip = (v, l, n) => `<button class="chip ${X.secf === v ? "on" : ""}" data-act="xsecf" data-v="${v}">${l} <span class="tag">${n}</span></button>`;
-  let h = `<div class="card"><h3>${esc(selName())} <span class="muted small">· ${main.length} exercises</span></h3>
-    <div class="frow">${chip("", "All", main.length)}${LIB_SECTIONS.map(([k, n]) => chip(k, n, main.filter((e) => e.section === k).length)).join("")}</div>`;
+  let h = `<div class="card"><h3>${esc(selName())} <span class="muted small">· ${main.length} ${main.length === 1 ? "exercise" : "exercises"}</span></h3>
+    <div class="frow">${chip("", "All", main.length)}${LIB_SECTIONS.map(([k, n]) => [k, n, main.filter((e) => e.section === k).length]).filter((x) => x[2]).map((x) => chip(...x)).join("")}</div>`;
   for (const [k, n] of LIB_SECTIONS) {
     const rows = shown.filter((e) => e.section === k); if (!rows.length) continue;
     h += `<h4 class="libsec">${n} <span class="muted small">· ${rows.length}</span></h4><div>${rows.map(exRow).join("")}</div>`;
   }
-  if (help.length) h += X.help ? `<h4 class="libsec">Helps ${esc(selName())} <span class="muted small">· ${help.length}</span></h4><div>${help.map(exRow).join("")}</div>`
-    : `<button class="btn ghost block" data-act="xhelp" style="font-size:14px;padding:11px">+ ${help.length} more where ${esc(selName())} helps</button>`;
+  const open = X.help || !main.length;
+  if (help.length) h += `<button class="also" data-act="xhelp" aria-expanded="${open ? "true" : "false"}"><span>Also works ${esc(selName().toLowerCase())} <span class="muted small">· ${help.length}</span></span><span aria-hidden="true">${open ? "−" : "+"}</span></button>${open ? `<div>${help.map(exRow).join("")}</div>` : ""}`;
   return h + `</div>`;
 }
 function exploreCards() {
   const sel = X.muscle || X.area;
-  return (X.ex ? exploreExercise() : sel ? exploreCompact() : exploreMap()) + (sel ? exploreResults() : "");
+  return (X.ex ? exploreExercise() : !figureFailed() ? pickerCard() : sel ? exploreCompact() : exploreMap()) + (sel ? exploreResults() : "");
 }
 function paintAll() {
   document.querySelectorAll(".mq").forEach((svg) => {
@@ -1549,8 +1579,7 @@ function viewTrain() {
   let h = `${trainSessionBar(A, e)}
     <div class="progress-dots">${A.items.map((x, i) => `<span class="${x.log.length >= x.sets ? "done" : i === A.idx ? "cur" : ""}"></span>`).join("")}</div>
     ${cue}${A.express ? `<span class="pill solid train-flag">Express</span>` : A.calibration || !st.calibrated ? `<span class="pill train-flag">Calibrating</span>` : ""}
-    <div class="card train-excard"><div class="howrow"><div>${loopBlock(e)}</div>
-        <div class="minis" role="img" aria-label="Works ${esc(mOf(e).main.map(mLab).join(", "))}">${figureFailed() ? `<div class="stage"><div class="v">${figure("front", "live")}</div></div><div class="stage"><div class="v">${figure("back", "live")}</div></div>` : figureCanvasHTML("liveFig", "Working muscles")}</div></div>
+    <div class="card train-excard">${moveBlock(e, "set")}
       <div><p class="muted small">${esc(e.equipment)}${it.exId !== it.planned ? ` · swapped from ${esc(EX[it.planned].name)}` : ""}</p></div>
       <p class="target"><strong>${it.sets} sets · ${range} ${unit(e)}</strong>${loaded && fmtLoad(e, nx.w) ? ` · ${fmtLoad(e, nx.w)}` : ""}${it.note ? ` <span class="muted">· ${esc(it.note)}</span>` : ""}</p>
       ${!simpleOpen.cues
@@ -1622,12 +1651,17 @@ function restoreLiveSet() {
 }
 function dockState() {
   const now = new Date();
-  if (S.active && RT && tab === "train") {
-    const left = restLeft(), go = !!RT.ended || (!RT.paused && left === 0);
-    return { kind: "rest", title: go ? "GO" : mmss(left), sub: go ? "Rest over" : "Rest", act: go ? "rdone" : "rskip", label: go ? "Done" : "Skip rest" };
+  if (S.active && RT) {
+    const left = restLeft(), go = !!RT.ended || (!RT.paused && left === 0), sub = go ? "Rest over" : RT.paused ? "Rest paused" : "Rest";
+    if (tab !== "train") return { kind: "rest", title: go ? "GO" : mmss(left), sub, act: "tab", v: "train", label: "Back to it" };
+    return { kind: "rest", title: go ? "GO" : mmss(left), sub, act: go ? "rdone" : "rskip", label: go ? "Done" : "Skip rest" };
   }
   if (S.active && tab === "train") {
     const it = cur();
+    if (it.log.length >= it.sets) {
+      const last = S.active.idx === S.active.items.length - 1;
+      return { kind: "set", title: "All sets done", sub: EX[it.exId]?.name || "", act: last ? "finish" : "next", label: last ? "Finish" : "Next exercise" };
+    }
     return { kind: "set", title: `Set ${it.log.length + 1} of ${it.sets}`, sub: EX[it.exId]?.name || "", act: "docklog", label: "Log set" };
   }
   if (S.active) return { kind: "live", title: "Session running", sub: S.active.name, act: "tab", v: "train", label: "Back to it" };
@@ -1639,7 +1673,7 @@ function dockState() {
   }
   if (key && !S.sessions.some((s) => s.date === iso(now))) {
     const t = SESSIONS[key];
-    return { kind: "start", title: t ? t.name : "Train", sub: `${workoutHM(now)} · ${t?.mins || ""}`, act: isSimple() ? "startexpress" : "start", v: key, label: t ? `Start ${t.name}` : "Start" };
+    return { kind: "start", title: t ? t.name : "Train", sub: `${workoutHM(now)} · ${isSimple() ? "short version" : t?.mins || ""}`, act: isSimple() ? "startexpress" : "start", v: key, label: "Start" };
   }
   try {
     const next = (dayPlan(now).slots || []).find((s) => hmMins(s.time) >= nowM) || (dayPlan(now).slots || [])[0];
@@ -1647,55 +1681,53 @@ function dockState() {
   } catch (e) {}
   return { kind: "idle", title: "Nothing due", sub: coffeeLine(now), act: "", label: "" };
 }
+let dockSig = "";
+const dockSigOf = (d) => [d.kind, d.sub, d.act, d.v, d.label, d.kind === "rest" ? "" : d.title].join("|");
 function renderDock() {
   const el = document.getElementById("dock");
   if (!el) return;
   const d = dockState();
-  const key = plannedSession();
-  const showModes = d.kind === "start" && (tab === "today" || tab === "train");
-  const modes = showModes ? `<div class="dock-modes">
-      <button type="button" class="${!isSimple() ? "on" : ""}" data-act="mode" data-v="pro">Pro<small>full session</small></button>
-      <button type="button" class="${isSimple() ? "on" : ""}" data-act="mode" data-v="simple">Simple<small>short</small></button>
-      <button type="button" data-act="startexpress" data-v="${key || ""}">Rough day<small>just show up</small></button>
-    </div>` : "";
-  el.innerHTML = `<div class="dock-in ${showModes ? "" : "compact"}">
-    <div><div class="dock-kicker">${esc(d.sub || "")}</div><div class="dock-title">${esc(d.title)}</div></div>
-    ${modes}
+  dockSig = dockSigOf(d);
+  const rough = d.kind === "start" && !isSimple() && (tab === "today" || tab === "train");
+  el.innerHTML = `<div class="dock-in is-${d.kind}">
+    <div class="dock-txt"><div class="dock-title">${esc(d.title)}</div><div class="dock-sub">${esc(d.sub || "")}</div></div>
+    ${rough ? `<button type="button" class="dock-alt" data-act="startexpress" data-v="${esc(d.v || "")}">Rough day</button>` : ""}
     ${d.label ? `<button type="button" class="dock-go" data-act="${d.act}" ${d.v ? `data-v="${esc(d.v)}"` : ""}>${esc(d.label)}</button>` : ""}
   </div>`;
 }
+// Keep the dock's rest time in step with the rest card without redrawing the buttons under a thumb.
+function tickDock() {
+  const d = dockState(), t = document.querySelector("#dock .dock-title");
+  if (!t || dockSigOf(d) !== dockSig) renderDock();
+  else if (t.textContent !== d.title) t.textContent = d.title;
+}
 async function paintFigures() {
-  const need = document.getElementById("todayFig") || document.getElementById("trainFig") || document.getElementById("liveFig");
-  if (!need) return;
-  const ok = await ensureFigure();
-  if (!ok) { if (!figureFailed()) return; render(); return; }
-  const light = weekLight(S.sessions, musclesOfId, mondayISO());
+  if (!document.querySelector("canvas.body3d")) return;
+  if (!(await ensureFigure())) { if (figureFailed()) render(); return; }
+  const lifts = [...document.querySelectorAll("canvas.lift")];
+  if (lifts.some((cv) => !hasLift(cv.dataset.lift))) { render(); return; }   // no animation after all: the GIF takes over
+  const week = weekLight(S.sessions, musclesOfId, mondayISO());
   const key = plannedSession();
   const plan = key ? planLight(SESSIONS[key], musclesOfId) : {};
-  const today = document.getElementById("todayFig");
-  const train = document.getElementById("trainFig");
-  const live = document.getElementById("liveFig");
-  if (today) {
-    bindFigure(today, "today");
-    today.onfigredraw = () => drawBody(today, { light, plan, turnKey: "today" });
-    today.addEventListener("figredraw", today.onfigredraw);
-    drawBody(today, { light, plan, turnKey: "today" });
+  const body = (id, turnKey, look, onTap) => {
+    const cv = document.getElementById(id);
+    if (!cv) return;
+    const draw = () => drawBody(cv, { ...look, turnKey });
+    if (!cv.dataset.bound) cv.addEventListener("figredraw", draw);
+    bindFigure(cv, turnKey, onTap);
+    draw();
+  };
+  body("todayFig", "today", { light: week, plan });
+  const lit = litIds();
+  body("trainFig", "train", lit.length ? { light: Object.fromEntries(lit.map((m) => [m, 1])), focus: X.muscle } : { light: week, plan },
+    (muscle) => { Object.assign(X, { muscle, area: "", ex: "", secf: "", help: false, angle: MUS[muscle].view === "back" ? 180 : 0 }); render(); });
+  for (const cv of document.querySelectorAll("canvas.still")) {
+    const e = EX[cv.dataset.still];
+    drawBody(cv, { light: litFor(e), turn: MUS[mOf(e).main[0]]?.view === "back" ? 162 : -18 });
   }
-  if (train) {
-    bindFigure(train, "train", (muscle) => { X.muscle = muscle; X.area = ""; render(); });
-    train.addEventListener("figredraw", () => drawBody(train, { light, plan, turnKey: "train" }));
-    drawBody(train, { light, plan, turnKey: "train" });
-  }
-  if (live) {
-    const e = EX[cur()?.exId];
-    const liveLight = {};
-    for (const id of mOf(e || {}).main || []) liveLight[id] = 1;
-    for (const id of mOf(e || {}).helpers || []) liveLight[id] = 0.45;
-    bindFigure(live, "live");
-    live.addEventListener("figredraw", () => drawBody(live, { light: liveLight, plan: {}, turnKey: "live" }));
-    drawBody(live, { light: liveLight, plan: {}, turnKey: "live" });
-  }
+  for (const cv of lifts) moveBody(cv, cv.dataset.lift, cv.dataset.place, litFor(EX[cv.dataset.lift]), () => cv.dataset.place === "sheet" || !overlay);
 }
+onFigureBack(() => paintFigures());
 function render() {
   captureLiveSet();
   applyScheme();
@@ -2315,7 +2347,17 @@ function tomorrowPrepCard(simple = false) {
   }
   return `<div class="card ${ready ? "ready" : ""}"><div class="row between"><h3>Pack for tomorrow</h3><span class="pill ${ready ? "solid" : ""}">${ready ? "Ready" : esc(sessPill)}</span></div>
     <p class="muted small">${sessLine}. Food, supplements and kit — tick them off tonight.${total ? ` ${done} of ${total} packed.` : ""}</p>
-    <button class="btn primary block" data-act="tab" data-v="tomorrow">${ready ? "Ready for tomorrow" : "Open Tomorrow"}</button></div>`;
+    ${packDuffelButton(ready ? "Ready for tomorrow" : "Open Tomorrow")}</div>`;
+}
+function packDuffelButton(label) {
+  return `<button type="button" class="btn primary block pack-duffel-btn" data-act="tab" data-v="tomorrow">
+    <svg class="pack-btn-handles" viewBox="0 0 200 30" aria-hidden="true" focusable="false">
+      <path d="M46 30 C46 4 88 4 88 30"/>
+      <path d="M112 30 C112 4 154 4 154 30"/>
+    </svg>
+    <span class="pack-btn-zip" aria-hidden="true"><i></i></span>
+    <span class="pack-btn-label">${esc(label)}</span>
+  </button>`;
 }
 function viewTomorrowSimple() {
   if (!PLAN) return `<h1>Tomorrow</h1><div class="card"><p class="muted">Loading the plan… open TOTEM once with signal.</p></div>`;
@@ -2416,12 +2458,11 @@ function renderOverlay() {
     o.innerHTML = `<div class="backdrop" data-act="close"></div><div class="sheet" role="dialog" aria-label="${esc(e.name)} how-to"><div class="grab"></div><div class="sc">
       <div class="head"><div><span class="eyebrow">${esc(sec)} · ${esc(cap(e.area))}</span><h2>${esc(e.name)}</h2><p class="muted small">${esc(e.equipment)}</p></div>
         <button class="xbtn" data-act="close" aria-label="Close">✕</button></div>
-      <div class="howrow"><div>${loopBlock(e)}</div>
-        <div class="minis"><div class="stage"><div class="v">${figure("front", "sheet")}</div></div><div class="stage"><div class="v">${figure("back", "sheet")}</div></div></div></div>
+      ${moveBlock(e, "sheet")}
       <div class="row" style="gap:6px">${chipsRow(e)}</div>
       <div class="feel"><div class="eyebrow">You should feel it in</div><p>${esc(e.feel)}</p></div>
       <div><h3 style="margin-bottom:8px">Form tips</h3><ol class="cues">${e.cues.map((c) => `<li>${esc(c)}</li>`).join("")}</ol></div></div></div>`;
-    paintAll(); return;
+    paintAll(); paintFigures(); return;
   }
   if (overlay === "backup" && bkPending) { o.innerHTML = backupSheet(); return; }
   if (overlay === "restore" && bkRestore) { o.innerHTML = restoreSheet(); return; }
@@ -2477,9 +2518,10 @@ function myDetailsHTML() {
   const sched = loadSchedule();
   return `<div class="card">
     <h3>My details</h3>
-    <p class="muted small">Name, height, weight, rota times, gym and shops stay on this phone. They are not in the public plan. Export a private file, or import totem-me.json.</p>
+    <p class="muted small">Name, pet name, height, weight, rota times, gym and shops stay on this phone. They are not in the public plan. Export a private file, or import totem-me.json.</p>
     <div class="me-fields">
       <label>Name<input type="text" maxlength="40" data-act="mefield" data-k="name" value="${esc(me.name)}" placeholder="Optional"></label>
+      <label>Pet name<input type="text" maxlength="40" data-act="mefield" data-k="petName" value="${esc(me.petName || "")}" placeholder="Optional"></label>
       <div class="me-row">
         <label>Height<input type="text" maxlength="20" data-act="mefield" data-k="height" value="${esc(me.height)}" placeholder="e.g. 180 cm"></label>
         <label>Weight (kg)<input type="number" inputmode="decimal" min="1" max="399" step="0.1" data-act="mefield" data-k="weightKg" value="${esc(me.weightKg)}" placeholder="kg"></label>
@@ -2516,7 +2558,7 @@ function meImportSheet() {
   const p = meImportPending;
   return `<div class="backdrop" data-act="mecancel"></div><div class="sheet" role="dialog" aria-label="Import personal details"><div class="grab"></div><div class="sc">
     <div class="head"><div><span class="eyebrow">My details</span><h2>Import personal details?</h2></div><button class="xbtn" data-act="mecancel" aria-label="Close">✕</button></div>
-    <p class="muted small">${esc(p.name)} will replace the name, height, weight, rota times, gym and shops stored on this phone. Sessions, weights and ticks stay as they are.</p>
+    <p class="muted small">${esc(p.name)} will replace the name, pet name, height, weight, rota times, gym and shops stored on this phone. Sessions, weights and ticks stay as they are.</p>
     <button class="btn primary block" data-act="meimportgo">Import this file</button>
     <button class="btn ghost block" data-act="mecancel">Cancel</button></div></div>`;
 }
@@ -2809,14 +2851,18 @@ document.addEventListener("click", (ev) => {
   else if (a === "rmute") { RP.mute = !RP.mute; saveRestPrefs(); renderOverlay(); }
   else if (a === "rreset") { delete RP.byEx[v]; saveRestPrefs(); render(); }
   else if (a === "settings") { schedFromSettings = false; overlay = "settings"; renderOverlay(); }
-  else if (a === "xmuscle") { Object.assign(X, { muscle: v, area: "", ex: "", secf: "", help: false, angle: MUS[v].view === "back" ? 180 : 0 }); render(); }
-  else if (a === "xarea") { Object.assign(X, { area: v, muscle: "", ex: "", secf: "", help: false, angle: 0 }); render(); }
+  else if (a === "xmuscle") { Object.assign(X, { muscle: v, area: "", ex: "", secf: "", help: false, angle: MUS[v].view === "back" ? 180 : 0 }); render(); turnFigure("train", MUS[v].view, () => document.getElementById("trainFig")); }
+  else if (a === "xarea") {
+    Object.assign(X, { area: v, muscle: "", ex: "", secf: "", help: false, angle: 0 }); render();
+    const views = MUSCLES.filter((m) => m.area === v).map((m) => m.view);
+    turnFigure("train", views.filter((x) => x === "back").length * 2 >= views.length ? "back" : "front", () => document.getElementById("trainFig"));
+  }
   else if (a === "xclear") { Object.assign(X, { muscle: "", area: "", ex: "", secf: "", help: false, angle: 0 }); render(); }
   else if (a === "xclearex") { X.ex = ""; render(); }
   else if (a === "xex") { if (X.ex === v) { overlay = "lib:" + v; renderOverlay(); } else { X.ex = v; render(); scrollTo({ top: 0, behavior: "smooth" }); } }
   else if (a === "xsheet") { overlay = "lib:" + X.ex; renderOverlay(); }
   else if (a === "xsecf") { X.secf = X.secf === v ? "" : v; render(); }
-  else if (a === "xhelp") { X.help = true; render(); }
+  else if (a === "xhelp") { X.help = !X.help; render(); }
   else if (a === "totop") scrollTo({ top: 0, behavior: "smooth" });
   else if (a === "xspin") spinTo(Number(b.dataset.turn));
   else if (a === "xstep") spinTo(Math.round(X.angle / 90) * 90 + Number(b.dataset.d));
@@ -2977,6 +3023,8 @@ if ("serviceWorker" in navigator) {
 addEventListener("online", syncPlan);
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") syncPlan(); });
 
+// The dock and the tabs are one block. Everything that has to clear it (page, toast, pill) uses its real height.
+new ResizeObserver(([e]) => document.documentElement.style.setProperty("--base-h", `${Math.round(e.target.getBoundingClientRect().height)}px`)).observe(document.getElementById("base"));
 if (RT) { restSig = ""; restT = setInterval(tickRest, 250); if (!RT.ended && !RT.paused && Date.now() < RT.end) { syncWake(); scheduleNotify(); } }
 syncTabUrl();
 saveNav();
