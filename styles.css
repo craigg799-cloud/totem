@@ -340,6 +340,11 @@ select.sel { width: 100%; padding: 12px; border-radius: 12px; background: var(--
   background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); }
 
 /* smart timing */
+.tweeks { display: flex; flex-direction: column; }
+.tweek { display: flex; align-items: center; gap: 10px; min-height: 56px; border-top: 1px solid var(--line); }
+.tweek > span:first-child { flex: 1; display: flex; flex-direction: column; }
+.tweek.on strong { color: var(--accent); }
+.tweek input[type="time"] { min-height: 44px; padding: 8px 10px; border-radius: 12px; background: var(--card2); border: 1px solid var(--line); color: var(--text); }
 .tanchors { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .tanchors label { display: flex; flex-direction: column; gap: 6px; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .tanchors input[type="time"] { width: 100%; min-height: 44px; padding: 8px 10px; border-radius: 12px; background: var(--card2); border: 1px solid var(--line); color: var(--text); }

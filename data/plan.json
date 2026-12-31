@@ -205,7 +205,7 @@
   }
  },
  "phases": {
-  "_note": "Slots are listed in day order. byDay changes a slot's time (\"HH:MM\") or fields ({...}), or removes it (null). 'when': train = training days only, legs = leg/hard days only. Times before 04:00 count as after midnight.",
+  "_note": "Slots are listed in day order. byDay changes a slot's time (\"HH:MM\") or fields ({...}), or removes it (null). 'when': train = training days only, legs = leg/hard days only. Times before 04:00 count as after midnight. bed = lights-out time for that week, bedByDay overrides it for one weekday.",
   "earlies": {
    "label": "Earlies",
    "shifts": {
@@ -304,6 +304,10 @@
       "label": "After-shift shake"
      }
     }
+   },
+   "bed": "21:00",
+   "bedByDay": {
+    "sun": "02:00"
    }
   },
   "lates": {
@@ -401,6 +405,10 @@
       "label": "Evening shake"
      }
     }
+   },
+   "bed": "01:30",
+   "bedByDay": {
+    "sun": "22:30"
    }
   },
   "off": {
@@ -465,7 +473,8 @@
      "meal": "$evening"
     }
    ],
-   "byDay": {}
+   "byDay": {},
+   "bed": "23:00"
   }
  },
  "batch": {

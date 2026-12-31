@@ -1671,22 +1671,26 @@ function scienceTipCard() {
 }
 const barRow = (label, val, target, txt) => `<div class="meter"><div class="row between small"><span>${label}</span><span>${txt}</span></div><div class="bar"><span style="width:${Math.min(100, Math.round((val / target) * 100))}%"></span></div></div>`;
 
-// ---------- smart timing (workout + bedtime anchors) ----------
+// ---------- smart timing (one clock: training time and bedtime both follow the rota) ----------
+// Training time: a time set for that day, then the plan's "train" slot, then the saved fallback.
+// Bedtime: the plan's bedByDay, then the bedtime saved for that week, then the plan's bed, then the fallback.
 const TIMING_KEY = "totem.timing";
 const TIMING_TICK_PREFIX = "totem.timing.ticks.";
 const TIMING_DEFAULTS = { workout: "17:30", bedtime: "22:30" };
 const WORKOUT_PRESETS = [["10:30", "Early"], ["15:30", "Afternoon"], ["17:30", "Evening"]];
 const CAFFEINE_CUTOFF_H = 8;
 const validHM = (s) => /^([01]\d|2[0-3]):[0-5]\d$/.test(String(s || ""));
+const loadBeds = (b) => Object.fromEntries(Object.entries(b && typeof b === "object" ? b : {}).filter(([k, v]) => PH_KEYS.includes(k) && validHM(v)));
 function loadTiming() {
   try {
     const t = JSON.parse(localStorage.getItem(TIMING_KEY));
     if (t && typeof t === "object") return {
       workout: validHM(t.workout) ? t.workout : TIMING_DEFAULTS.workout,
       bedtime: validHM(t.bedtime) ? t.bedtime : TIMING_DEFAULTS.bedtime,
+      bed: loadBeds(t.bed),
     };
   } catch (e) {}
-  return { ...TIMING_DEFAULTS };
+  return { ...TIMING_DEFAULTS, bed: {} };
 }
 let TIMING = loadTiming();
 const saveTiming = () => { try { localStorage.setItem(TIMING_KEY, JSON.stringify(TIMING)); } catch (e) {} };
@@ -1716,11 +1720,20 @@ function proteinMealBits(date) {
     return (dayPlan(date).slots || []).filter((s) => !s.m?.note && (s.m.protein || 0) >= 20).map((s) => `${s.time} · ${s.m.protein}g`);
   } catch (e) { return []; }
 }
+function planTrainHM(date) {
+  if (!isDefaultShift()) return null;
+  try { return dayPlan(date).slots.find((s) => s.id === "train")?.time || null; } catch (e) { return null; }
+}
 function workoutHM(date = new Date()) {
-  return dayTrainTime(iso(date)) || TIMING.workout;
+  return dayTrainTime(iso(date)) || planTrainHM(date) || TIMING.workout;
+}
+function bedtimeHM(date = new Date()) {
+  if (!isDefaultShift()) return TIMING.bedtime;
+  const key = PH_KEYS[phaseIndex(date)], week = PLAN?.phases?.[key] || {};
+  return week.bedByDay?.[DOW[date.getDay()]] || TIMING.bed?.[key] || week.bed || TIMING.bedtime;
 }
 function caffeineCutoffMins(date = new Date()) {
-  const bed = hmMins(TIMING.bedtime), work = hmMins(workoutHM(date));
+  const bed = hmMins(bedtimeHM(date)), work = hmMins(workoutHM(date));
   return (bed <= work ? bed + 1440 : bed) - CAFFEINE_CUTOFF_H * 60;
 }
 const caffeineTooLate = (date = new Date()) => hmMins(workoutHM(date)) - 60 > caffeineCutoffMins(date);
@@ -1745,7 +1758,7 @@ function timingSchedule(date) {
   const type = PLAN ? dayType(date) : "rest";
   const key = plannedSession(date);
   const customTime = dayTrainTime(iso(date));
-  const work = hmMins(customTime || TIMING.workout), bed = hmMins(TIMING.bedtime);
+  const work = hmMins(workoutHM(date)), bed = hmMins(bedtimeHM(date));
   const bedAbs = bed <= work ? bed + 1440 : bed;
   const train = type === "train" || type === "legs" || !!customTime, legs = type === "legs";
   const used = PLAN ? bicarbDaysThisWeek(date) : 0;
@@ -1851,6 +1864,12 @@ function timingRow(item, ticks, tickable) {
     </div>${timingWhyBlock(item)}</div>`;
 }
 function timingAnchors() {
+  if (isDefaultShift()) {   // one row per rota week: training time from the plan, bedtime yours to change
+    return `<div class="tweeks">${PH_KEYS.map((k, i) => {
+      const w = PLAN?.phases?.[k] || {}, train = (w.slots || []).find((s) => s.id === "train")?.time;
+      return `<label class="tweek ${phaseIndex(timingTickDate()) === i ? "on" : ""}"><span><strong>${esc(phaseLabel(i))}</strong><span class="muted small">${train ? `Train ${esc(train)}` : ""}</span></span><span class="muted small">Bed</span><input type="time" data-act="tbed" data-week="${k}" aria-label="Bedtime on ${esc(phaseLabel(i))}" value="${esc(TIMING.bed?.[k] || w.bed || TIMING.bedtime)}"></label>`;
+    }).join("")}</div>`;
+  }
   return `<div class="tanchors">
       <label>Workout<input type="time" data-act="twork" value="${esc(TIMING.workout)}"></label>
       <label>Bedtime<input type="time" data-act="tbed" value="${esc(TIMING.bedtime)}"></label>
@@ -1866,7 +1885,7 @@ function timingFullCard(date, { tickable = true, anchors = true } = {}) {
   const sch = timingSchedule(date), ticks = tickable ? timingTicks(date) : {};
   const typeWord = { train: "Training", legs: "Legs / hard", rest: "Rest" };
   let h = `<div class="card timing"><div class="row between"><h3>Smart Timing</h3><span class="pill ${sch.type === "rest" ? "" : "solid"}">${typeWord[sch.type]}</span></div>
-    <p class="muted small">Windows follow workout ${esc(sch.customTime || TIMING.workout)} and bedtime ${esc(TIMING.bedtime)}. Rest days drop the training-only slots.</p>`;
+    <p class="muted small">${sch.train ? `Built around training at ${esc(workoutHM(date))} and bed at ${esc(bedtimeHM(date))}.` : `Built around bed at ${esc(bedtimeHM(date))}. No training windows today.`}</p>`;
   if (anchors) h += timingAnchors();
   h += caffeineWarnBanner(sch);
   if (sch.bicarbOk) h += `<div class="flag warn">Legs / hard day · bicarb window open. Sublingual mix: 1/3rd bicarb + a pinch of salt under the tongue.</div>`;
@@ -1899,8 +1918,8 @@ function tomorrowTimingCard() {
     const tmr = tomorrowDate(), sch = timingSchedule(tmr);
     const keys = sch.items.filter((x) => ["bicarb", "pre", "collagen", "intra", "fish", "prebed"].includes(x.id));
     const dayWord = sch.type === "legs" ? "legs / hard" : sch.type === "train" ? "training" : "rest";
-    return `<div class="card"><div class="row between"><h3>Tomorrow’s timing</h3><span class="muted small">Workout ${esc(sch.customTime || TIMING.workout)}</span></div>
-      <p class="muted small">Cues follow tomorrow’s ${dayWord} day, using the same workout and bedtime anchors.</p>
+    return `<div class="card"><div class="row between"><h3>Tomorrow’s timing</h3><span class="muted small">${sch.train ? `Train ${esc(workoutHM(tmr))} · ` : ""}Bed ${esc(bedtimeHM(tmr))}</span></div>
+      <p class="muted small">Cues follow tomorrow’s ${dayWord} day on your rota.</p>
       ${caffeineWarnBanner(sch)}
       <div class="list small">${keys.map((x) => `<div class="li"><span>${esc(x.title)}</span><span class="muted">${esc(x.time)}</span></div>`).join("")}</div></div>`;
   } catch (e) { return ""; }
@@ -2595,7 +2614,7 @@ document.addEventListener("change", (ev) => {
   if (t.dataset.act === "swap") swapTo(t.value);
   if (t.dataset.act === "phase") { S.settings.anchor = { week: iso(mondayOf(new Date())), phase: Number(t.value) }; delete S.settings.weekOverride[iso(mondayOf(new Date()))]; save(); render(); }
   if (t.dataset.act === "twork" && t.value) setTiming({ workout: t.value });
-  if (t.dataset.act === "tbed" && t.value) setTiming({ bedtime: t.value });
+  if (t.dataset.act === "tbed" && t.value) setTiming(t.dataset.week ? { bed: { ...TIMING.bed, [t.dataset.week]: t.value } } : { bedtime: t.value });
   if (t.dataset.act === "schedon" && t.value) { schedDraft = draftDaysOn(t.value, schedDraft || loadSchedule()); schedConfirm = false; render(); }
   if (t.dataset.act === "schedoff" && t.value) { schedDraft = draftDaysOff(t.value, schedDraft || loadSchedule()); schedConfirm = false; render(); }
   if (t.dataset.act === "schedstart" && t.value) { schedDraft = draftCycleStart(t.value, schedDraft || loadSchedule()); schedConfirm = false; render(); }
@@ -2654,4 +2673,4 @@ render();
 renderRestUI();
 tickRest();
 syncPlan();
-window.__totem = { get state() { return S; }, get plan() { return PLAN; }, EX, dayPlan, weekShop, buildBackup, parseBackup, get backupMeta() { return BK; }, packTicks, plannedSession, get mode() { return MODE; }, expressMeta, timingSchedule, nextTimingItem, get timing() { return TIMING; }, get tab() { return tab; }, get eatView() { return eatView; }, get trainView() { return "workout"; }, get progressView() { return progressView; }, loadPosture, loadIntensity, loadSchedule, callusTotal, callusStreak, get breath() { return breathActive(); } };
+window.__totem = { get state() { return S; }, get plan() { return PLAN; }, EX, dayPlan, weekShop, buildBackup, parseBackup, get backupMeta() { return BK; }, packTicks, plannedSession, get mode() { return MODE; }, expressMeta, workoutHM, bedtimeHM, timingSchedule, nextTimingItem, get timing() { return TIMING; }, get tab() { return tab; }, get eatView() { return eatView; }, get trainView() { return "workout"; }, get progressView() { return progressView; }, loadPosture, loadIntensity, loadSchedule, callusTotal, callusStreak, get breath() { return breathActive(); } };
