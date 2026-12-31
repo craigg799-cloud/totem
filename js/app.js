@@ -388,8 +388,10 @@ function swapSessionHTML(key) {
 }
 const restDayCopy = (date = new Date()) => {
   if (getOverride(iso(date))?.mode === "unavailable") return "Unavailable / off grid today. Recovery only. It does not count as a miss.";
+  const pet = String(getMe().petName || "").trim();
+  const walk = pet ? `Walk ${pet}` : "Walk the dog";
   return isDefaultShift()
-    ? "Walk Fern, stretch, drink water. Or pick a short session below."
+    ? `${walk}, stretch, drink water. Or pick a short session below.`
     : "Walk, stretch, drink water. Or pick a short session below.";
 };
 const SPLIT_SESSION_KEYS = new Set(["fbA", "fbB", "fbC", "upperA", "lowerA", "upperB", "lowerB", "pushA", "pullA", "legsA", "pushB", "pullB", "legsB"]);
@@ -2506,9 +2508,10 @@ function myDetailsHTML() {
   const sched = loadSchedule();
   return `<div class="card">
     <h3>My details</h3>
-    <p class="muted small">Name, height, weight, rota times, gym and shops stay on this phone. They are not in the public plan. Export a private file, or import totem-me.json.</p>
+    <p class="muted small">Name, pet name, height, weight, rota times, gym and shops stay on this phone. They are not in the public plan. Export a private file, or import totem-me.json.</p>
     <div class="me-fields">
       <label>Name<input type="text" maxlength="40" data-act="mefield" data-k="name" value="${esc(me.name)}" placeholder="Optional"></label>
+      <label>Pet name<input type="text" maxlength="40" data-act="mefield" data-k="petName" value="${esc(me.petName || "")}" placeholder="Optional"></label>
       <div class="me-row">
         <label>Height<input type="text" maxlength="20" data-act="mefield" data-k="height" value="${esc(me.height)}" placeholder="e.g. 180 cm"></label>
         <label>Weight (kg)<input type="number" inputmode="decimal" min="1" max="399" step="0.1" data-act="mefield" data-k="weightKg" value="${esc(me.weightKg)}" placeholder="kg"></label>
@@ -2545,7 +2548,7 @@ function meImportSheet() {
   const p = meImportPending;
   return `<div class="backdrop" data-act="mecancel"></div><div class="sheet" role="dialog" aria-label="Import personal details"><div class="grab"></div><div class="sc">
     <div class="head"><div><span class="eyebrow">My details</span><h2>Import personal details?</h2></div><button class="xbtn" data-act="mecancel" aria-label="Close">✕</button></div>
-    <p class="muted small">${esc(p.name)} will replace the name, height, weight, rota times, gym and shops stored on this phone. Sessions, weights and ticks stay as they are.</p>
+    <p class="muted small">${esc(p.name)} will replace the name, pet name, height, weight, rota times, gym and shops stored on this phone. Sessions, weights and ticks stay as they are.</p>
     <button class="btn primary block" data-act="meimportgo">Import this file</button>
     <button class="btn ghost block" data-act="mecancel">Cancel</button></div></div>`;
 }
