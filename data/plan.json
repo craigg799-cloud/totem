@@ -3,6 +3,20 @@
  "updated": "2026-12-23",
  "targets": {
   "kcal": 3000,
+  "byType": {
+   "train": [
+    2900,
+    3000
+   ],
+   "legs": [
+    2900,
+    3000
+   ],
+   "rest": [
+    2600,
+    2700
+   ]
+  },
   "proteinMin": 180,
   "proteinMax": 200,
   "supplementsNote": "Recomp targets: training days about 2,900–3,000 kcal, rest days about 2,600–2,700 kcal (rest days skip the two dextrose drinks). Protein 190–200g and fibre 35g+ every day. Egg white, dextrose and MCT are counted inside the meals."

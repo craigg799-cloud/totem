@@ -1672,6 +1672,22 @@ function scienceTipCard() {
     <p class="science-line">${esc(tip.tip)}</p>
     ${scienceOpen ? `<div class="why"><p>${esc(tip.why)}</p></div>` : ""}</div>`;
 }
+// The day's own calorie range (targets.byType in data/plan.json), with 50 kcal of slack either side.
+function kcalRange(type) {
+  const r = PLAN?.targets?.byType?.[type];
+  return Array.isArray(r) && r.length === 2 && r.every((n) => Number.isFinite(n)) ? r : null;
+}
+function kcalVerdict(kcal, type) {
+  const r = kcalRange(type); if (!r) return "";
+  if (kcal < r[0] - 50) return `${(r[0] - kcal).toLocaleString("en-GB")} under`;
+  if (kcal > r[1] + 50) return `${(kcal - r[1]).toLocaleString("en-GB")} over`;
+  return "On target";
+}
+function kcalBar(kcal, type) {
+  const r = kcalRange(type), n = (x) => x.toLocaleString("en-GB"), single = PLAN?.targets?.kcal || 3000;
+  return r ? barRow("Calories", kcal, r[1], `<strong>${kcalVerdict(kcal, type)}</strong> · ${n(kcal)} of ${n(r[0])}–${n(r[1])} kcal`)
+    : barRow("Calories", kcal, single, `${n(kcal)} / ${n(single)} kcal`);
+}
 const barRow = (label, val, target, txt) => `<div class="meter"><div class="row between small"><span>${label}</span><span>${txt}</span></div><div class="bar"><span style="width:${Math.min(100, Math.round((val / target) * 100))}%"></span></div></div>`;
 
 // ---------- smart timing (one clock: training time and bedtime both follow the rota) ----------
@@ -1970,7 +1986,7 @@ function viewEat() {
   h += `<div class="card"><div class="row between"><h2>${sel.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "short" })}</h2><span class="pill ${dp.type === "rest" ? "" : "solid"}">${typeWord[dp.type]}</span></div>
     <p class="muted small">${dp.shift ? `Shift ${dp.shift}` : `No shift · ${esc(dp.ph.gym || "day off")}`}${dp.session && SESSIONS[dp.session] ? ` · ${esc(SESSIONS[dp.session].name)} ${esc(SESSIONS[dp.session].sub)}` : ""}</p>
     <div class="chips">${["train", "legs", "rest"].map((k) => `<button class="chip ${dp.type === k ? "on" : ""}" data-act="daytype" data-v="${k}">${typeWord[k]}</button>`).join("")}${over ? `<button class="chip" data-act="daytype" data-v="auto">Back to plan</button>` : ""}</div>
-    ${barRow("Calories", dp.kcal, T.kcal || 3000, `${dp.kcal.toLocaleString("en-GB")} / ${(T.kcal || 3000).toLocaleString("en-GB")} kcal`)}
+    ${kcalBar(dp.kcal, dp.type)}
     ${barRow("Protein", dp.protein, T.proteinMin || 180, `${dp.protein}g / ${T.proteinMin || 180}–${T.proteinMax || 200}g`)}
     <div class="slots">${dp.slots.map((s) => `<div class="slot ${s.m.note ? "note" : ""}"><div class="t">${esc(s.time)}</div><div class="b">
       <div class="row between"><span class="small muted">${esc(s.label)}${s.where ? ` · <span class="where">${esc(s.where)}</span>` : ""}</span>${s.m.note ? "" : `<span class="small muted">${s.m.kcal} kcal · ${s.m.protein}g</span>`}</div>
@@ -2676,4 +2692,4 @@ render();
 renderRestUI();
 tickRest();
 syncPlan();
-window.__totem = { get state() { return S; }, get plan() { return PLAN; }, EX, dayPlan, weekShop, buildBackup, parseBackup, get backupMeta() { return BK; }, packTicks, plannedSession, get mode() { return MODE; }, expressMeta, workoutHM, bedtimeHM, timingSchedule, nextTimingItem, get timing() { return TIMING; }, get tab() { return tab; }, get eatView() { return eatView; }, get trainView() { return "workout"; }, get progressView() { return progressView; }, loadPosture, loadIntensity, loadSchedule, callusTotal, rotaKept, get breath() { return breathActive(); } };
+window.__totem = { get state() { return S; }, get plan() { return PLAN; }, EX, dayPlan, weekShop, buildBackup, parseBackup, get backupMeta() { return BK; }, packTicks, plannedSession, get mode() { return MODE; }, expressMeta, kcalVerdict, workoutHM, bedtimeHM, timingSchedule, nextTimingItem, get timing() { return TIMING; }, get tab() { return tab; }, get eatView() { return eatView; }, get trainView() { return "workout"; }, get progressView() { return progressView; }, loadPosture, loadIntensity, loadSchedule, callusTotal, rotaKept, get breath() { return breathActive(); } };
