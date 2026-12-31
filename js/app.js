@@ -314,7 +314,7 @@ function applyScheme() {
   document.documentElement.dataset.scheme = scheme;
   const era = scheme === "era";
   document.documentElement.classList.toggle("light", era || !!S.settings.light);
-  const theme = scheme === "era" ? "#f1e3c6" : scheme === "stone" ? "#1d2122" : (S.settings.light ? "#F4F6F8" : "#0B0F12");
+  const theme = scheme === "era" ? "#5C1414" : scheme === "stone" ? "#1d2122" : (S.settings.light ? "#F4F6F8" : "#0B0F12");
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.content = theme;
 }
@@ -2340,14 +2340,28 @@ function tomorrowPrepCard(simple = false) {
   const sessLine = flex
     ? `${fmtDate(date)} · Flexible: Next Up${t ? ` · ${esc(t.sub)}` : ""}. Pack for the next session whenever you train`
     : `${fmtDate(date)}${t ? ` · ${esc(t.sub)}` : " · rest day"}`;
-  if (simple) {
-    return `<div class="card ${ready ? "ready" : ""}"><div class="row between"><h3>Tomorrow</h3><span class="pill ${ready ? "solid" : ""}">${ready ? "Ready" : esc(sessPill)}</span></div>
+  const packed = total ? `${done} of ${total} packed` : "";
+  const body = simple
+    ? `<div class="row between"><h3>Tomorrow</h3><span class="pill ${ready ? "solid" : ""}">${ready ? "Ready" : esc(sessPill)}</span></div>
       <p class="muted small">${sessLine}. Pack protein and daily supplements tonight.</p>
-      <button class="btn ghost block" data-act="tab" data-v="tomorrow">${ready ? "Ready for tomorrow" : "Open Tomorrow"}</button></div>`;
-  }
-  return `<div class="card ${ready ? "ready" : ""}"><div class="row between"><h3>Pack for tomorrow</h3><span class="pill ${ready ? "solid" : ""}">${ready ? "Ready" : esc(sessPill)}</span></div>
-    <p class="muted small">${sessLine}. Food, supplements and kit — tick them off tonight.${total ? ` ${done} of ${total} packed.` : ""}</p>
-    <button class="btn primary block" data-act="tab" data-v="tomorrow">${ready ? "Ready for tomorrow" : "Open Tomorrow"}</button></div>`;
+      <button class="btn ghost block" data-act="tab" data-v="tomorrow">${ready ? "Ready for tomorrow" : "Open Tomorrow"}</button>`
+    : `<div class="row between"><h3>Pack for tomorrow</h3><span class="pill ${ready ? "solid" : ""}">${ready ? "Ready" : esc(sessPill)}</span></div>
+      <p class="muted small">${sessLine}. Food, supplements and kit — tick them off tonight.${packed ? ` ${packed}.` : ""}</p>
+      <button class="btn primary block" data-act="tab" data-v="tomorrow">${ready ? "Ready for tomorrow" : "Open Tomorrow"}</button>`;
+  return packBagHTML(body, ready, packed);
+}
+function packBagHTML(inner, ready, packed) {
+  return `<div class="pack-bag${ready ? " ready" : ""}">
+    <svg class="pack-handles" viewBox="0 0 240 48" aria-hidden="true" focusable="false">
+      <path d="M42 48 C42 8 96 8 96 48"/>
+      <path d="M144 48 C144 8 198 8 198 48"/>
+    </svg>
+    ${packed ? `<span class="pack-tag">${esc(packed)}</span>` : ""}
+    <div class="card pack-duffel${ready ? " ready" : ""}">
+      <div class="pack-zip" aria-hidden="true"><span class="pack-zip-pull"></span></div>
+      ${inner}
+    </div>
+  </div>`;
 }
 function viewTomorrowSimple() {
   if (!PLAN) return `<h1>Tomorrow</h1><div class="card"><p class="muted">Loading the plan… open TOTEM once with signal.</p></div>`;

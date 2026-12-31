@@ -408,6 +408,110 @@ select.sel { width: 100%; padding: 12px; border-radius: 12px; background: var(--
 
 /* tomorrow prep */
 .card.ready { border-color: var(--accent); }
+.pack-bag {
+  --bag-strap: #5C1414;
+  --bag-zip: color-mix(in srgb, var(--edge) 78%, var(--ink-2));
+  --bag-panel: color-mix(in srgb, var(--card2) 82%, var(--ink) 8%);
+  --bag-stitch: color-mix(in srgb, var(--edge) 72%, transparent);
+  --bag-tag: #f7ead0;
+  --bag-tag-ink: #5C1414;
+  position: relative;
+  margin-top: 10px;
+  padding-top: 30px;
+}
+:root[data-scheme=night] .pack-bag,
+:root:not([data-scheme=era]):not([data-scheme=stone]) .pack-bag {
+  --bag-strap: color-mix(in srgb, var(--go) 38%, #9aaba8);
+  --bag-tag: var(--raise);
+  --bag-tag-ink: var(--ink);
+}
+:root[data-scheme=stone] .pack-bag {
+  --bag-strap: color-mix(in srgb, var(--go) 42%, var(--edge));
+  --bag-tag: var(--raise);
+  --bag-tag-ink: var(--ink);
+}
+.pack-handles {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  top: 0;
+  height: 46px;
+  width: 84%;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 1;
+}
+.pack-handles path {
+  fill: none;
+  stroke: var(--bag-strap);
+  stroke-width: 9;
+  stroke-linecap: round;
+}
+.pack-tag {
+  position: absolute;
+  top: 24px;
+  right: 7%;
+  z-index: 2;
+  padding: 3px 8px 4px;
+  border-radius: 3px 3px 5px 5px;
+  background: var(--bag-tag);
+  color: var(--bag-tag-ink);
+  border: 1px solid var(--bag-strap);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .01em;
+  line-height: 1.2;
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--bag-strap) 35%, transparent);
+  pointer-events: none;
+}
+.pack-tag::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -9px;
+  width: 1.5px;
+  height: 9px;
+  background: var(--bag-strap);
+}
+.card.pack-duffel {
+  position: relative;
+  overflow: hidden;
+  margin-inline: -4px;
+  padding: 22px 22px 18px;
+  border-radius: 28px 28px 24px 24px / 20px 20px 28px 28px;
+  border-color: color-mix(in srgb, var(--bag-strap) 42%, var(--line));
+  box-shadow:
+    inset 12px 0 0 color-mix(in srgb, var(--bag-panel) 88%, transparent),
+    inset -12px 0 0 color-mix(in srgb, var(--bag-panel) 88%, transparent),
+    inset 0 0 0 1px var(--bag-stitch);
+}
+.card.pack-duffel::before {
+  content: "";
+  position: absolute;
+  inset: 8px;
+  border: 1.5px dashed var(--bag-stitch);
+  border-radius: 20px 20px 18px 18px / 14px 14px 20px 20px;
+  pointer-events: none;
+}
+.pack-zip {
+  position: relative;
+  height: 12px;
+  margin: -8px 10px 2px;
+  border-top: 2px dashed var(--bag-zip);
+}
+.pack-zip-pull {
+  position: absolute;
+  top: -5px;
+  left: 18%;
+  width: 9px;
+  height: 14px;
+  border-radius: 2px 2px 3px 3px;
+  background: var(--bag-strap);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--bag-strap) 40%, var(--card));
+}
+.card.pack-duffel.ready { border-color: var(--accent); }
+:root[data-scheme=era] .card.pack-duffel { border-color: color-mix(in srgb, #5C1414 38%, #d9c49b); }
+:root[data-scheme=era] .pack-bag { --bag-strap: #5C1414; --bag-zip: #8a684c; --bag-stitch: #c4a57a; }
 .flag { border-radius: 12px; padding: 10px 12px; font-size: 14px; font-weight: 600; background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); }
 .flag.warn { background: color-mix(in srgb, var(--warn) 16%, transparent); color: var(--warn); }
 .tickrow .nm .small { display: block; margin-top: 2px; font-weight: 500; text-decoration: none; }
