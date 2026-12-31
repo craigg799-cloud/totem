@@ -48,6 +48,18 @@ export const META = {
   "diamond-push-up": { group: "push", type: "reps", seed: 8, rest: 75 },
   "decline-push-up": { group: "push", type: "reps", seed: 8, rest: 75 },
   "pike-push-up": { group: "push", type: "reps", seed: 8, rest: 75 },
+  // moves shown by the 3D body only (no GIF): traps first, then the muscles that had none or only one
+  "barbell-shrug": { group: "pull", type: "load", step: 2.5, seed: 50, rest: 75 },
+  "dumbbell-shrug": { group: "pull", type: "load", step: 2, seed: 20, perHand: true, rest: 60 },
+  "farmers-carry": { group: "pull", type: "time", seed: 30, rest: 90 },
+  "rack-pull": { group: "hinge", type: "load", step: 2.5, seed: 70, rest: 150 },
+  "upright-row": { group: "shoulders", type: "load", step: 2.5, seed: 20, rest: 60 },
+  "prone-y-raise": { group: "posture", type: "load", step: 1, seed: 3, perHand: true, rest: 45 },
+  "suitcase-carry": { group: "core", type: "time", seed: 30, rest: 45 },
+  "cossack-squat": { group: "quads", type: "reps", seed: 6, rest: 60 },
+  "copenhagen-plank": { group: "core", type: "time", seed: 15, rest: 60 },
+  "single-leg-calf-raise": { group: "calves", type: "reps", seed: 10, rest: 60 },
+  "heel-walk": { group: "calves", type: "time", seed: 30, rest: 45 },
 };
 
 // Exercises without their own loop yet. "ref" points at the closest existing loop.

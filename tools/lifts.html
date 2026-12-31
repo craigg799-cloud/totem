@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en-GB" data-scheme="era">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TOTEM lifts</title>
+<!-- Every animation in js/figure3d.js, moving, for checking them by eye. Not part of the app and not cached by the phone.
+     Serve the repo (python3 -m http.server) and open /tools/lifts.html. Drag a body to turn it. -->
+<link rel="stylesheet" href="../styles.css">
+<style>
+  main { padding: 16px 16px 40px; }
+  .picks { display: flex; flex-wrap: wrap; gap: 8px; }
+  .picks button { min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: var(--r-control); background: var(--card); cursor: pointer; }
+  .picks button.on { background: var(--go); color: var(--on-go); border-color: var(--go); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 12px; }
+  #app { max-width: 1240px; }
+  .cell canvas { width: 100%; height: 290px; display: block; }
+</style>
+</head>
+<body>
+<div id="app"><main>
+  <h1>Lifts</h1>
+  <div class="picks" id="builds"></div>
+  <div class="picks" id="schemes"></div>
+  <p class="muted" id="n">Loading the body.</p>
+  <div class="grid" id="grid"></div>
+</main></div>
+<script type="module">
+import { fetchBody, buildOf, Body3D, LIFTS, Mover } from "../js/figure3d.js";
+import { LIBRARY } from "../js/library.js";
+import { EXTRAS } from "../js/plan.js";
+const D = await fetchBody("../body/"); await Body3D.start(D); Body3D.builds.start ||= await buildOf(Body3D.base, D, "start");
+const all = [...LIBRARY, ...EXTRAS], by = Object.fromEntries(all.map((e) => [e.id, e])), root = document.documentElement, fig = { build: "" };
+const bar = (id, opts, now, set) => { const el = document.getElementById(id); el.innerHTML = opts.map(([v, l]) => `<button data-v="${v}" class="${v === now ? "on" : ""}">${l}</button>`).join(""); el.onclick = (e) => { const b = e.target.closest("button"); if (!b) return; for (const x of el.children) x.classList.toggle("on", x === b); set(b.dataset.v); }; };
+bar("builds", [["", "You"], ["woman", "Woman"], ["bigger", "Bigger"], ["start", "Start"]], "", (v) => { fig.build = v; });
+bar("schemes", [["era", "Golden Era"], ["night", "Night"], ["stone", "Stone"]], "era", (v) => { root.dataset.scheme = Body3D.scheme = v; });
+Body3D.scheme = "era";
+const seen = new Set(), eye = new IntersectionObserver((es) => es.forEach((e) => seen[e.isIntersecting ? "add" : "delete"](e.target)), { rootMargin: "80px" });
+const ids = Object.keys(LIFTS), left = all.filter((e) => !LIFTS[e.id]).map((e) => e.name);
+document.getElementById("n").textContent = `${ids.length} animations. ${left.length ? `Still without one: ${left.join(", ")}.` : "Every exercise has one."}`;
+for (const id of ids) {
+  const e = by[id], m = e?.muscles || { main: [], helpers: [] }, c = document.createElement("div");
+  c.className = "card cell"; c.innerHTML = `<canvas></canvas><h3>${e?.name || id}</h3><p class="muted small">${LIFTS[id].tempo.join(" / ")} s</p>`; document.getElementById("grid").append(c);
+  const cv = c.firstChild; eye.observe(cv);
+  new Mover(cv, id, { drag: true, fig: () => fig, on: () => seen.has(cv), light: Object.fromEntries([...m.helpers.map((x) => [x, .4]), ...m.main.map((x) => [x, 1])]) });
+}
+</script>
+</body>
+</html>

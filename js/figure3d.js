@@ -31,6 +31,11 @@ const M4 = {
 /* ---------- the figure ---------- */
 const unb64 = (s) => typeof s === "string" ? Uint8Array.from(atob(s), (c) => c.charCodeAt(0)) : new Uint8Array(s);
 async function pixels(src) { const im = new Image(), u = typeof src === "string" ? "data:image/webp;base64," + src : URL.createObjectURL(new Blob([src], { type: "image/webp" })); im.src = u; await im.decode(); const c = document.createElement("canvas"); c.width = im.width; c.height = im.height; const x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(im, 0, 0); if (typeof src !== "string") URL.revokeObjectURL(u); return x.getImageData(0, 0, c.width, c.height).data; }
+/* toes that bend: two more joints worked out from the feet, so the body's own files stay as they are */
+function addToes(n, pos, bi, bw, bones, bn) {
+  for (const s of ["L", "R"]) { const f = bn["foot" + s], t = bones.length, sg = s === "L" ? 1 : -1; bones.push({ n: "toe" + s, p: f, h: [1.96 * sg, -7.9, 1.58] }); bn["toe" + s] = t;
+    for (let i = 0; i < n; i++) { const x = pos[i * 3] * sg, z = pos[i * 3 + 2]; if (x < 1 || z < 1.3 || pos[i * 3 + 1] > -7.4) continue; const q = Math.max(0, Math.min(1, (z + .17 * (x - 1.96) - 1.4) / .36)), w = q * q * (3 - 2 * q); let a = -1, e = -1; for (let k = 0; k < 4; k++) { const j = i * 4 + k; if (bi[j] === f && bw[j] && a < 0) a = j; else if (e < 0 || bw[j] < bw[e]) e = j; } if (a < 0 || !w) continue; const all = bw[a] + bw[e]; bi[e] = t; bw[e] = Math.round(all * w); bw[a] = all - bw[e]; } }
+}
 async function loadBody(D) {
   const raw = new Uint8Array(await new Response(new Blob([unb64(D.mesh)]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer()), m = D.meta, n = m.n, nt = m.ni / 3; let o = 0;
   const wide = (N, sum) => { const a = new Uint16Array(N); let p = 0; for (let i = 0; i < N; i++) { const z = raw[o + i] << 8 | raw[o + N + i], d = z & 1 ? -((z + 1) >> 1) : z >> 1; a[i] = p = sum ? (p + d) & 65535 : d & 65535; } o += 2 * N; return a; };
@@ -42,7 +47,7 @@ async function loadBody(D) {
   const [s, d] = await Promise.all([pixels(D.surf), pixels(D.ids)]), S = 1024, surf = new Uint8Array(S * S * 4), ids = new Uint8Array(S * S);
   for (let i = 0; i < S * S; i++) { surf[i * 4] = s[i * 4]; surf[i * 4 + 1] = s[(i + S * S) * 4]; surf[i * 4 + 2] = s[(i + 2 * S * S) * 4]; surf[i * 4 + 3] = s[(i + 3 * S * S) * 4]; ids[i] = d[i * 4]; }
   const mus = new Uint8Array(n); for (let i = 0; i < n; i++) mus[i] = ids[Math.min(S - 1, uv[i * 2 + 1] * S | 0) * S + Math.min(S - 1, uv[i * 2] * S | 0)] & 63;
-  const bones = m.bones, bn = {}; bones.forEach((b, i) => { bn[b.n] = i; });
+  const bones = m.bones.slice(), bn = {}; bones.forEach((b, i) => { bn[b.n] = i; }); addToes(n, pos, bi, bw, bones, bn);
   return { n, idx, pos, uv, nor, bi, bw, surf, ids, mus, bones, bn, grip: m.grip, fist: m.fist, names: D.muscles };   // names[k] = [muscle, group] for label k+1
 }
 
@@ -52,7 +57,7 @@ async function buildOf(B, D, name, t = 1) {
   const pos = new Float32Array(B.n * 3); for (let i = 0; i < pos.length; i++) pos[i] = B.pos[i] + s.a[i] * t; const mixv = (a, b) => a.map((v, i) => v + (b[i] - v) * t);
   // fresh normals, shared across the seams of the skin map
   const key = new Map(), id = new Int32Array(B.n), acc = []; for (let i = 0; i < B.n; i++) { const k = `${Math.round(B.pos[i * 3] * 500)},${Math.round(B.pos[i * 3 + 1] * 500)},${Math.round(B.pos[i * 3 + 2] * 500)}`; let j = key.get(k); if (j === undefined) { j = key.size; key.set(k, j); acc.push(0, 0, 0); } id[i] = j; } for (let q = 0; q < B.idx.length; q += 3) { const [a, b, c] = [B.idx[q] * 3, B.idx[q + 1] * 3, B.idx[q + 2] * 3], n = V.x([pos[b] - pos[a], pos[b + 1] - pos[a + 1], pos[b + 2] - pos[a + 2]], [pos[c] - pos[a], pos[c + 1] - pos[a + 1], pos[c + 2] - pos[a + 2]]); for (const v of [a, b, c]) for (let k = 0; k < 3; k++) acc[id[v / 3] * 3 + k] += n[k]; } const nor = new Float32Array(B.n * 3); for (let i = 0; i < B.n; i++) { const n = V.n([acc[id[i] * 3], acc[id[i] * 3 + 1], acc[id[i] * 3 + 2]]); nor.set(n, i * 3); }
-  return { ...B, pos, nor, bones: B.bones.map((b, i) => ({ ...b, h: mixv(b.h, s.b[i]) })), grip: { L: mixv(B.grip.L, s.g.L), R: mixv(B.grip.R, s.g.R) }, build: name };
+  return { ...B, pos, nor, bones: B.bones.map((b, i) => ({ ...b, h: s.b[i] ? mixv(b.h, s.b[i]) : V.a(mixv(B.bones[b.p].h, s.b[b.p]), V.s(b.h, B.bones[b.p].h)) })), grip: { L: mixv(B.grip.L, s.g.L), R: mixv(B.grip.R, s.g.R) }, build: name };
 }
 
 /* ---------- posing: say where the hips, hands and feet are, the joints follow ---------- */
@@ -70,6 +75,7 @@ function solvePose(B, p) {
     if (A.dir || !A.at) {   // free arm: directions of upper arm and forearm, in the chest's own axes
       u = V.n(M3.v(chest, mir(A.dir || [.4, -1, -.04]))); S = girdle(u); f = V.n(M3.v(chest, mir(A.fore || A.dir || [.13, -1, .26])));
       hx = V.x(u, f); if (V.l(hx) < .08) hx = M3.v(M3.between(u0, u), h0); Ru = M3.mul(M3.frame(u, hx), M3.t(F0)); Rf = M3.mul(M3.frame(f, hx), M3.t(G0)); HR = Rf;
+      if (A.bar) { const pr = (v) => V.n(V.s(v, V.k(f, V.d(v, f)))), a1 = pr(M3.v(Rf, B.fist[s])), a2 = pr(M3.v(chest, mir(A.bar))), tw = Math.atan2(V.d(V.x(a1, a2), f), V.d(a1, a2)) * 180 / Math.PI; HR = M3.mul(M3.axis(f, tw), Rf); put("ua" + s, Ru); put("fa" + s, Rf); put("fb" + s, M3.mul(M3.axis(f, tw * .5), Rf)); } else
       if (A.twist) { const t = M3.axis(f, sg * A.twist), th = M3.axis(f, sg * A.twist * .5); HR = M3.mul(t, Rf); put("ua" + s, Ru); put("fa" + s, Rf); put("fb" + s, M3.mul(th, Rf)); } else { put("ua" + s, Ru); put("fa" + s, Rf); put("fb" + s, Rf); }
       if (A.wrist) HR = M3.mul(HR, M3.euler(A.wrist[0], A.wrist[1] * sg, A.wrist[2] * sg)); put("hand" + s, HR);
     } else {   // hand on something: the fist closes round `at`, with the bar running along `bar`
@@ -85,7 +91,7 @@ function solvePose(B, p) {
     // leg
     const Lg = p["leg" + s] || p.leg || {}, ml = (v) => v && !p["leg" + s] ? [v[0] * sg, v[1], v[2]] : v, T0 = h("thigh" + s), K0 = h("shin" + s), N0 = h("foot" + s), t0 = V.s(K0, T0), c0 = V.s(N0, K0), a1 = V.l(t0), a2 = V.l(c0), kx = [1, 0, 0]; put("thigh" + s, hip); const J = H[b["thigh" + s]];
     const an0 = ml(Lg.at) || N0, an = Lg.on === "hips" ? V.a(H[b.hips], M3.v(hip, V.s(an0, B.bones[b.hips].h))) : an0, kp = V.n(ml(Lg.knee) || [sg * .22, 0, 1]); let to = V.s(an, J), L = V.l(to), mx = (a1 + a2) * .999; if (L > mx) { to = V.k(to, mx / L); L = mx; } const d = V.k(to, 1 / L), ca = Math.min(1, (a1 * a1 + L * L - a2 * a2) / (2 * a1 * L)), pl = V.n(V.s(kp, V.k(d, V.d(kp, d)))), tt = V.n(V.a(V.k(d, ca), V.k(pl, Math.sqrt(Math.max(0, 1 - ca * ca))))), kn = V.a(J, V.k(tt, a1)), cc = V.n(V.s(V.a(J, to), kn)), hz = V.x(pl, V.k(d, 1)), hinge = V.k(V.n(hz), V.d(hz, [1, 0, 0]) < 0 && !Lg.any ? -1 : 1);
-    const RT = M3.mul(M3.frame(tt, hinge), M3.t(M3.frame(t0, kx))), RC = M3.mul(M3.frame(cc, hinge), M3.t(M3.frame(c0, kx))); put("thigh" + s, RT); put("shin" + s, RC); const ft = Lg.foot || [0, 0, 0]; const fr = M3.euler(ft[0], ft[1] * sg, ft[2] * sg); put("foot" + s, Lg.on === "hips" ? M3.mul(hip, fr) : fr);
+    const RT = M3.mul(M3.frame(tt, hinge), M3.t(M3.frame(t0, kx))), RC = M3.mul(M3.frame(cc, hinge), M3.t(M3.frame(c0, kx))); put("thigh" + s, RT); put("shin" + s, RC); const ft = Lg.foot || [0, 0, 0]; const fr = M3.euler(ft[0], ft[1] * sg, ft[2] * sg); put("foot" + s, Lg.on === "hips" ? M3.mul(hip, fr) : fr); put("toe" + s, M3.mul(R[b["foot" + s]], M3.axis([1, 0, 0], -(Lg.toe || 0))));
   }
   const out = new Float32Array(n * 12); for (let i = 0; i < n; i++) { const m = R[i], t = V.s(H[i], M3.v(m, B.bones[i].h)); out.set([m[0], m[1], m[2], t[0], m[3], m[4], m[5], t[1], m[6], m[7], m[8], t[2]], i * 12); }
   return { m: out, R, H };
@@ -104,7 +110,7 @@ float shade(vec3 w,vec3 n){if(uShOn<.5)return 1.;vec4 s=uSh*vec4(w+n*.09,1.);vec
 vec3 tone(vec3 c){c*=uExp;c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);return pow(clamp(c,0.,1.),vec3(1./2.2));}`;
 const SKIN_VS = `#version 300 es
 precision highp float;layout(location=0)in vec3 aP;layout(location=1)in vec3 aN;layout(location=2)in vec2 aT;layout(location=3)in uvec4 aI;layout(location=4)in vec4 aW;
-uniform vec4 uB[72];uniform mat4 uVP;uniform mat3 uM;uniform vec3 uO;out vec3 vW,vN,vR;out vec2 vT;
+uniform vec4 uB[78];uniform mat4 uVP;uniform mat3 uM;uniform vec3 uO;out vec3 vW,vN,vR;out vec2 vT;
 void main(){vec3 p=vec3(0),n=vec3(0);for(int k=0;k<4;k++){int j=int(aI[k])*3;float w=aW[k];vec4 h=vec4(aP,1.);p+=w*vec3(dot(uB[j],h),dot(uB[j+1],h),dot(uB[j+2],h));n+=w*vec3(dot(uB[j].xyz,aN),dot(uB[j+1].xyz,aN),dot(uB[j+2].xyz,aN));}
 vW=uM*(p+uO);vN=uM*n;vR=aP;vT=aT;gl_Position=uVP*vec4(vW,1.);}`;
 const BODY_FS = `#version 300 es
@@ -214,6 +220,22 @@ const Kit = {
 const GY = -8.18, ball = (x, z, pitch, y = GY) => { const a = pitch * Math.PI / 180, dy = .72, dz = -1.55; return [x, y + dy * Math.cos(a) - dz * Math.sin(a), z + 1.55 + dy * Math.sin(a) + dz * Math.cos(a)]; };
 const IRON = [.028, .03, .033, .3], STEEL = [.30, .32, .34, .7], WOOD = [.11, .065, .035, .3], PAD = [.05, .052, .058, .3];
 const bell = (o, c, ax, k = 1) => { ax = V.n(ax); Kit.rod(o, V.a(c, V.k(ax, -.85)), V.a(c, V.k(ax, .85)), .17, STEEL, 10); for (const s of [-1, 1]) { const a = V.a(c, V.k(ax, s * .72)), b = V.a(c, V.k(ax, s * (.72 + .72 * k))); Kit.rod(o, a, b, .66 * k, IRON, 8); } };
+/* the same loaded bar in both hands: r = plate size, w = how far out the plates sit */
+const barbell = (o, sk, B, { r = 1.75, w = 5.6, two = true } = {}) => { const a = gripAt(B, sk, "L"), b = gripAt(B, sk, "R"), c = V.m(a, b, .5), x = V.n(V.s(a, b)), at = (k) => V.a(c, V.k(x, k)); Kit.rod(o, at(-w - 1.5), at(w + 1.5), .14, STEEL, 12); for (const s of [-1, 1]) { Kit.rod(o, at(s * (w - .22)), at(s * w), .3, STEEL, 12); Kit.rod(o, at(s * w), at(s * (w + .34)), r, IRON, 26); if (two) Kit.rod(o, at(s * (w + .38)), at(s * (w + .66)), r * .74, IRON, 22); Kit.rod(o, at(s * (w + .3)), at(s * (w + .42)), r * .36, STEEL, 14); } };
+const bells = (o, sk, B, k = 1) => { for (const s of ["L", "R"]) bell(o, gripAt(B, sk, s), M3.v(sk.R[B.bn["hand" + s]], B.fist[s]), k); };
+/* a cable column: post, pulley and a stack of plates that rises as the cable is pulled. at = where the cable leaves, p = where it goes to, rest = its length at the start */
+const tower = (o, at, p, rest, z = 1.1) => { const [x, y, q] = at, len = V.l(V.s(p, at)), up = Math.max(0, len - rest), top = y + .9; for (const s of [-.95, .95]) Kit.rod(o, [x + s, GY, q + z], [x + s, top, q + z], .13, STEEL, 8); Kit.box(o, [x, top, q + z], [1.25, .16, .35], IRON); Kit.box(o, [x, GY + .14, q + z], [1.35, .14, 1.0], IRON); for (let i = 0; i < 7; i++) Kit.box(o, [x, GY + .5 + i * .42 + (i > 2 ? up : 0), q + z], [.8, .18, .42], IRON); Kit.rod(o, [x, GY + .5 + 2.7 + up, q + z], [x, top, q + z], .045, STEEL, 6); Kit.box(o, [x, y, q + z * .5], [.2, .2, z * .5], IRON); Kit.rod(o, [x - .13, y, q], [x + .13, y, q], .34, STEEL, 14); Kit.rod(o, at, p, .045, STEEL, 6); };
+/* ---- shared by the lifts below ---- */
+const stand = (x = .95, out = 8, z = 0, knee = .18) => ({ at: [x, -7.4577, z], knee: [knee, 0, 1], foot: [0, out, 0] });
+/* where the ankle is for a foot planted at z: pitch above 0 lifts the heel (toes stay down), below 0 lifts the toes; up = off the floor */
+const tread = (x, z, pitch = 0, up = 0) => { const a = pitch * Math.PI / 180, [h, y, q] = pitch > 0 ? [.28, .4423, -1.39] : [0, .7223, .32]; return [x, GY + h + up + y * Math.cos(a) - q * Math.sin(a), z - q + y * Math.sin(a) + q * Math.cos(a)]; };
+const step = (x, z, pitch = 0, up = 0, out = 6, knee = .12) => { const s = x < 0 ? -1 : 1, [, y, w] = tread(0, 0, pitch, up), a = s * out * Math.PI / 180; return { at: [x + w * Math.sin(a), y, z + w * Math.cos(a)], knee: [s * knee, 0, 1], foot: [pitch, out, 0], toe: Math.max(0, pitch) }; };
+/* one full stride in eight positions, for the walks (loop: true): len = half the stride, lift = how high the foot swings */
+const GAIT = [[1, 0, -13], [.55, 0, 0], [0, 0, 0], [-.55, 0, 7], [-1, 0, 30], [-.62, .6, 38], [.12, 1, 12], [.78, .55, -9]];
+const stride = ({ len = 2, lift = .8, sway = .15, lean = 2, x = .82, heels = false, arms }) => Array.from({ length: 9 }, (_, i) => { const a = i / 4 * Math.PI, leg = (s, p) => { const [z, h, q] = GAIT[p % 8]; return step(s * x, z * len, heels ? -20 : q, h * lift); }; return { hips: [sway * Math.sin(a + .4), -.12 - .07 * Math.cos(2 * a), 0], pelvis: [lean, -5 * Math.cos(a), 0], spine: [0, 7 * Math.cos(a), 0], head: [-1, -2 * Math.cos(a), 0], legL: leg(1, i), legR: leg(-1, i + 4), ...arms(a) }; });
+/* hands clasped in front of the chest */
+const FRONT = { on: "chest", at: [.32, 4.6, 3.3], bar: [.3, -1, .1], elbow: [1, -.9, 0] };
+/* ---- */
 const STANCE = { hips: [.10, -.05, 0], pelvis: [0, -4, 2.2], spine: [2, 7, -4.5], head: [7, 12, 1], armL: { dir: [.30, -1, -.02], fore: [.02, -1, .36] }, armR: { dir: [-.36, -1, .02], fore: [-.06, -1, .30] }, legL: { at: [1.25, -7.4577, .05], knee: [.15, 0, 1], foot: [0, 8, 0] }, legR: { at: [-1.45, -7.4577, .75], knee: [-.35, 0, 1], foot: [0, 20, 0] } };
 const PROUD = { hips: [.12, -.12, 0], pelvis: [-2, -10, 1.5], spine: [-6, 12, -4], head: [-1, -24, 4], armL: { dir: [1, -.02, .06], fore: [-.52, 1, .12], twist: -108, wrist: [26, 0, -20], clav: .02, sho: .06 }, armR: { dir: [-1, -.12, .04], fore: [.60, 1, .14], twist: -108, wrist: [26, 0, -20], clav: .02, sho: .06 }, legL: { at: [1.55, -7.4577, 1.0], knee: [.45, 0, 1], foot: [0, 34, 0] }, legR: { at: [-1.25, -7.4577, -.35], knee: [-.25, 0, 1], foot: [0, 14, 0] } };
 const LIFTS = {
@@ -242,11 +264,53 @@ const LIFTS = {
     { hips: [0, -.15, 0], head: [2, 0, 0], armL: { dir: [.30, -1, -.02], fore: [.05, -1, .22] }, armR: { at: [-2.6, 3.0, 1.9], bar: [0, -1, 0], elbow: [-.7, -1, -.7] }, leg: { at: ball(.8, -.6, -20, GY + .95), knee: [.1, 0, 1], foot: [-20, 5, 0] } },
     { hips: [0, 2.02, .1], head: [2, 0, 0], armL: { dir: [.30, -1, -.02], fore: [.05, -1, .22] }, armR: { at: [-2.6, 3.0, 1.9], bar: [0, -1, 0], elbow: [-.7, -1, -.7] }, leg: { at: ball(.8, -.6, 42, GY + .95), knee: [.1, 0, 1], foot: [42, 5, 0] } }],
     kit(o, sk, B) { Kit.box(o, [0, GY + .47, 1.75], [2.1, .47, 1.0], WOOD); Kit.rod(o, [-2.6, GY, 1.9], [-2.6, 9.5, 1.9], .2, STEEL, 12); bell(o, gripAt(B, sk, "L"), M3.v(sk.R[B.bn.handL], B.fist.L), 1); } },
+  /* ---------- traps ---------- */
+  "barbell-shrug": { cam: { turn: 150, dist: 50, at: [0, .8, 0] }, tempo: [1.1, 1, 2.4, .5], up: true, keys: [
+    { hips: [0, -.05, -.15], pelvis: [5, 0, 0], spine: [0, 0, 0], head: [-3, 0, 0], arm: { at: [2.35, -2, 1.5], bar: [1, 0, 0], elbow: [.6, 0, -1], sho: .2, clav: .1, shrug: -5 }, leg: stand(.95) },
+    { hips: [0, -.05, -.15], pelvis: [4, 0, 0], spine: [-2, 0, 0], head: [-2, 0, 0], arm: { at: [2.35, -1, 1.5], bar: [1, 0, 0], elbow: [.6, 0, -1], sho: .2, clav: .1, shrug: 23 }, leg: stand(.95) }],
+    kit(o, sk, B) { barbell(o, sk, B); } },
+  "dumbbell-shrug": { cam: { turn: 160, dist: 50, at: [0, .8, 0] }, tempo: [1.1, 1, 2.4, .5], up: true, keys: [
+    { hips: [0, 0, 0], pelvis: [2, 0, 0], head: [-1, 0, 0], arm: { at: [2.95, -2, .1], bar: [0, 0, -1], elbow: [.6, 0, -1], sho: .2, clav: .1, shrug: -5 }, leg: stand(.95) },
+    { hips: [0, 0, 0], pelvis: [2, 0, 0], spine: [-2, 0, 0], head: [0, 0, 0], arm: { at: [2.95, -1, .1], bar: [0, 0, -1], elbow: [.6, 0, -1], sho: .2, clav: .1, shrug: 23 }, leg: stand(.95) }],
+    kit(o, sk, B) { bells(o, sk, B, 1.2); } },
+  "farmers-carry": { cam: { turn: -34, dist: 51, at: [0, .4, 0] }, tempo: [1.15, 0, 0, 0], loop: true, keys: stride({ len: 2.0, lift: .75, arms: () => ({ arm: { at: [3.0, -2, .15], bar: [0, 0, -1], elbow: [.6, 0, -1], sho: .2, clav: .1, shrug: -4 } }) }),
+    kit(o, sk, B) { bells(o, sk, B, 1.25); } },
+  "rack-pull": { cam: { turn: 128, dist: 53, at: [0, .2, 0] }, tempo: [1.3, .8, 2.3, .6], up: true, keys: [
+    { hips: [0, -.62, -1.75], pelvis: [41, 0, 0], spine: [2, 0, 0], head: [-26, 0, 0], arm: { at: [2.25, -4.2, 1.35], bar: [1, 0, 0], elbow: [1, 0, -.5], sho: .2, clav: .1 }, leg: stand(1.05, 10) },
+    { hips: [0, .04, .12], pelvis: [-1, 0, 0], spine: [-3, 0, 0], head: [1, 0, 0], arm: { at: [2.25, -1.9, 1.75], bar: [1, 0, 0], elbow: [1, 0, -.5], sho: .24, clav: .12 }, leg: stand(1.05, 10) }],
+    kit(o, sk, B) { barbell(o, sk, B, { r: 2.0 }); for (const s of [-1, 1]) { Kit.rod(o, [s * 4.6, GY, 3.5], [s * 4.6, 5.2, 3.5], .22, IRON, 8); Kit.rod(o, [s * 4.6, GY + .1, 3.5], [s * 4.6, GY + .1, -1.2], .16, IRON, 8); Kit.box(o, [s * 4.6, -3.28, 1.7], [.16, .14, 1.9], STEEL); } Kit.rod(o, [-4.6, 5.2, 3.5], [4.6, 5.2, 3.5], .18, IRON, 8); } },
+  "upright-row": { cam: { turn: -28, dist: 50, at: [0, .8, 0] }, tempo: [1.2, .5, 2.3, .4], up: true, keys: [
+    { hips: [0, 0, 0], pelvis: [2, 0, 0], head: [0, 0, 0], arm: { at: [2.15, -.4, 1.55], bar: [1, 0, 0], elbow: [1, .3, -.3], sho: .22, clav: .1 }, leg: stand(.95) },
+    { hips: [0, 0, 0], pelvis: [1, 0, 0], spine: [-2, 0, 0], head: [0, 0, 0], arm: { at: [2.15, 3.55, 2.4], bar: [1, 0, 0], elbow: [1, 1.0, .1], sho: .34, clav: .22, shrug: 6 }, leg: stand(.95) }],
+    kit(o, sk, B) { barbell(o, sk, B, { r: 1.35, two: false }); } },
+  "prone-y-raise": { cam: { turn: 132, dist: 50, at: [0, -1.2, 1.2] }, tempo: [1.3, 1, 2.2, .4], up: true, keys: [
+    { hips: [0, -2.0, -1.0], pelvis: [47, 0, 0], spine: [2, 0, 0], head: [-14, 0, 0], arm: { dir: [.10, -.66, .75], fore: [.10, -.66, .75], bar: [-.1, -1, -.9], sho: .3, clav: .15 }, leg: { at: tread(1.1, -5.6, 36), knee: [.15, -.2, 1], foot: [36, 6, 0], toe: 36 } },
+    { hips: [0, -2.0, -1.0], pelvis: [47, 0, 0], spine: [-2, 0, 0], head: [-14, 0, 0], arm: { dir: [.60, .82, .03], fore: [.60, .82, .03], bar: [0, -.6, .8], sho: .34, clav: .2, shrug: -4 }, leg: { at: tread(1.1, -5.6, 36), knee: [.15, -.2, 1], foot: [36, 6, 0], toe: 36 } }],
+    kit(o, sk, B) { bells(o, sk, B, .62); const R = M3.axis([1, 0, 0], 47), c = [0, -1.55, 2.25]; Kit.box(o, V.a(c, M3.v(R, [0, .25, .3])), [1.25, 2.9, .3], PAD, R); Kit.rod(o, V.a(c, M3.v(R, [0, 1.6, .6])), [0, GY, 5.4], .18, STEEL, 8); Kit.rod(o, V.a(c, M3.v(R, [0, -2.4, .6])), [0, GY, .6], .18, STEEL, 8); Kit.rod(o, [0, GY + .15, -.4], [0, GY + .15, 6.4], .16, STEEL, 8); for (const z of [-.4, 6.4]) Kit.rod(o, [-1.3, GY + .15, z], [1.3, GY + .15, z], .16, STEEL, 8); } },
+  "face-pull": { cam: { turn: 146, dist: 54, at: [0, 1.0, 2.2] }, tempo: [1.1, 1, 2.2, .4], up: true, keys: [
+    { hips: [0, -.35, -.6], pelvis: [-3, 0, 0], spine: [3, 0, 0], head: [0, 0, 0], arm: { at: [.55, 6.5, 6.0], bar: [.35, -1, .1], elbow: [1, .1, 0], sho: .34, clav: .2 }, legL: { at: [1.15, -7.4577, 1.1], knee: [.2, 0, 1], foot: [0, 8, 0] }, legR: { at: [-1.15, -7.4577, -1.3], knee: [-.2, 0, 1], foot: [0, 14, 0] } },
+    { hips: [0, -.35, -.6], pelvis: [-3, 0, 0], spine: [-4, 0, 0], head: [0, 0, 0], arm: { at: [2.05, 7.7, 1.75], bar: [.5, -.6, .55], elbow: [1, .15, -.45], sho: .3, clav: .16, shrug: 2 }, legL: { at: [1.15, -7.4577, 1.1], knee: [.2, 0, 1], foot: [0, 8, 0] }, legR: { at: [-1.15, -7.4577, -1.3], knee: [-.2, 0, 1], foot: [0, 14, 0] } }],
+    kit(o, sk, B) { const a = gripAt(B, sk, "L"), b = gripAt(B, sk, "R"), m = V.m(a, b, .5), at = [0, 8.6, 9.4], k = V.a(m, V.k(V.n(V.s(at, m)), .9)); tower(o, at, k, 2.4); Kit.rod(o, V.a(k, [-.12, 0, 0]), V.a(k, [.12, 0, 0]), .16, STEEL, 8); for (const s of ["L", "R"]) { const g = gripAt(B, sk, s), ax = M3.v(sk.R[B.bn["hand" + s]], B.fist[s]), hi = V.a(g, V.k(ax, -.42)), lo = V.a(g, V.k(ax, .5)); Kit.rod(o, k, hi, .11, WOOD, 7); Kit.rod(o, hi, lo, .12, WOOD, 7); Kit.rod(o, lo, V.a(lo, V.k(ax, .22)), .2, IRON, 8); } } },
+  /* ---------- the muscles that had no moves, or only one ---------- */
+  "suitcase-carry": { cam: { turn: 28, dist: 51, at: [0, .4, 0] }, tempo: [1.15, 0, 0, 0], loop: true, keys: stride({ len: 2.0, lift: .75, sway: .1, arms: (a) => ({ armR: { at: [-3.05, -2, .15], bar: [0, 0, -1], elbow: [-.6, 0, -1], sho: .2, clav: .1, shrug: -4 }, armL: { dir: [.36, -1, -.16 * Math.cos(a)], fore: [.05, -1, .34 - .26 * Math.cos(a)] } }) }),
+    kit(o, sk, B) { bell(o, gripAt(B, sk, "R"), M3.v(sk.R[B.bn.handR], B.fist.R), 1.35); } },
+  "cossack-squat": { cam: { turn: 0, tilt: 5, dist: 52, at: [0, -1.4, 0] }, tempo: [2.6, .6, 2.6, .6], keys: [
+    { hips: [3.7, -5.0, -1.5], pelvis: [30, 6, 0], spine: [6, 0, 0], head: [-18, -6, 0], arm: FRONT, legL: step(4.9, -.3, 0, 0, 34, .8), legR: step(-4.9, -.3, -56, 0, 42, .5) },
+    { hips: [0, -2.2, -.8], pelvis: [20, 0, 0], spine: [4, 0, 0], head: [-12, 0, 0], arm: FRONT, legL: step(4.9, -.3, 0, 0, 34, .5), legR: step(-4.9, -.3, 0, 0, 34, .5) },
+    { hips: [-3.7, -5.0, -1.5], pelvis: [30, -6, 0], spine: [6, 0, 0], head: [-18, 6, 0], arm: FRONT, legL: step(4.9, -.3, -56, 0, 42, .5), legR: step(-4.9, -.3, 0, 0, 34, .8) }],
+    kit() {} },
+  "copenhagen-plank": { cam: { turn: 16, tilt: 8, dist: 49, at: [0, -4.3, 0] }, tempo: [1.6, 4, 1.8, .8], up: true, keys: [
+    { hips: [-.36, -6.43, .3], pelvis: [0, 0, 84], spine: [0, 0, -28], head: [0, 0, 8], armR: { at: [-5.9, GY + .5, 4.05], bar: [0, 1, 0], elbow: [0, -1, -.1], sho: .2, clav: .1 }, armL: { dir: [.34, -1, -.06], fore: [-.06, -1, .16] }, legL: { at: [8.25, GY + 3.9, .4], knee: [0, 0, 1], foot: [0, 0, 76], any: true }, legR: { at: [8.0, GY + .5, .3], knee: [0, 0, 1], foot: [0, 0, -88], any: true } },
+    { hips: [-.65, -5.36, .3], pelvis: [0, 0, 76], spine: [0, 0, 0], head: [0, 0, 0], armR: { at: [-5.9, GY + .5, 4.05], bar: [0, 1, 0], elbow: [0, -1, -.1], sho: .2, clav: .1 }, armL: { dir: [.34, -1, -.06], fore: [-.06, -1, .16] }, legL: { at: [8.25, GY + 3.9, .4], knee: [0, 0, 1], foot: [0, 0, 76], any: true }, legR: { at: [7.95, GY + 2.1, .3], knee: [0, 0, 1], foot: [0, 0, -80], any: true } }],
+    kit(o) { Kit.box(o, [8.4, GY + 3.16, .4], [1.2, .28, 1.6], PAD); for (const x of [7.5, 9.3]) for (const z of [-.8, 1.8]) Kit.rod(o, [x, GY + 2.9, z], [x, GY, z], .14, STEEL, 8); } },
+  "single-leg-calf-raise": { cam: { turn: 142, dist: 56, at: [0, 1.7, 0] }, tempo: [1.2, 1, 2.2, 1.5], up: true, keys: [[-20, .2, 0], [6, .98, .04], [42, 1.9, .1]].map(([q, h, z]) => ({ hips: [-.62, h, z], pelvis: [0, 0, -1], head: [2, 0, 0], armL: { dir: [.34, -1, -.02], fore: [.05, -1, .22] }, armR: { at: [-3.1, 3.0, 1.9], bar: [0, -1, 0], elbow: [-.7, -1, -.7] }, legR: q < 0 ? { at: ball(-.75, -.6, q, GY + .95), knee: [-.1, 0, 1], foot: [q, 5, 0], toe: 0 } : step(-.75, -.6, q, .95, 5), legL: { at: [.05, -5.5 + h, -1.75], knee: [.25, -.3, 1], foot: [48, 4, 0] } })),
+    kit(o, sk, B) { Kit.box(o, [0, GY + .47, 1.75], [2.1, .47, 1.0], WOOD); Kit.rod(o, [-3.1, GY, 1.9], [-3.1, 9.9, 1.9], .2, STEEL, 12); bell(o, gripAt(B, sk, "L"), M3.v(sk.R[B.bn.handL], B.fist.L), 1); } },
+  "heel-walk": { cam: { turn: -48, dist: 51, at: [0, .4, 0] }, tempo: [1.0, 0, 0, 0], loop: true, keys: stride({ len: 1.25, lift: .3, sway: .1, lean: 1, heels: true, arms: (a) => ({ armL: { dir: [.36, -1, -.13 * Math.cos(a)], fore: [.05, -1, .36 - .22 * Math.cos(a)] }, armR: { dir: [-.36, -1, .13 * Math.cos(a)], fore: [-.05, -1, .36 + .22 * Math.cos(a)] } }) }), kit() {} },
 };
 const gripAt = (B, sk, s) => { const i = B.bn["hand" + s]; return V.a(sk.H[i], M3.v(sk.R[i], V.s(B.grip[s], B.bones[i].h))); };
 const liftPose = (L, t) => { const K = L.keys, n = K.length - 1, f = Math.min(.9999, Math.max(0, t)) * n, i = Math.floor(f); return mixPose(K[i], K[i + 1], f - i); };
-/* where a rep is after s seconds: [position 0..1, phase] */
-const repAt = (L, s) => { const [a, b, c, d] = L.tempo, T = a + b + c + d, e = (x) => x < .5 ? 2 * x * x : 1 - 2 * (1 - x) * (1 - x); s %= T; return s < a ? [e(s / a), 0] : s < a + b ? [1, 1] : s < a + b + c ? [1 - e((s - a - b) / c), 2] : [0, 3]; };
+/* where a rep is after s seconds: [position 0..1, phase]. A lift with loop: true is a walk: the keys go round and round. */
+const repAt = (L, s) => { const [a, b, c, d] = L.tempo, T = a + b + c + d, e = (x) => x < .5 ? 2 * x * x : 1 - 2 * (1 - x) * (1 - x); s %= T; if (L.loop) return [s / T, 0]; return s < a ? [e(s / a), 0] : s < a + b ? [1, 1] : s < a + b + c ? [1 - e((s - a - b) / c), 2] : [0, 3]; };
 
 /* The real body behind drawFigure(): same call as before, so every screen that showed the old figure shows this one. */
 const LOOKS = {

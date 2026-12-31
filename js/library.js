@@ -465,11 +465,10 @@ export const LIBRARY = [
   "muscles": {
    "main": [
     "rear_delts",
-    "upper_back"
-   ],
-   "helpers": [
+    "upper_back",
     "traps"
-   ]
+   ],
+   "helpers": []
   },
   "gif": "loops/face-pull.gif",
   "cues": [
@@ -1091,5 +1090,260 @@ export const LIBRARY = [
    "Progression: get 3×10 with feet flat, then raise the feet on a low step, then add a pause at the bottom; the next step is a wall handstand push-up. Easier: hands on a bench."
   ],
   "feel": "Front of the shoulders and triceps, with the upper chest and upper back helping."
+ },
+ {
+  "id": "barbell-shrug",
+  "name": "Barbell shrug",
+  "equipment": "Barbell",
+  "section": "isolation",
+  "area": "back",
+  "muscles": {
+   "main": [
+    "traps"
+   ],
+   "helpers": [
+    "forearms",
+    "upper_back"
+   ]
+  },
+  "cues": [
+   "Stand tall, hands just outside the thighs, arms long and loose.",
+   "Lift the shoulders straight up towards the ears and hold for 1 second. Don't roll them.",
+   "Lower over 2 to 3 seconds until the shoulders are fully down."
+  ],
+  "feel": "Upper traps, from the neck out to the shoulders. The arms are only hooks."
+ },
+ {
+  "id": "dumbbell-shrug",
+  "name": "Dumbbell shrug",
+  "equipment": "Dumbbells",
+  "section": "isolation",
+  "area": "back",
+  "muscles": {
+   "main": [
+    "traps"
+   ],
+   "helpers": [
+    "forearms",
+    "upper_back"
+   ]
+  },
+  "cues": [
+   "Dumbbells by your sides, palms facing in, chest tall.",
+   "Shrug straight up, hold for 1 second, and keep the elbows straight.",
+   "Lower slowly to a full stretch. No bouncing, no poking the chin forward."
+  ],
+  "feel": "Upper traps, squeezing up either side of the neck."
+ },
+ {
+  "id": "farmers-carry",
+  "name": "Farmer's carry",
+  "equipment": "Two heavy dumbbells",
+  "section": "compound",
+  "area": "back",
+  "muscles": {
+   "main": [
+    "traps",
+    "forearms"
+   ],
+   "helpers": [
+    "upper_back",
+    "abs",
+    "obliques",
+    "glutes",
+    "calves"
+   ]
+  },
+  "cues": [
+   "Stand tall with a heavy dumbbell in each hand, shoulders down and back.",
+   "Take short, quick steps and keep the weights still.",
+   "Ribs down, eyes ahead. Put them down before your grip gives way."
+  ],
+  "feel": "Traps and grip, with the whole trunk braced."
+ },
+ {
+  "id": "rack-pull",
+  "name": "Rack pull",
+  "equipment": "Barbell, rack or blocks",
+  "section": "compound",
+  "area": "back",
+  "muscles": {
+   "main": [
+    "traps",
+    "lower_back",
+    "glutes"
+   ],
+   "helpers": [
+    "upper_back",
+    "lats",
+    "hamstrings",
+    "forearms"
+   ]
+  },
+  "cues": [
+   "Bar just above the knees. Hips back, back flat, arms straight.",
+   "Push the floor away and drive the hips through until you stand tall.",
+   "Don't lean back or shrug at the top. Lower it to the pins under control, then set up again."
+  ],
+  "feel": "Traps and the muscles along the spine holding you straight, glutes finishing the lift."
+ },
+ {
+  "id": "upright-row",
+  "name": "Upright row",
+  "equipment": "Barbell or EZ bar",
+  "section": "compound",
+  "area": "shoulders",
+  "muscles": {
+   "main": [
+    "traps",
+    "side_delts"
+   ],
+   "helpers": [
+    "front_delts",
+    "biceps",
+    "forearms"
+   ]
+  },
+  "cues": [
+   "Hands a little wider than the shoulders, bar close to the body.",
+   "Lead with the elbows and stop when they reach shoulder height.",
+   "Lower over 2 to 3 seconds. If the front of the shoulder pinches, stop lower or go lighter."
+  ],
+  "feel": "Upper traps and the outside of the shoulders."
+ },
+ {
+  "id": "prone-y-raise",
+  "name": "Prone Y raise",
+  "equipment": "Incline bench, light dumbbells",
+  "section": "isolation",
+  "area": "back",
+  "muscles": {
+   "main": [
+    "traps"
+   ],
+   "helpers": [
+    "rear_delts",
+    "upper_back",
+    "side_delts"
+   ]
+  },
+  "cues": [
+   "Chest on an incline bench, arms hanging, thumbs pointing forwards.",
+   "Raise the arms into a Y, thumbs up, until they are in line with your body.",
+   "Hold for 1 second and lower slowly. Keep it light and the neck long."
+  ],
+  "feel": "Lower traps, between and just below the shoulder blades."
+ },
+ {
+  "id": "suitcase-carry",
+  "name": "Suitcase carry",
+  "equipment": "One heavy dumbbell",
+  "section": "isolation",
+  "area": "core",
+  "muscles": {
+   "main": [
+    "obliques"
+   ],
+   "helpers": [
+    "forearms",
+    "traps",
+    "abs",
+    "glutes"
+   ]
+  },
+  "cues": [
+   "Hold one heavy dumbbell by your side, like a suitcase.",
+   "Walk tall with short steps and don't let it pull you over.",
+   "Swap sides and walk for the same time."
+  ],
+  "feel": "The side of your waist away from the weight."
+ },
+ {
+  "id": "cossack-squat",
+  "name": "Cossack squat",
+  "equipment": "None",
+  "section": "compound",
+  "area": "legs",
+  "muscles": {
+   "main": [
+    "adductors",
+    "quads"
+   ],
+   "helpers": [
+    "glutes",
+    "hamstrings"
+   ]
+  },
+  "cues": [
+   "Stand very wide with the toes turned out a little.",
+   "Sit into one hip with that heel flat. The other leg stays straight, toes up.",
+   "Go only as deep as you control, then push across to the other side."
+  ],
+  "feel": "A deep stretch on the inside of the straight leg, work in the thigh of the bent one."
+ },
+ {
+  "id": "copenhagen-plank",
+  "name": "Copenhagen plank",
+  "equipment": "Bench",
+  "section": "isolation",
+  "area": "legs",
+  "muscles": {
+   "main": [
+    "adductors",
+    "obliques"
+   ],
+   "helpers": [
+    "abs",
+    "glutes"
+   ]
+  },
+  "cues": [
+   "Lie on your side, elbow under the shoulder, top foot on a bench.",
+   "Lift the hips until your body is one straight line and bring the lower leg up to the bench.",
+   "Hold without sagging, then swap sides. Easier: rest the knee on the bench instead of the foot."
+  ],
+  "feel": "The inner thigh of the top leg, and the side of the waist nearest the floor."
+ },
+ {
+  "id": "single-leg-calf-raise",
+  "name": "Single-leg calf raise",
+  "equipment": "Step, dumbbell if you need it",
+  "section": "isolation",
+  "area": "calves",
+  "muscles": {
+   "main": [
+    "calves"
+   ],
+   "helpers": [
+    "shins"
+   ]
+  },
+  "cues": [
+   "Ball of one foot on the edge of a step, one hand on something steady.",
+   "Drop the heel and stretch for 1 to 2 seconds.",
+   "Rise as high as you can over the big toe, hold for 1 second, and lower slowly."
+  ],
+  "feel": "The calf of the working leg, all the way up and all the way down."
+ },
+ {
+  "id": "heel-walk",
+  "name": "Heel walk",
+  "equipment": "None",
+  "section": "isolation",
+  "area": "calves",
+  "muscles": {
+   "main": [
+    "shins"
+   ],
+   "helpers": [
+    "hip_flexors"
+   ]
+  },
+  "cues": [
+   "Stand tall and pull the front of both feet up off the floor.",
+   "Walk on your heels with short steps, knees nearly straight.",
+   "Stop when the toes start to drop."
+  ],
+  "feel": "The front of the shins."
  }
 ];
