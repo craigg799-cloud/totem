@@ -437,3 +437,16 @@ add({
     "stageAfter": { "type": "integer" }, "climb": { "type": "boolean", "description": "Sets go up a little each week" }, "about": { "type": "string" }
   }
 });
+
+add({
+  "$id": "totem:plan",
+  "allOf": [{ "$ref": "totem:record" }],
+  "required": ["programmeId", "startedOn", "perWeek"],
+  "properties": {
+    "programmeId": { "type": "string" },
+    "best": { "type": "string", "description": "The best fit, if that one is a Plus programme" },
+    "startedOn": { "$ref": "totem:record#/$defs/day" },
+    "perWeek": { "type": "integer", "minimum": 1, "maximum": 6 },
+    "picked": { "type": "boolean", "description": "They chose it themselves, so the app won't change it without asking" }
+  }
+});

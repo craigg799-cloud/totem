@@ -53,7 +53,7 @@ export function rulesFor(p) {
     restDays: older ? 2 : 1, balance: older,
     proteinTarget: !has("kidney"),
     powders: !has("kidney"),
-    bodyRatings: !(young || has("foodHistory") || has("pregnant")),      // body-fat, ratios, build rating and the "potential" figure
+    bodyRatings: !(young || has("foodHistory") || has("pregnant") || has("breastfeeding")),      // body-fat, ratios, build rating and the "potential" figure
     hideNumbers: !!p.hideNumbers || has("foodHistory"),
     scanner: !has("pregnant"),
     askAboutSupplements: has("medicines"),
@@ -82,7 +82,7 @@ export function steer(p, n, cat) {
   const stop = blocked(p, n, cat), say = (text, isStop = false) => ({ say: text, blocked: isStop });
   if (stop === "under18") return p.goal === "lean" ? say("No diets before 18. Your body needs the fuel to grow. Want visible muscle? Train three days a week and eat plenty. That works.", true) : null;
   if (stop === "pregnancy") return say("This isn't the time for a calorie gap. Talk to your midwife or health visitor about food and exercise. We'll stay gentle until you're ready.", true);
-  if (stop === "foodHistory") return p.goal === "lean" ? say("We've left calories, weight and fat loss out of your plan. You'll see portions, strength and habits instead.", true) : null;
+  if (stop === "foodHistory") return say("We've left calories, weight and fat loss out of your plan. You'll see portions, strength and habits instead.", true);
   if (stop === "tooLean" && p.goal === "lean") return say("We won't set a fat-loss plan for you. Your numbers say you're already very lean or light, and going lower costs muscle, sleep and hormones. Let's feed you up and build." + (n.bmi < SAFETY.lowBmi.gp ? " Please have a chat with your GP before you start." : " If your weight has dropped without trying, see your GP."), true);
   if (stop === "askFirst" && (p.goal === "lean" || [LEAN, HEALTH].includes(cat))) return say("Talk to your care team before you eat less. Until they say it's fine, we'll hold your weight steady and get you moving.", true);
   if (wantsSize(p) && cat === BOTH) return say("You can do both at once right now. Same training, food close to maintenance. We'll add more food when your waist is down a touch.");
@@ -91,6 +91,15 @@ export function steer(p, n, cat) {
   if (p.goal === "lean" && cat === READY) return say(`You're already lean. We can go a little further, slowly, and we'll stop at ${p.sex === "female" ? "20" : "10"}%.`);
   if (["strong", "health"].includes(p.goal) && [LEAN, HEALTH].includes(cat)) return say("Strength first, with a small calorie gap in the background. Half a percent of bodyweight a week, no faster.");
   return null;
+}
+
+// The name at the top of the result. The category is for the sums: nobody who shouldn't be dieting is ever told to "lean out".
+export function headline(p, n, cat) {
+  const stop = blocked(p, n, cat);
+  if (stop === "pregnancy") return p.flags.includes("pregnant") ? "Start gently" : "Build back gently";
+  if (stop === "foodHistory") return "Strong and steady";
+  if (stop === "askFirst" && cat !== FUEL) return p.flags.includes("heart") ? "Start gently" : "Steady for now";
+  return cat;
 }
 
 // Every way of eating they can pick instead. Nothing blocked is ever in this list. more: tucked under "More options".
@@ -109,7 +118,7 @@ export function choices(p, n, cat) {
 export function makeGoal(p, pick) {
   const n = numbers(p), cat = category(p, n), ours = recommend(p, n, cat), list = choices(p, n, cat);
   const wanted = (pick && list.find((c) => c.mode === pick)) || ours, t = targets(p, n, cat, wanted), rules = rulesFor(p);
-  return { numbers: n, category: cat, mode: t.mode, rate: wanted.rate, suggested: ours.mode, targets: t, rules, reason: reason(p, n, cat), steer: steer(p, n, cat), choices: list,
+  return { numbers: n, category: cat, mode: t.mode, rate: wanted.rate, suggested: ours.mode, targets: t, rules, title: headline(p, n, cat), reason: reason(p, n, cat), steer: steer(p, n, cat), choices: list,
     show: { kcal: t.kcal != null && !t.hidden && !rules.hideNumbers, protein: t.kcal != null && !t.hidden && !rules.hideNumbers && rules.proteinTarget, bodyFat: n.fat != null && rules.bodyRatings && !rules.hideNumbers } };
 }
 // The same thing as the record that gets saved.

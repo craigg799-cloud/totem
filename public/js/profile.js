@@ -48,13 +48,15 @@ export function getProfile() {
 export function saveProfile(change) {
   const next = merge(getProfile(), change), bad = problems("totem:profile", next);
   if (bad.length) return { ok: false, problems: bad, profile: getProfile() };
-  if (!writeJSON("profile", next)) return { ok: false, problems: [{ path: "", message: "This phone wouldn't save that. Its storage may be full or switched off." }], profile: next };
+  if (!writeJSON("profile", next)) return { ...NO_ROOM, profile: next };
   return { ok: true, problems: [], profile: next };
 }
 
-export function getGoal() { const g = readJSON("goal"); return g && !problems("totem:goal", g).length ? g : null; }
-export function saveGoal(goal) {
-  const next = { id: "goal", version: 1, source: { kind: "engine" }, ...goal }, bad = problems("totem:goal", next);
-  if (bad.length) return { ok: false, problems: bad };
-  return writeJSON("goal", next) ? { ok: true, problems: [], goal: next } : { ok: false, problems: [{ path: "", message: "This phone wouldn't save that. Its storage may be full or switched off." }] };
-}
+// The goal and the plan are worked out by the engine, and saved whole or not at all.
+const NO_ROOM = { ok: false, problems: [{ path: "", message: "This phone wouldn't save that. Its storage may be full or switched off." }] };
+const load = (key) => { const g = readJSON(key); return g && !problems("totem:" + key, g).length ? g : null; };
+function save(key, value) { const next = { id: key, version: 1, source: { kind: "engine" }, ...value }, bad = problems("totem:" + key, next); return bad.length ? { ok: false, problems: bad } : writeJSON(key, next) ? { ok: true, problems: [], [key]: next } : NO_ROOM; }
+export const getGoal = () => load("goal");
+export const saveGoal = (goal) => save("goal", goal);
+export const getPlan = () => load("plan");
+export const savePlan = (plan) => save("plan", plan);

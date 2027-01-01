@@ -2,11 +2,15 @@
 // Every answer is saved as it's given, so closing the app halfway loses nothing.
 import { readJSON, writeJSON } from "./keys.js";
 import { all, get, put } from "./log.js";
-import { getGoal, getProfile, saveGoal, saveProfile } from "./profile.js";
+import { getGoal, getProfile, saveGoal, savePlan, saveProfile } from "./profile.js";
 import { ageFrom, today } from "./dates.js";
 import { SAFETY } from "./safety.js";
+import { personOf } from "./engine/person.js";
+import { goalRecord, makeGoal } from "./engine/goal.js";
+import { choosePlan } from "./engine/programmes.js";
+import { hasPlus } from "./plus.js";
 
-export const STEPS = ["welcome", "goal", "about", "size", "tape", "training"];
+export const STEPS = ["welcome", "goal", "about", "size", "tape", "training", "week", "food", "health", "result"];
 export const QUESTIONS = STEPS.filter((s) => s !== "welcome" && s !== "result");
 
 const saved = () => readJSON("start") || {};
@@ -15,7 +19,19 @@ export const stepNow = () => (STEPS.includes(saved().step) ? saved().step : "wel
 export const setStep = (step) => writeJSON("start", { ...saved(), step });
 export const after = (step) => STEPS[STEPS.indexOf(step) + 1] || null;
 export const before = (step) => STEPS[STEPS.indexOf(step) - 1] || null;
-export const finish = () => writeJSON("start", { ...saved(), step: STEPS[STEPS.length - 1], done: true, on: saved().on || today() });
+
+// Everything the answers add up to. pick is set when someone chose their own way of eating.
+export function workOut(pick) {
+  const goal = getGoal()?.goal || "health", p = personOf(getProfile(), goal, latestBody()), answer = makeGoal(p, pick ?? undefined);
+  return { person: p, answer, plan: choosePlan(p, answer.mode, hasPlus("programmes")) };
+}
+export const perWeek = (p) => (p.level === "Beginner" ? Math.min(4, p.days) : p.days);                 // beginners never get more than four lifting days
+// Saves the goal and the plan. Skipping every question still ends here, with a plan that works.
+export function finish(pick) {
+  const { person, answer, plan } = workOut(pick), on = today();
+  saveGoal({ ...goalRecord(answer, person.goal, on, person.weight) }); savePlan({ programmeId: plan.id, best: plan.best, startedOn: on, perWeek: perWeek(person) });
+  return writeJSON("start", { ...saved(), step: "result", done: true, on: saved().on || on });
+}
 
 const fine = { ok: true, problems: [] }, no = (message, path = "") => ({ ok: false, problems: [{ path, message }] });
 const choiceOfGoal = (goal) => saveGoal({ category: "Start now, measure later", mode: "noNumbers", startedOn: today(), ...(getGoal() || {}), goal });
@@ -59,4 +75,11 @@ export const SAVE = {
     const known = Object.fromEntries(Object.entries(lifts || {}).filter(([, l]) => l.kg != null && l.reps != null));
     return saveProfile({ training: { ...(experience ? { experience } : {}), ...(days ? { days } : {}), ...(minutes ? { minutes } : {}), ...(kit ? { kit } : {}), ...(lifts ? { lifts: known } : {}) } });
   },
+  week({ pattern, job, nights, checkInDay, rota }) {
+    if (pattern === "shifts" && rota && (!Number.isInteger(rota.on) || !Number.isInteger(rota.off))) return no("Days on and days off should be whole numbers.", "rota");
+    return saveProfile({ week: { ...(pattern ? { pattern } : {}), ...(job ? { job } : {}), nights: !!nights && pattern === "shifts", ...(checkInDay != null ? { checkInDay } : {}), rota: pattern === "shifts" ? rota || null : null } });
+  },
+  food: ({ diets, allergens, otherAllergy, never, cuisines, cookMinutes, budget, shop }) => saveProfile({ food: { ...(diets ? { diets } : {}), ...(allergens ? { allergens } : {}), otherAllergy: (otherAllergy || "").trim().slice(0, 80), never: [...new Set((never || "").split(",").map((x) => x.trim().toLowerCase().slice(0, 40)).filter(Boolean))], ...(cuisines ? { cuisines } : {}), ...(cookMinutes ? { cookMinutes } : {}), ...(budget ? { budget } : {}), shop: shop || "" } }),
+  health: ({ flags, sore, cleared }) => saveProfile({ health: { ...(flags ? { flags } : {}), ...(sore ? { sore } : {}), cleared: !!cleared } }),
+  result: () => fine,
 };

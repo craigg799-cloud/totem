@@ -49,6 +49,7 @@ Phones keep saved data per address, so people on the old one have to bring their
 - `js/data/exercises.js` and `js/data/equipment.js`: the exercise library and the kit list. `js/library.js` picks what someone can do with their kit, level and sore spots, and finds swaps
 - `js/lifts.js`: animations for exercises only the public app has. The rest come from the shared `js/figure3d.js`
 - `js/onboarding.js`: the questions in order and what saving each one does. `js/screens/onboarding.js` has the screens
+- `js/result.js`: the words on the result screen
 - `js/figure.js`: draws the bronze figure. `js/units.js`: pounds, feet and inches, on screen only
 - `js/backup.js`: the backup file, and a restore that can be undone. `js/screens/backup.js` has its sheets
 - `js/address.js`: spots someone still on an old address, so the app can show them how to bring their log across

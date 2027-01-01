@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { phone } from "./helpers.js";
 import { all, openLog } from "../js/log.js";
-import { getGoal, getProfile } from "../js/profile.js";
+import { getGoal, getPlan, getProfile } from "../js/profile.js";
 import { after, before, finish, isDone, latestBody, SAVE, setStep, stepNow, STEPS } from "../js/onboarding.js";
 import { height, inToCm, lbToKg, typed, weight } from "../js/units.js";
 
@@ -11,7 +11,7 @@ const thisYear = new Date().getFullYear();
 
 test("skipping every question leaves a working profile", async () => {
   await fresh(); for (const s of STEPS) assert.ok(SAVE[s]({}).ok, s); finish();
-  assert.ok(isDone()); assert.deepEqual([getProfile().training.days, getProfile().training.kit, getGoal()], [3, "gym", null]); assert.equal(all("measurements").length, 0);
+  assert.ok(isDone()); assert.deepEqual([getProfile().training.days, getProfile().training.kit, getGoal().mode, getPlan().programmeId], [3, "gym", "noNumbers", "foundations"]); assert.equal(all("measurements").length, 0);
 });
 
 test("closing the app halfway picks up where it stopped, answers and all", async () => {
