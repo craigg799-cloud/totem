@@ -2,6 +2,7 @@
 // checkedBy stays empty until the dietitian and the physio or coach have signed off. `python3 tools/build_public.py --launch` refuses to build until it's filled.
 const DIETITIAN = { reviewer: "dietitian", checkedBy: "" };
 const COACH = { reviewer: "physio or coach", checkedBy: "" };
+const GP = { reviewer: "GP, nurse or pharmacist", checkedBy: "" };
 
 export const SAFETY = {
   minAge: { value: 16, source: "The app's minimum age, decided 1 January 2027", ...COACH },
@@ -20,6 +21,9 @@ export const SAFETY = {
   // The most meals a planned week has of each. The fish limits are for anyone who is or might become pregnant, and we hold everybody to them.
   weekMost: { oily: 2, tuna: 3, red: 4, cured: 2, source: "nhs.uk, fish and shellfish: two portions of oily fish a week. Red and processed meat is a house line, from the NHS's 70 g a day", checkedOn: "2027-01-01", ...DIETITIAN },
   leftovers: { days: 2, riceDays: 1, source: "food.gov.uk: eat leftovers within 48 hours, and cooked rice within 24", checkedOn: "2027-01-01", ...DIETITIAN },
+  // Home readings, as [top, bottom]. Either number over its line counts. Nothing here names an illness or touches anyone's medicine: it only says when to show someone.
+  bloodPressure: { high: [135, 85], over80: [145, 85], veryHigh: [180, 120], low: [90, 60], pregnant: [140, 90], source: "nhs.uk, high blood pressure: 135/85 or higher at home. British Heart Foundation: 180/120 is severe, 90/60 to 120/80 is usual, under 145/85 at home over 80. NICE NG133: 140/90 in pregnancy", checkedOn: "2027-01-01", ...GP },
+  restingHeart: { usual: [60, 100], low: 40, oneOff: 120, source: "nhs.uk, how do I check my pulse: most adults are 60 to 100, and fit people can be 40 to 60. Under 40 or over 100 on average is a house line for a GP chat", checkedOn: "2027-01-01", ...GP },
   salt: { most: 6, highBloodPressure: 5, source: "NHS: no more than 6 g a day. 5 is a house line for anyone with high blood pressure", ...DIETITIAN },
 };
 

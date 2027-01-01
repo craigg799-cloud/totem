@@ -281,6 +281,18 @@ add({
 });
 
 add({
+  "$id": "totem:healthDay",
+  "allOf": [{ "$ref": "totem:record" }],
+  "required": ["on"],
+  "properties": {
+    "on": { "$ref": "totem:record#/$defs/day" },
+    "bpm": { "type": "integer", "minimum": 25, "maximum": 220, "description": "Resting heart rate" },
+    "sleepHours": { "type": "number", "minimum": 0, "maximum": 20 },
+    "bp": { "type": "array", "maxItems": 12, "items": { "type": "object", "required": ["sys", "dia"], "additionalProperties": false, "properties": { "sys": { "type": "integer", "minimum": 50, "maximum": 260 }, "dia": { "type": "integer", "minimum": 30, "maximum": 160 } } } }
+  }
+});
+
+add({
   "$id": "totem:checkIn",
   "allOf": [{ "$ref": "totem:record" }],
   "required": ["weekOf", "sessions", "energy"],

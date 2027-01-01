@@ -14,6 +14,7 @@ import { drawWeight, weightSection } from "./weight.js";
 import { drawTape, onRefresh as onTape, ratingCard, tapeSection } from "./tape.js";
 import { movesSection, onMoves } from "./moves.js";
 import { checkInsSection } from "./past.js";
+import { healthSection } from "./health.js";
 import { feelWord, setLine } from "./words.js";
 
 // Best clean sets on the big lifts and the bodyweight moves, strongest evidence first.
@@ -23,8 +24,8 @@ function bestsSection(s) {
 }
 let more = false;
 export function html() {
-  const s = now(), all = [...s.sessions].reverse(); if (!all.length) return `<h1>Progress</h1><p class="lead">Two sessions from now, this page gets interesting.</p>${part(potentialSection, s)}${part(weightSection, s)}${part(tapeSection, s)}${part(ratingCard, s)}${part(movesSection, s)}`;
-  return `<h1>Progress</h1>${part(totemSection, s)}${part(weekLine, s)}${part(potentialSection, s)}
+  const s = now(), all = [...s.sessions].reverse(); if (!all.length) return `<h1>Progress</h1><p class="lead">Two sessions from now, this page gets interesting.</p>${part(potentialSection, s)}${part(healthSection, s)}${part(weightSection, s)}${part(tapeSection, s)}${part(ratingCard, s)}${part(movesSection, s)}`;
+  return `<h1>Progress</h1>${part(totemSection, s)}${part(weekLine, s)}${part(potentialSection, s)}${part(healthSection, s)}
     ${part(bestsSection, s)}${part(weightSection, s)}${part(tapeSection, s)}${part(ratingCard, s)}${part(movesSection, s)}
     <section><h2>Sessions</h2><p class="quiet">${plural(all.length, "session")}, ${plural(all.reduce((n, x) => n + x.sets.length, 0), "set")}</p>${(more ? all : all.slice(0, 12)).map((x) => `<button class="line-row" data-act="past-open" data-id="${esc(x.id)}"><span><b>${esc(x.title || "Session")}</b><small>${shortDay(x.on)}${x.express ? ", short version" : ""}</small></span><span class="quiet">${plural(x.sets.length, "set")}</span></button>`).join("")}${all.length > 12 && !more ? `<button class="btn plain wide" data-act="past-more">Show them all</button>` : ""}</section>${part(checkInsSection, s)}`;
 }

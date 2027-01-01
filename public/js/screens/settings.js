@@ -17,6 +17,7 @@ import { canSee } from "./plus.js";
 import { appVersion } from "./feedback.js";
 import { onTesters } from "./testers.js";
 import { allowed, setShown, shown, ghost, setGhost } from "./potential.js";
+import { healthSettings } from "./health.js";
 import { now } from "../state.js";
 
 export const look = () => read("look") || "auto";
@@ -51,6 +52,7 @@ export function html() {
   return `<h1>Settings</h1>
     <section><h2>Your answers</h2><p class="quiet">Change any of them. Your plan is worked out again, and your log stays as it is.</p>${answers().map(([step, name, sub]) => row("set-answer", name, sub || "Not answered yet", `data-step="${step}"`)).join("")}
       ${p.training.kit === "gym" ? "" : row("set-kit", "Extra kit", p.training.equipment.length ? join(p.training.equipment.map(kitName)) : "Bench, bands, rings and so on")}</section>
+    <section><h2>Your health</h2><p class="quiet">It lives here and on Progress. It never changes a workout.</p>${healthSettings()}</section>
     <section><h2>How it looks</h2><div class="chips" role="group" aria-label="Look">${[["auto", "Same as my phone"], ["light", "Light"], ["dark", "Dark"]].map(([v, n]) => `<button class="mini${l === v ? " on" : ""}" aria-pressed="${l === v}" data-act="set-look" data-v="${v}">${n}</button>`).join("")}</div>
       <label class="switch"><span><b>Hide weight and calories</b><small>Show habits and strength instead</small></span><input type="checkbox" role="switch" data-on="set-hide"${p.privacy.hideNumbers ? " checked" : ""}></label>
       ${allowed(now()) ? `<label class="switch"><span><b>Your body, your potential</b><small>The bronze figure in your shape, on Progress</small></span><input type="checkbox" role="switch" data-on="set-figure"${shown() ? " checked" : ""}></label>${shown() ? `<label class="switch"><span><b>Ghost outline</b><small>A thin line round where you were before</small></span><input type="checkbox" role="switch" data-on="set-ghost"${ghost() ? " checked" : ""}></label>` : ""}` : ""}</section>

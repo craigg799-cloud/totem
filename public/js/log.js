@@ -8,8 +8,9 @@ import { problems } from "./schema.js";
 export const STORES = {
   sessions: "totem:session", measurements: "totem:measurement", readiness: "totem:readiness", dayLogs: "totem:dayLog", scans: "totem:scan",
   postureTests: "totem:postureTest", checkIns: "totem:checkIn", checklists: "totem:checklist", mealPlans: "totem:mealPlan", shoppingLists: "totem:shoppingList",
+  healthDays: "totem:healthDay",
 };
-const NAMES = Object.keys(STORES), KEEP = "keep", DB_VERSION = 1;     // "keep" holds the copy made just before a restore
+const NAMES = Object.keys(STORES), KEEP = "keep", DB_VERSION = 2;     // "keep" holds the copy made just before a restore
 const memory = Object.fromEntries(NAMES.map((n) => [n, new Map()]));
 let db = null, queue = [], flushing = null, listeners = [];
 const known = (store) => { if (!STORES[store]) throw new Error("No store called " + store); };

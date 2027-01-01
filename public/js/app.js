@@ -16,6 +16,7 @@ import * as list from "./screens/list.js";
 import * as progress from "./screens/progress.js";
 import * as store from "./screens/store.js";
 import * as settings from "./screens/settings.js";
+import { onHealth } from "./screens/health.js";
 
 addIcons({
   today: '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>', train: '<path d="M6 8v8M3 10v4M18 8v8M21 10v4M6 12h12"/>', eat: '<path d="M7 3v7a2 2 0 0 0 4 0V3M9 12v9M17 3c-2 1-3 4-3 7h3zm0 7v11"/>', list: '<path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/>',
@@ -48,7 +49,7 @@ addEventListener("popstate", (e) => { if (isDone() && !document.querySelector(".
 settings.applyLook();
 const { where } = await openLog();                          // finishes any write that was cut short last time
 if (where === "queue") setTimeout(() => toast(catchingUp() ? "Still opening your log. Give it a moment." : "This browser is short on storage. Save a backup after you train."), 800);
-for (const s of Object.values(SCREENS)) s.onRefresh?.(show);
+for (const s of Object.values(SCREENS)) s.onRefresh?.(show); onHealth(show);
 afterRestore(() => { reloadActive(); settings.applyLook(); fresh(); }); onFinish(() => go("today")); onLeave(() => go("today")); onDone(() => go("today")); onOtherCopy(() => document.body.classList.contains("is-home") && show());
 if (location.search) { history.replaceState({ tab }, "", location.pathname); if (tab !== "settings" && isDone()) write("tab", tab); }
 function start() {

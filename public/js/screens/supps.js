@@ -24,7 +24,7 @@ export function suppsSection(s) {
 }
 function list() {
   const s = now(), c = ctx(s), take = saved().take, all = listFor(c), row = (x) => { const no = stopFor(x, c).why; return `<button class="line-row${no ? " off" : ""}" data-act="supp-open" data-id="${x.id}"><span><b>${esc(x.name)}</b><small>${esc(no || x.for || x.why)}</small></span>${take.includes(x.id) && !no ? icon("tick", 22) : icon("next", 20)}</button>`; };
-  sheet(`<h2>Supplements</h2><p class="quiet">Sixty of them, sorted by what they're worth. Tap one to see how to take it.</p>${Object.entries(TIERS).map(([t, [name, about]]) => `<h3>${name}</h3><p class="quiet small">${about}</p>${all.filter((x) => x.tier === t).map(row).join("")}`).join("")}<p class="note">If you take medicine, are pregnant or have a health condition, ask your pharmacist before you start any of them. Tested in your sport? Only buy batch-tested products.</p>`, { label: "Supplements", kind: "tall" });
+  sheet(`<h2>Supplements</h2><p class="quiet">Sixty of them, sorted by what they're worth. Tap one to see how to take it.</p>${Object.entries(TIERS).map(([t, [name, about]]) => `<h3>${name}</h3><p class="quiet small">${about}</p>${all.filter((x) => x.tier === t).map(row).join("")}`).join("")}<p class="note">If you take medicine, are pregnant or have a health condition, ask your pharmacist before you start any of them. None of them takes the place of a medicine. Tested in your sport? Only buy batch-tested products.</p>`, { label: "Supplements", kind: "tall" });
 }
 function open(id) {
   const s = now(), x = supplement(id), c = ctx(s), st = stopFor(x, c), mine = saved().take.includes(id) && !st.why, d = dose(x, s), train = x.slot === "train", takes = ["A", "B"].includes(x.tier);
