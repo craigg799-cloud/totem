@@ -88,8 +88,8 @@ export function estimate(x, ex, { cleanOnly = false } = {}) {
 // ---- easy weeks
 // Same lifts, fewer sets, lighter, and plenty left in hand. House lines.
 export const DELOAD = { sets: 0.6, load: 0.9, minRir: 4 }, EVERY = { Beginner: 8, Intermediate: 6, Advanced: 5, Elite: 4 };       // every Nth week is easy
-export function easeOff(it, p, { sets = DELOAD.sets, load = DELOAD.load, minRir = DELOAD.minRir, why = "Easy week. Lighter on purpose, so the hard weeks can land." } = {}) {
-  const t = it.target, n = Math.max(1, Math.round(it.sets * sets)), time = it.type === "time";
-  return { ...it, sets: n, minRir: Math.max(it.minRir || 0, minRir), ...(it.back ? { back: { ...it.back, sets: Math.max(1, Math.round(it.back.sets * sets)) } } : {}),
+export function easeOff(it, p, { sets = DELOAD.sets, drop = 0, load = DELOAD.load, minRir = DELOAD.minRir, why = "Easy week. Lighter on purpose, so the hard weeks can land." } = {}) {
+  const t = it.target, less = (n) => Math.max(1, drop ? n - drop : Math.round(n * sets)), n = less(it.sets), time = it.type === "time";
+  return { ...it, sets: n, minRir: Math.max(it.minRir || 0, minRir), ...(it.back ? { back: { ...it.back, sets: less(it.back.sets) } } : {}),
     target: { ...t, kg: t.kg ? roundDown(it.ex, t.kg * load, p.units) : t.kg, reps: t.kg ? Math.min(t.reps, it.lo || t.reps) : Math.max(1, Math.round(t.reps * (time ? 0.8 : 0.7))), why } };
 }

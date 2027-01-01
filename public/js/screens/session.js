@@ -5,6 +5,7 @@ import { all, keepForGood, put } from "../log.js";
 import { exercise } from "../data/exercises.js";
 import { swapsFor } from "../library.js";
 import { afterSet, easeOff, feels, nextFor } from "../engine/progress.js";
+import { LIGHTER } from "../engine/readiness.js";
 import { dose as doseFor, isCompound } from "../engine/programmes.js";
 import { inWeek } from "../engine/today.js";
 import { stepDown, stepUp } from "../engine/loads.js";
@@ -23,7 +24,7 @@ export const onLeave = (fn) => { goHome = fn; };
 const where = () => ({ programmeId: A.programmeId, key: A.key });
 const asItem = (it) => ({ id: it.id, type: it.type, sets: it.sets, lo: it.lo, hi: it.hi, minRir: it.minRir, rest: it.rest, kg: it.target.kg, reps: it.target.reps, goes: it.target.goes, why: it.target.why, log: [], clean: null });
 export function begin(today) {
-  A = { key: today.key, name: today.name, programmeId: today.programmeId, express: !!today.express, deload: !!today.deload, day: now().day, startedAt: Date.now(), at: 0, items: today.items.map(asItem), rest: null };
+  A = { key: today.key, name: today.name, programmeId: today.programmeId, express: !!today.express, deload: !!today.deload, rough: !!today.rough, readiness: now().ready?.score ?? null, day: now().day, startedAt: Date.now(), at: 0, items: today.items.map(asItem), rest: null };
   held = null; save(); open();
 }
 export function open() { if (!active()) return goHome(); drawn = ""; document.body.className = "is-live"; stayAwake(true); tick(); render(); scrollTo(0, 0); }
@@ -34,7 +35,7 @@ const phase = () => { const it = item(); if (it.log.length >= it.sets) return is
 function render() {
   const s = now(), it = item(), ex = exOf(it), key = A.at + it.id, n = A.items.length, top = $("#top"), base = $("#base");
   top.hidden = false; base.hidden = false;
-  top.innerHTML = `<button class="icon-btn" data-act="live-home" aria-label="Back to Today. Your session stays open">${icon("back")}</button><div class="top-mid"><b>${esc(A.name)}</b><span class="quiet small">${A.deload ? "Easy week · " : A.express ? "Short version · " : ""}Move ${A.at + 1} of ${n} · <span id="live-time">${clock((Date.now() - A.startedAt) / 1000)}</span></span></div><button class="text-btn" data-act="live-end">Finish</button>`;
+  top.innerHTML = `<button class="icon-btn" data-act="live-home" aria-label="Back to Today. Your session stays open">${icon("back")}</button><div class="top-mid"><b>${esc(A.name)}</b><span class="quiet small">${A.deload ? "Easy week · " : A.rough ? "Lighter day · " : A.express ? "Short version · " : ""}Move ${A.at + 1} of ${n} · <span id="live-time">${clock((Date.now() - A.startedAt) / 1000)}</span></span></div><button class="text-btn" data-act="live-end">Finish</button>`;
   if (drawn !== key) {
     drawn = key;
     $("#main").innerHTML = `<div class="dots" role="img" aria-label="Move ${A.at + 1} of ${n}">${A.items.map((x, i) => `<i class="${x.log.length >= x.sets ? "on" : i === A.at ? "now" : ""}"></i>`).join("")}</div>
@@ -91,7 +92,7 @@ function logSet(feel) {
   read(); const it = item(), ex = exOf(it), s = now(), set = { exerciseId: it.id, kind: "work", feel, rir: feels(it.minRir)[feel].rir, at: Date.now(), ...(ex.start ? { kg: it.kg || 0 } : {}), ...(it.type === "time" ? { seconds: held ?? it.reps } : { reps: it.reps }) };
   it.log.push(set); held = null; buzz(30);
   if (it.log.length < it.sets) {
-    Object.assign(it, afterSet({ ...it, ex }, it, feel, it.goes, s.profile.units, A.deload));
+    Object.assign(it, afterSet({ ...it, ex }, it, feel, it.goes, s.profile.units, A.deload || A.rough));
     A.rest = { total: it.rest, end: Date.now() + it.rest * 1000 }; save(); return render();
   }
   if (isCompound(ex)) { save(); return render(); }
@@ -106,7 +107,7 @@ function pickSwap() {
   sheet(`<h2>Swap it for</h2><p class="quiet">These train the same muscles.</p>${list.map((e) => `<button class="pick-row" data-act="live-swap-to" data-id="${e.id}"><b>${esc(e.name)}</b><small>${"★".repeat(e.stars)} ${esc(e.feel)}</small></button>`).join("") || "<p>Nothing else fits your kit for this one.</p>"}`, { label: "Swap this move" });
 }
 function swapTo(id) {
-  const it = item(), s = now(), ex = exercise(id), fresh = doseFor({ sets: Math.max(1, it.sets - it.log.length), lo: it.type === "load" ? it.lo : 8, hi: it.type === "load" ? it.hi : 12, minRir: it.minRir }, ex, s.person), aimed = { ...fresh, target: nextFor(fresh, s.person, s.sessions, where()) }, next = asItem(A.deload ? { ...easeOff(aimed, s.person), sets: fresh.sets } : aimed);
+  const it = item(), s = now(), ex = exercise(id), fresh = doseFor({ sets: Math.max(1, it.sets - it.log.length), lo: it.type === "load" ? it.lo : 8, hi: it.type === "load" ? it.hi : 12, minRir: it.minRir }, ex, s.person), aimed = { ...fresh, target: nextFor(fresh, s.person, s.sessions, where()) }, next = asItem(A.deload || A.rough ? { ...easeOff(aimed, s.person, A.rough ? LIGHTER : {}), sets: fresh.sets } : aimed);
   if (it.log.length) { it.sets = it.log.length; it.left = true; A.items.splice(A.at + 1, 0, next); A.at++; } else A.items[A.at] = next; A.rest = null; A.hold = null; held = null; closeSheet(); save(); render();
 }
 function askEnd() {
@@ -119,7 +120,7 @@ function leave() { A = null; save(); held = null; stayAwake(false); closeSheet()
 // Saves the session and says what it changed.
 function finish() {
   const done = A.items.filter((x) => x.log.length), on = A.day, name = A.name, minutes = Math.max(1, Math.round((Date.now() - A.startedAt) / 60000)), first = !all("sessions").length; if (!done.length) { leave(); return goHome(); }
-  const record = { id: `${on}-${A.startedAt.toString(36)}`, version: 1, source: { kind: "user" }, on, programmeId: A.programmeId, sessionKey: A.key, title: name, minutes: Math.min(minutes, 600), express: A.express, ...(A.deload ? { deload: true } : {}), startedAt: A.startedAt,
+  const record = { id: `${on}-${A.startedAt.toString(36)}`, version: 1, source: { kind: "user" }, on, programmeId: A.programmeId, sessionKey: A.key, title: name, minutes: Math.min(minutes, 600), express: A.express, ...(A.deload ? { deload: true } : {}), ...(A.rough ? { roughDay: true } : {}), ...(A.readiness != null ? { readiness: A.readiness } : {}), startedAt: A.startedAt,
     sets: done.flatMap((x) => x.log.map((s) => (isCompound(exOf(x)) && x.clean !== null ? { ...s, clean: x.clean, fullRange: x.clean } : s))) };
   const r = put("sessions", record); if (!r.ok) return toast(r.problems[0].message); leave(); keepForGood(); summary(record, first, done);
 }

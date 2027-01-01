@@ -3,6 +3,7 @@ import { programme } from "../data/programmes.js";
 import { exercise } from "../data/exercises.js";
 import { addDays, daysBetween, mondayOf } from "../dates.js";
 import { fill, isCompound, short } from "./programmes.js";
+import { LIGHTER } from "./readiness.js";
 import { eased, easeOff, estimate, EVERY, nextFor, past } from "./progress.js";
 
 export const inWeek = (sessions, day) => { const from = mondayOf(day), to = addDays(from, 6); return sessions.filter((s) => s.on >= from && s.on <= to); };
@@ -34,11 +35,12 @@ export function weekKind({ plan, sessions, person: p, day, readiness7 = null }) 
 }
 
 // Today's session, filled in and with a target for every lift. minutes: 10, 15 or 20 for a short one.
-export function buildToday({ plan, goal, sessions, person: p, day, index, minutes, readiness7 }) {
+// ease: today's taps came out rough, so it's a lighter version of the same thing.
+export function buildToday({ plan, goal, sessions, person: p, day, index, minutes, readiness7, ease }) {
   const up = nextUp(plan, sessions, p), week = weekKind({ plan, sessions, person: p, day, readiness7 }), i = index ?? up.index, where = { programmeId: up.programme.id, key: up.programme.sessions[i].key };
   const aim = (it) => nextFor(it, p, sessions, where), full = fill(up.programme.sessions[i], p, { stage: up.stage, week: week.easy ? 1 : week.block, climb: up.programme.climb, mode: goal?.mode, aim }), s = minutes ? short(full, minutes) : full;
-  const items = s.items.map((it) => ({ ...it, target: aim(it) }));
-  return { ...s, index: i, programmeId: up.programme.id, programme: up.programme, week, deload: !!week.easy, items: week.easy ? items.map((it) => easeOff(it, p)) : items, ...(week.easy && !minutes ? { minutes: Math.round(s.minutes * 0.7) } : {}) };
+  const items = s.items.map((it) => ({ ...it, target: aim(it) })), rough = !!ease && !week.easy, lighter = week.easy ? items.map((it) => easeOff(it, p)) : rough ? items.map((it) => easeOff(it, p, LIGHTER)) : items;
+  return { ...s, index: i, programmeId: up.programme.id, programme: up.programme, week, deload: !!week.easy, rough, items: lighter, ...((week.easy || rough) && !minutes ? { minutes: Math.round(s.minutes * (rough ? 0.8 : 0.7)) } : {}) };
 }
 
 // What kind of day it is. Nobody is ever stopped from training, but rest is part of the plan and says so.

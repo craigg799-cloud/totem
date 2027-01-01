@@ -27,10 +27,10 @@ let tab = known(new URLSearchParams(location.search).get("tab")) || known(read("
 
 function show() {
   if (!isDone()) return showStep();
-  const s = SCREENS[tab], dock = ["today", "train"].includes(tab) || active(); document.body.className = `is-home on-${tab}${dock ? "" : " no-dock"}`;
+  const s = SCREENS[tab], dock = ["today", "train"].includes(tab) || active(); document.body.className = `is-home on-${tab}`;
   const top = $("#top"); top.hidden = false; $("#base").hidden = false;
   top.innerHTML = tab === "settings" ? `<button class="icon-btn" data-act="go-back" aria-label="Back">${icon("back")}</button><span class="wordmark grow">${SETTINGS.name}</span>` : `<span class="wordmark grow">${SETTINGS.name}</span><span class="offline" id="offline"${navigator.onLine ? " hidden" : ""}>Offline</span><button class="icon-btn" data-act="go" data-tab="settings" aria-label="Settings">${icon("gear")}</button>`;
-  $("#main").innerHTML = s.html(); $("#dock").hidden = !dock; $("#dock").innerHTML = dock ? today.dock() : "";
+  const row = dock ? today.dock() : ""; document.body.classList.toggle("no-dock", !row); $("#main").innerHTML = s.html(); $("#dock").hidden = !row; $("#dock").innerHTML = row;
   $("#tabs").innerHTML = TABS.map(([id, name]) => `<button data-act="go" data-tab="${id}"${id === tab ? ' aria-current="page"' : ""}>${icon(id, 22)}<span>${name}</span></button>`).join(""); s.draw?.();
 }
 const fresh = () => { show(); scrollTo(0, 0); };

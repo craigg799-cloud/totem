@@ -10,6 +10,7 @@ import { daysSinceBackup } from "../backup.js";
 import { arrive, figure, paint, spin, whenReady } from "../figure.js";
 import { movedCard } from "./backup.js";
 import { active, begin, open, weekDots } from "./session.js";
+import { onTaps, readyCard, stopCard } from "./ready.js";
 import { dose, join, load } from "./words.js";
 
 addIcons({ swap: '<path d="M4 8h13l-3-3M20 16H7l3 3"/>' });
@@ -18,13 +19,15 @@ addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); install = e
 const REST = [["A walk", "Twenty minutes, any pace. It helps your legs more than sitting does."], ["Loosen up", "Ten slow cat-cows, ten wall angels and a doorway stretch. Five minutes."], ["An early night", "Muscle gets built while you sleep. Give it half an hour more than usual."]];
 
 // The session on offer right now, short or full.
-export const offer = (s = now()) => buildToday({ plan: s.plan, goal: s.goal, sessions: s.sessions, person: s.person, day: s.day, minutes });
+// A very rough day starts from the 20-minute version, and the full one is a tap away.
+const chosen = (s) => minutes ?? (s.ready?.band === "swap" && s.ready.ease && s.person.minutes > 20 ? 20 : null);
+export const offer = (s = now()) => buildToday({ plan: s.plan, goal: s.goal, sessions: s.sessions, person: s.person, day: s.day, minutes: chosen(s) || undefined, readiness7: s.readiness7, ease: s.ready?.ease });
 
 const lifts = (t, u) => `<ol class="lifts">${t.items.map((it) => `<li><b>${esc(it.ex.name)}</b><span>${esc(dose(it))}${load(it.ex, it.target.kg, u) ? ` · ${esc(load(it.ex, it.target.kg, u))}` : ""}</span></li>`).join("")}</ol>`;
 // Why this is an easy week, in a sentence or two.
 const EASY = { planned: (n) => `${plural(n, "hard week")} in a row. Time to let it land.`, lifts: () => "A couple of your big lifts have dipped, which usually means you need a rest, not more work.", tired: () => "You've been running on empty, so this week gives some back." };
 const easyCard = (t) => (t.deload ? `<section class="card"><p class="kicker">Easy week</p><p>${EASY[t.week.easy](t.week.hard)} Same lifts, fewer sets, lighter weights. It counts as a kept week, and you'll come back stronger for it.</p></section>` : "");
-const times = () => `<div class="between timebar"><span class="quiet">Short on time?</span><div class="chips tight" role="group" aria-label="How long have you got?">${[10, 15, 20].map((m) => `<button class="mini${minutes === m ? " on" : ""}" aria-pressed="${minutes === m}" data-act="today-minutes" data-m="${m}">${m} min</button>`).join("")}</div></div>`;
+const times = (on) => `<div class="between timebar"><span class="quiet">Short on time?</span><div class="chips tight" role="group" aria-label="How long have you got?">${[10, 15, 20].map((m) => `<button class="mini${on === m ? " on" : ""}" aria-pressed="${on === m}" data-act="today-minutes" data-m="${m}">${m} min</button>`).join("")}</div></div>`;
 
 function installCard(s) {
   const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone; if (standalone || !s.sessions.length || readJSON("install")?.no) return "";
@@ -41,11 +44,12 @@ export function html() {
   const hero = (title, meta, label) => `<section class="hero"><div>${date}<h1 style="--long:${Math.max(...title.split(/[\s/]+/).map((w) => w.length))}">${esc(title)}</h1><p class="lead">${meta}</p></div>${figure("hero", label)}</section>`;
   const week = `<section class="between"><div><h3>This week</h3><p class="quiet">${d.week >= per ? "Kept. Nice work." : `${d.week} of ${plural(per, "session")}`}</p></div>${weekDots(d.week, per)}</section>`;
   let body;
+  if (s.ready?.stop && !A) return `${hero("Not today", "Get checked first. Training can wait.", "Your figure, at rest")}${stopCard()}${week}`;
   if (A) body = `${hero(A.name, "Still open. Pick up where you left off.", `${A.name}, in progress`)}<section class="card"><p><b>${plural(A.items.reduce((n, x) => n + x.log.length, 0), "set")} done</b>, ${plural(A.items.filter((x) => x.log.length < x.sets).length, "move")} to go.</p></section>`;
   else if (d.kind === "done") { const last = d.sessions.at(-1); body = `${hero("Done for today", `${esc(last.title || "Session")}, ${plural(last.sets.length, "set")}.`, "Your figure, with today's muscles lit")}<section class="card"><h3>Next up</h3><p>${esc(t.name)}. ${s.person.level === "Beginner" ? "Give yourself a day off first." : "It'll be here when you're ready."}</p></section>`; }
   else if (d.kind === "rest") { const [what, how] = REST[+s.day.slice(8) % REST.length]; body = `${hero("Rest day", d.why === "week" ? "You've done your sessions this week." : "You trained yesterday. This is when it pays off.", "Your figure, at rest")}<section class="card"><p class="kicker">One thing for today</p><h3>${what}</h3><p>${how}</p></section><section class="card"><h3>Next up: ${esc(t.name)}</h3>${lifts(t, u)}</section>`; }
   else body = `${hero(t.name, `${t.items.length} moves, about ${t.minutes} minutes`, `Today's muscles: ${join([...new Set(t.items.flatMap((i) => i.ex.muscles.main))].map((m) => m.replace("_", " ")))}`)}
-    ${easyCard(t)}${times()}${minutes ? "<p><b>A short one counts the same.</b> The biggest moves first, and the rest will keep.</p>" : ""}<section class="card">${lifts(t, u)}</section>
+    ${easyCard(t)}${readyCard(s, t.deload)}${times(chosen(s))}${chosen(s) ? "<p><b>A short one counts the same.</b> The biggest moves first, and the rest will keep.</p>" : ""}<section class="card">${lifts(t, u)}</section>
     ${d.first ? `<section class="first"><h2>Your log is empty. That's the point.</h2><p>${s.person.weight ? "First weights are light guesses." : "First weights are very light guesses, because we don't know your size yet."} Tell us if they're too light, spot on or too heavy, and we'll set the rest.</p></section>` : ""}`;
   return `${movedCard()}${body}${week}${tomorrowCard(s)}${installCard(s)}${backupCard(s)}`;
 }
@@ -59,7 +63,8 @@ function tomorrowCard(s) {
 }
 
 export function dock() {
-  const s = now(), A = active(), d = dayKind(s), t = offer(s), row = (a, b, act, words, gold = true) => `<div class="dock-txt"><b>${esc(a)}</b><span>${esc(b)}</span></div><button class="btn${gold ? " gold" : ""}" data-act="${act}">${words}</button>`;
+  const s = now(), A = active(), d = dayKind(s), t = offer(s); if (s.ready?.stop && !A) return "";
+  const row = (a, b, act, words, gold = true) => `<div class="dock-txt"><b>${esc(a)}</b><span>${esc(b)}</span></div><button class="btn${gold ? " gold" : ""}" data-act="${act}">${words}</button>`;
   if (A) return row(A.name, "In progress", "today-open", "Carry on");
   if (d.kind === "train") return row(t.name, `${t.minutes} min`, "today-start", "Start");
   return row(d.kind === "done" ? "Next: " + t.name : t.name, d.kind === "done" ? "When you're ready" : "Rest is part of it", "today-start", "Train anyway", false);
@@ -74,7 +79,7 @@ export function draw() {
 let refresh = () => {};
 export const onRefresh = (fn) => { refresh = fn; };
 on({
-  "today-start": () => { const t = offer(); minutes = null; begin(t); }, "today-open": open, "today-minutes": (d) => { minutes = minutes === +d.m ? null : +d.m; refresh(); },
+  "today-start": () => { const t = offer(); minutes = null; begin(t); }, "today-open": open, "today-minutes": (d) => { minutes = chosen(now()) === +d.m ? 0 : +d.m; refresh(); },
   "today-install": async () => { const e = install; install = null; await e?.prompt(); refresh(); }, "today-no-install": () => { writeJSON("install", { no: true }); refresh(); }, "today-tomorrow": () => { ahead = true; refresh(); $("#tomorrow")?.scrollIntoView({ block: "center" }); }, "today-later": () => { writeJSON("nudge", { on: now().day }); refresh(); },
 });
-document.addEventListener("backed-up", () => refresh());
+document.addEventListener("backed-up", () => refresh()); onTaps(() => refresh());

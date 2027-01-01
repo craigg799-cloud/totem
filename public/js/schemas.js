@@ -200,7 +200,9 @@ add({
     "on": { "$ref": "totem:record#/$defs/day" },
     "sleep": { "$ref": "totem:record#/$defs/tap" }, "energy": { "$ref": "totem:record#/$defs/tap" },
     "soreness": { "$ref": "totem:record#/$defs/tap" }, "stress": { "$ref": "totem:record#/$defs/tap" },
-    "pain": { "type": "array", "items": { "$ref": "totem:record#/$defs/joint" } }
+    "pain": { "type": "array", "items": { "$ref": "totem:record#/$defs/joint" } },
+    "asPlanned": { "type": "boolean", "description": "They asked for the full session anyway" },
+    "chest": { "type": "boolean", "description": "Chest pain or feeling faint was ticked today" }
   }
 });
 
