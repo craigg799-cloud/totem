@@ -1,0 +1,10 @@
+// The evening card works bedtime back from the morning, and a night shift gets its own help.
+const { serve, launch, PHONE, check, done } = require("./kit.cjs");
+(async () => {
+  const site = await serve({ "/": "dist" }), b = await launch(), bad = [], c = await b.newContext({ ...PHONE, viewport: { width: 360, height: 740 } }), p = await c.newPage(); p.setDefaultTimeout(6000); p.on("pageerror", (e) => bad.push(e.message)); const text = (q = "#main") => p.textContent(q);
+  await p.clock.install({ time: new Date("2027-01-05T18:30:00") }); await p.clock.resume(); await p.goto(site.url); await p.click("[data-act=ask-skip-all]"); await p.waitForSelector("#tomorrow"); await p.click("[data-act=sleep-up]"); await p.fill("#up", "06:30"); await p.click(".sheet [data-act=sleep-set]");
+  check("bedtime is worked back from the morning", /13:15Last coffee21:15Phone down22:15Lights out/.test((await text("#tomorrow")).replace(/\s+/g, " ").replace(/> </g, "")), (await text("#tomorrow")).slice(-140)); await p.reload(); await p.waitForSelector("#tomorrow"); check("and remembered", /06:30/.test(await text("#tomorrow")));
+  await p.evaluate(async () => { (await import("/js/profile.js")).saveProfile({ health: { flags: ["pregnant"] } }); }); await p.click(".tabs [data-tab=eat]"); await p.click(".tabs [data-tab=today]"); check("no coffee line for anyone who should go easy on it", !/coffee/i.test(await text("#tomorrow")) && /22:15/.test(await text("#tomorrow")));
+  await p.click(".tabs [data-tab=train]"); await p.click(".day-row >> nth=0"); await p.click("[data-act=day-night]"); await p.click(".tabs [data-tab=today]"); check("a night shift gets its own card, and no bedtime", /Night shift tonight/.test(await text()) && !/Lights out/.test(await text())); await p.clock.setFixedTime(new Date("2027-01-06T12:00:00")); await p.click(".tabs [data-tab=eat]"); await p.click(".tabs [data-tab=today]"); check("and the day after does too", /Back from nights/.test(await text()));
+  check("no errors", !bad.length, bad.slice(0, 3).join(" | ")); await b.close(); site.close(); done();
+})().catch((e) => { console.error(String(e).slice(0, 700)); process.exit(1); });
