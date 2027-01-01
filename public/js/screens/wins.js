@@ -10,7 +10,7 @@ import { buzz } from "../timer.js";
 import { now } from "../state.js";
 import { weekDots } from "./session.js";
 
-let refresh = () => {}; export const onWins = (fn) => { refresh = fn; };
+let refresh = () => {}; export const onWins = (fn) => { refresh = fn; }; document.addEventListener("habit", () => { if (document.body.classList.contains("is-home")) refresh(); });
 // "2 of 3 sessions", and how many weeks they've kept. The total only ever goes up.
 export function weekLine(s) {
   const k = streak(s), done = k.now.done, per = s.plan.perWeek, total = k.run > 1 && k.run === k.kept ? `${plural(k.run, "week")} kept in a row.` : [k.run > 1 && `${plural(k.run, "week")} in a row.`, k.kept && `${plural(k.kept, "week")} kept in all.`].filter(Boolean).join(" ");

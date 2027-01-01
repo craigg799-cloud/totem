@@ -2,8 +2,8 @@
 let sound = null, lock = null;
 const wake = () => { try { sound ||= new (globalThis.AudioContext || globalThis.webkitAudioContext)(); if (sound.state === "suspended") sound.resume(); } catch (e) {} };
 document.addEventListener("pointerdown", wake, { passive: true });                     // phones only allow sound after a tap
-export function chime(notes = [880, 880, 1320]) {
-  try { wake(); notes.forEach((f, i) => { const o = sound.createOscillator(), g = sound.createGain(), t = sound.currentTime + i * 0.3; o.frequency.value = f; o.connect(g); g.connect(sound.destination); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.3, t + 0.02); g.gain.exponentialRampToValueAtTime(0.001, t + 0.26); o.start(t); o.stop(t + 0.28); }); } catch (e) {}
+export function chime(notes = [880, 880, 1320], loud = 0.3) {
+  try { wake(); notes.forEach((f, i) => { const o = sound.createOscillator(), g = sound.createGain(), t = sound.currentTime + i * 0.3; o.frequency.value = f; o.connect(g); g.connect(sound.destination); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(loud, t + 0.02); g.gain.exponentialRampToValueAtTime(0.001, t + 0.26); o.start(t); o.stop(t + 0.28); }); } catch (e) {}
 }
 export const buzz = (pattern = [300, 120, 300]) => { try { navigator.vibrate?.(pattern); } catch (e) {} };
 export async function stayAwake(on) {

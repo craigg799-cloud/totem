@@ -68,7 +68,7 @@ let ahead = false;
 function tomorrowCard(s) {
   const evening = new Date().getHours() >= 16; if (!evening && !ahead) return `<button class="text-btn left" data-act="today-tomorrow">What's tomorrow?</button>`;
   const day = addDays(s.day, 1), d = dayKind({ ...s, day }), t = buildToday({ plan: s.plan, goal: s.goal, sessions: s.sessions, person: s.person, day, index: d.index, minutes: d.short ? 20 : undefined, readiness7: s.readiness7, skills: hasPlus("skills") }), kit = [...new Set(t.items.flatMap((i) => i.ex.equipment))].map(kitName);
-  return `<section class="card" id="tomorrow"><p class="kicker">Tomorrow, ${shortDay(day)}</p>${d.kind !== "train" ? `<h3>${AWAY[d.why][0]}</h3><p>Nothing to pack. Next up is ${esc(d.next)}.</p>` : `<h3>${esc(t.name)}, about ${t.minutes} minutes</h3><p>${s.person.kit === "gym" ? "Training kit, shoes, water and a towel in the bag tonight." : kit.length ? `Have these handy: ${esc(join(kit).toLowerCase())}.` : "No kit needed. Just a bit of floor."}</p>`}</section>`;
+  return `<section class="card" id="tomorrow"><p class="kicker">Tomorrow, ${shortDay(day)}</p>${d.kind !== "train" ? `<h3>${AWAY[d.why][0]}</h3><p>Nothing to pack. Next up is ${esc(d.next)}.</p>` : `<h3>${esc(t.name)}, about ${t.minutes} minutes</h3><p>${s.person.kit === "gym" ? "Training kit, shoes, water and a towel in the bag tonight." : kit.length ? `Have these handy: ${esc(join(kit).toLowerCase())}.` : "No kit needed. Just a bit of floor."}</p>`}<button class="text-btn left" data-act="breathe" data-id="sleep">Five minutes to switch off before bed</button></section>`;
 }
 
 export function dock() {

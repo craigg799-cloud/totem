@@ -8,6 +8,7 @@ export const HABITS = [
   { id: "water", name: "Six glasses of water", why: "More on hot days and training days.", days: 5 },
   { id: "daylight", name: "Ten minutes of daylight", why: "Soon after you wake up, whatever time that is. It sets your body clock.", days: 5 },
   { id: "veg", name: "Veg or fruit at two meals", why: "Frozen counts. So does a tin.", days: 5 },
+  { id: "breathe", name: "Two minutes of slow breathing", why: "It settles you after a hard day. Any session under Train, Breathing counts.", days: 3 },
 ];
 export const habit = (id) => HABITS.find((h) => h.id === id) || null;
 // Where to start, by how they're eating.
