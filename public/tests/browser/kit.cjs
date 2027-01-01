@@ -16,12 +16,12 @@ exports.serve = (folders, asked = []) => new Promise((ready) => {
 });
 const ARGS = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--no-sandbox", "--disable-background-networking", "--disable-component-update", "--disable-sync", "--no-first-run"];
 exports.PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: "en-GB", timezoneId: "Europe/London" };
-exports.launch = () => chromium.launch({ executablePath: process.env.CHROME, args: ARGS });
+exports.launch = (more = []) => chromium.launch({ executablePath: process.env.CHROME, args: [...ARGS, ...more] });
 exports.launchKept = (dir) => chromium.launchPersistentContext(dir, { executablePath: process.env.CHROME, args: ARGS, ...exports.PHONE });
-// A copy of the built app with the posture scan in it. The scanner's files are small stand-ins, so the checks don't need Google's model. Gives the folder, as serve() wants it.
+// A copy of the built app with the posture scan in it. The scanner's files are small stand-ins, so the checks don't need Google's model: give each a size, or the real thing. Gives the folder, as serve() wants it.
 exports.withScan = (files = { "engine.js": 30000, "engine.wasm": 90000, "pose.task": 60000 }) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "totem-scan-")), at = (f) => path.join(dir, f), edit = (f, from, to) => fs.writeFileSync(at(f), fs.readFileSync(at(f), "utf8").replace(from, to)); fs.cpSync(path.join(ROOT, "dist"), dir, { recursive: true }); fs.rmSync(at("scan"), { recursive: true, force: true }); fs.mkdirSync(at("scan"));
-  const list = Object.entries(files).map(([name, size]) => { const data = crypto.randomBytes(size); fs.writeFileSync(at(`scan/${name}`), data); return [name, size, crypto.createHash("sha256").update(data).digest("hex")]; }), pack = { v: list[0][2].slice(0, 10), engine: "made-up", model: list.at(-1)[0], files: list };
+  const list = Object.entries(files).map(([name, what]) => { const data = typeof what === "number" ? crypto.randomBytes(what) : what; fs.writeFileSync(at(`scan/${name}`), data); return [name, data.length, crypto.createHash("sha256").update(data).digest("hex")]; }), pack = { v: list[0][2].slice(0, 10), engine: "made-up", model: list.at(-1)[0], files: list };
   edit("js/scan/pack.js", /PACK = [^]*;/, `PACK = ${JSON.stringify(pack)};`); edit("sw.js", /const SCAN = ".*?"/, `const SCAN = "tp-scan-${pack.v}"`); return { dir: path.relative(ROOT, dir), pack, edit, gone: () => fs.rmSync(dir, { recursive: true, force: true }) };
 };
 let failed = 0;

@@ -18,6 +18,7 @@ import { appVersion } from "./feedback.js";
 import { onTesters } from "./testers.js";
 import { allowed, setShown, shown, ghost, setGhost } from "./potential.js";
 import { healthSettings } from "./health.js";
+import { PACK } from "../scan/pack.js";
 import { now } from "../state.js";
 
 export const look = () => read("look") || "auto";
@@ -33,14 +34,14 @@ function answers() {
 }
 const EXTRA = ["bench", "incline_bench", "barbell", "rack", "plates", "ez_bar", "kettlebells", "doorway_bar", "dip_bars", "rings", "parallettes", "long_band", "light_band", "mini_band", "box", "nordic_strap"];
 // The privacy note, in full. Every line is something the app really does, and the tests hold it to them.
-export const PRIVACY = ["Everything you log lives on this phone. There's no account, and we can't see it.", "No pictures are ever saved or sent. This version doesn't use your camera at all.", "There are no ads, no trackers and no analytics.",
+export const PRIVACY = ["Everything you log lives on this phone. There's no account, and we can't see it.", PACK ? "No pictures are ever saved or sent. The posture scan uses your camera live, on this phone, and keeps only the numbers." : "No pictures are ever saved or sent. This version doesn't use your camera at all.", "There are no ads, no trackers and no analytics.",
   "The company that hosts the app sees the usual web address records when you download or update it, like any website.", "We only receive something when you choose to send it, like feedback.", "Because we don't have a copy, we can't get your data back if you lose your phone. Save a backup now and then.", "You can delete everything at any time in Settings."];
 function privacy() { sheet(`<h2>Your data stays with you</h2><ul class="dotted">${PRIVACY.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>`, { label: "Privacy" }); }
 // Names and links the licences ask for. The links open in the browser: the app itself never connects to them.
 function sources() {
   const link = (to, words) => `<a href="${to}" target="_blank" rel="noopener noreferrer">${words}</a>`;
   sheet(`<h2>Where our numbers come from</h2><ul class="dotted"><li><b>Food.</b> Most of it is from Germany's national food tables: Max Rubner-Institut (2025), ${link("https://doi.org/10.25826/Data20251217-134202-0", "Bundeslebensmittelschlüssel 4.0")}, under ${link("https://creativecommons.org/licenses/by/4.0/", "CC BY 4.0")}. We kept a few hundred foods, gave them everyday names and worked out calories the way UK labels do. The rest is from the US Department of Agriculture's FoodData Central.</li>
-    <li><b>Supplements and health.</b> The NHS, the Food Standards Agency and sports nutrition reviews. Each supplement names its own.</li><li><b>The figure.</b> Body shapes from the MakeHuman project, which gave them to everyone (CC0).</li></ul><p class="quiet small">Your packet is always more exact than a table. Brands differ, and recipes change.</p>`, { label: "Where our numbers come from" });
+    <li><b>Supplements and health.</b> The NHS, the Food Standards Agency and sports nutrition reviews. Each supplement names its own.</li><li><b>The figure.</b> Body shapes from the MakeHuman project, which gave them to everyone (CC0).</li>${PACK ? `<li><b>The posture scan.</b> Google's MediaPipe Pose Landmarker finds the points on your body. It runs on your phone, from files kept in this app, under the ${link("scan/LICENSE.txt", "Apache 2.0 licence")}.</li>` : ""}</ul><p class="quiet small">Your packet is always more exact than a table. Brands differ, and recipes change.</p>`, { label: "Where our numbers come from" });
 }
 function wipeSheet() {
   sheet(`<h2>Delete everything?</h2><p>This wipes every session, number and setting on this phone. We can't undo it. Save a backup first?</p><button class="btn gold wide" data-act="backup">Save a backup</button><button class="btn wide" data-act="set-wipe-go">Delete everything</button><button class="btn plain wide" data-act="close-sheet">Keep it</button>`, { label: "Delete everything" });

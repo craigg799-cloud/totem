@@ -5,7 +5,7 @@ import { SETTINGS } from "../settings.js";
 import { hasPlus, setTester } from "../plus.js";
 import { canSee } from "./plus.js";
 
-// What each switch opens, in the words a tester would use. The scan history waits for the scanner.
+// What each switch opens, in the words a tester would use. The scan history isn't here: it waits until the scanner has passed its test on real phones.
 export const OPENS = { recipes: ["All 200 recipes", "And a week of meals, on Eat"], autoShop: ["The shopping list that fills itself", "From the week's meals"], programmes: ["Every programme", "On Train"], weeklyPlan: ["Your week, rewritten", "After every check-in"], checklist: ["Three small habits, not one", "And a fresh list each week"], skills: ["Every step of the skill trees", "On Train"], figure: ["Your figure past 12 weeks", "On Progress"] };
 let taps = 0, last = 0, refresh = () => {}; export const onTesters = (fn) => { refresh = fn; };
 const fixed = (k) => SETTINGS.plus[k] === true;                                       // already on for everyone, so there's nothing to switch
