@@ -13,6 +13,7 @@ import { arrive, figure, paint, spin, whenReady } from "../figure.js";
 import { movedCard } from "./backup.js";
 import { active, begin, open } from "./session.js";
 import { due } from "../checkin.js";
+import { hasPlus } from "../plus.js";
 import { onTaps, readyCard, stopCard } from "./ready.js";
 import { onWins, weekLine, winsCard } from "./wins.js";
 import { dose, join, load } from "./words.js";
@@ -25,7 +26,7 @@ const REST = [["A walk", "Twenty minutes, any pace. It helps your legs more than
 // The session on offer right now, short or full.
 // A very rough day starts from the 20-minute version, and the full one is a tap away.
 const chosen = (s) => minutes ?? ((s.ready?.band === "swap" && s.ready.ease && s.person.minutes > 20) || dayKind(s).short ? 20 : null);
-export const offer = (s = now()) => buildToday({ plan: s.plan, goal: s.goal, sessions: s.sessions, person: s.person, day: s.day, minutes: chosen(s) || undefined, readiness7: s.readiness7, ease: s.ready?.ease });
+export const offer = (s = now()) => buildToday({ plan: s.plan, goal: s.goal, sessions: s.sessions, person: s.person, day: s.day, minutes: chosen(s) || undefined, readiness7: s.readiness7, ease: s.ready?.ease, skills: hasPlus("skills") });
 
 const lifts = (t, u) => `<ol class="lifts">${t.items.map((it) => `<li><b>${esc(it.ex.name)}</b><span>${esc(dose(it))}${load(it.ex, it.target.kg, u) ? ` · ${esc(load(it.ex, it.target.kg, u))}` : ""}</span></li>`).join("")}</ol>`;
 // Why this is an easy week, in a sentence or two.
@@ -65,7 +66,7 @@ export function html() {
 let ahead = false;
 function tomorrowCard(s) {
   const evening = new Date().getHours() >= 16; if (!evening && !ahead) return `<button class="text-btn left" data-act="today-tomorrow">What's tomorrow?</button>`;
-  const day = addDays(s.day, 1), d = dayKind({ ...s, day }), t = buildToday({ plan: s.plan, goal: s.goal, sessions: s.sessions, person: s.person, day, index: d.index, minutes: d.short ? 20 : undefined, readiness7: s.readiness7 }), kit = [...new Set(t.items.flatMap((i) => i.ex.equipment))].map(kitName);
+  const day = addDays(s.day, 1), d = dayKind({ ...s, day }), t = buildToday({ plan: s.plan, goal: s.goal, sessions: s.sessions, person: s.person, day, index: d.index, minutes: d.short ? 20 : undefined, readiness7: s.readiness7, skills: hasPlus("skills") }), kit = [...new Set(t.items.flatMap((i) => i.ex.equipment))].map(kitName);
   return `<section class="card" id="tomorrow"><p class="kicker">Tomorrow, ${shortDay(day)}</p>${d.kind !== "train" ? `<h3>${AWAY[d.why][0]}</h3><p>Nothing to pack. Next up is ${esc(d.next)}.</p>` : `<h3>${esc(t.name)}, about ${t.minutes} minutes</h3><p>${s.person.kit === "gym" ? "Training kit, shoes, water and a towel in the bag tonight." : kit.length ? `Have these handy: ${esc(join(kit).toLowerCase())}.` : "No kit needed. Just a bit of floor."}</p>`}</section>`;
 }
 

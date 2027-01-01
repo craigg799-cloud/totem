@@ -82,11 +82,12 @@ function trim(items, minutes) {
 }
 
 // A whole session for this person: the slots in order, as many as their time allows. stage 1 is after the first month of a linear programme.
-export function fill(session, p, { stage = 0, week = 1, climb = false, minutes = p.minutes, mode, aim } = {}) {
+export function fill(session, p, { stage = 0, week = 1, climb = false, minutes = p.minutes, mode, aim, step } = {}) {
   const rules = rulesFor(p), have = kitOf(p), used = new Set(), items = [];
   const slots = session.slots.map((s) => (stage && s.then ? { ...s, ...s.then } : s));
   for (const [i, raw] of slots.entries()) {
     let sets = raw.sets + (climb && i < Math.min(week, 4) - 1 ? 1 : 0); if (mode === "deficit") sets = Math.min(sets, 3);
+    const skill = raw.tree && step?.(raw.tree); if (skill && !used.has(skill.id)) { used.add(skill.id); items.push({ ...skill, slot: i }); continue; }      // on Bar and Floor, the next step on each skill tree
     const pick = choose(raw, p, have, used); if (!pick) continue; const ex = graduate(pick, raw, p, have, used, aim);
     const it = { ...dose({ ...raw, sets }, ex, p, rules), slot: i };
     if (raw.more && minutesOf([...items, it]) > minutes + 2) continue;

@@ -28,7 +28,8 @@ export const reloadActive = () => { A = readJSON("active") || null; };
 export const onLeave = (fn) => { goHome = fn; };
 
 const where = () => ({ programmeId: A.programmeId, key: A.key, day: A.day });
-const asItem = (it) => ({ id: it.id, type: it.type, sets: it.sets, lo: it.lo, hi: it.hi, minRir: it.minRir, rest: it.rest, kg: it.target.kg, reps: it.target.reps, goes: it.target.goes, why: it.target.why, log: [], clean: null, ...(it.back ? { back: it.back } : {}) });
+const asItem = (it) => ({ id: it.id, type: it.type, sets: it.sets, lo: it.lo, hi: it.hi, minRir: it.minRir, rest: it.rest, kg: it.target.kg, reps: it.target.reps, goes: it.target.goes, why: it.target.why, log: [], clean: null, ...(it.back ? { back: it.back } : {}), ...(it.skill ? { skill: true } : {}) });
+const asks = (it) => isCompound(exOf(it)) || !!it.skill;                       // the big lifts and the skill steps get "Was it clean?"
 const total = (it) => it.sets + (it.back?.sets || 0) + (it.shot ? 1 : 0), backing = (it) => !!it.back && it.log.length >= it.sets && it.log.length < it.sets + it.back.sets;      // shot: one go at a best, after the planned sets
 export function begin(today) {
   A = { key: today.key, name: today.name, programmeId: today.programmeId, express: !!today.express, deload: !!today.deload, rough: !!today.rough, back: !!today.back, readiness: now().ready?.score ?? null, day: now().day, startedAt: Date.now(), at: 0, items: today.items.map(asItem), rest: null };
@@ -38,7 +39,7 @@ export function begin(today) {
 export function open() { if (!active()) return goHome(); drawn = ""; document.body.className = "is-live"; stayAwake(true); tick(); render(); scrollTo(0, 0); }
 
 // What the card at the bottom is for right now.
-const phase = () => { const it = item(); if (it.warm && !it.log.length) return "warm"; if (it.offer) return "offer"; if (it.log.length >= total(it)) return isCompound(exOf(it)) && it.clean === null && !it.left ? "clean" : "done"; if (A.rest) return "rest"; if (A.hold) return "hold"; return it.type === "time" && held === null ? "ready" : "set"; };
+const phase = () => { const it = item(); if (it.warm && !it.log.length) return "warm"; if (it.offer) return "offer"; if (it.log.length >= total(it)) return asks(it) && it.clean === null && !it.left ? "clean" : "done"; if (A.rest) return "rest"; if (A.hold) return "hold"; return it.type === "time" && held === null ? "ready" : "set"; };
 
 function render() {
   const s = now(), it = item(), ex = exOf(it), key = A.at + it.id, n = A.items.length, top = $("#top"), base = $("#base");
@@ -110,7 +111,7 @@ function logSet(feel, leftOver) {
     Object.assign(it, afterSet({ ...it, ex }, it, feel, it.goes, s.profile.units, A.deload || A.rough));
     A.rest = { total: it.rest, end: Date.now() + it.rest * 1000 }; save(); return render();
   }
-  if (isCompound(ex)) { save(); return render(); }
+  if (asks(it)) { save(); return render(); }
   onward();
 }
 function onward() {                                                            // to the next move that still has sets to do, or to the end
@@ -149,7 +150,7 @@ function summary(record, first, done, bests) {
   const next = done.map((x) => { const ex = exercise(x.id), t = nextFor({ ...x, ex }, s.person, s.sessions, { programmeId: record.programmeId, key: record.sessionKey }); return `<li><b>${esc(ex.name)}</b><span>${esc([load(ex, t.kg, u), ex.type === "time" ? secs(t.reps) : ""].filter(Boolean).join(", ") || `${t.reps} reps`)}</span><small class="quiet">${esc(t.why)}</small></li>`; }).join("");
   const won = earned(s, record.id), badge = won.block || won.level ? `<div class="won">${won.block ? totemArt(won.block.n, 0, { fresh: true, height: 250 }) : ""}<div><p class="kicker">${won.block ? "Your Totem's grown" : "New level"}</p><h2>${won.block ? won.block.now.name : won.level}</h2>${won.level ? `<p><b>You're ${won.level} now.</b> Three patterns, two clean days each. Nobody gave you that.</p>` : `<p>${won.block.next ? `Next: ${won.block.next.name}.` : "All twelve."} This one's yours for good.</p>`}</div></div>` : "";
   $("#main").innerHTML = `<section class="counts"><p class="kicker">${esc(record.title)}</p><h1 tabindex="-1">${first ? "First one done." : "That counts."}</h1><p class="lead">${plural(record.sets.length, "set")} in ${plural(record.minutes, "minute")}. ${week >= per ? "That's your week kept." : `${week} of ${per} this week.`}</p>${weekDots(week, per)}
-    ${first ? "<p>You turned up, and you've got numbers to build on. That's the hardest one out of the way.</p>" : ""}${badge}${won.milestones.length ? `<ul class="bests">${won.milestones.map((m) => `<li>${icon("flag", 20)}<b>${esc(m.name)}</b><span>Milestone</span></li>`).join("")}</ul>` : ""}${bests.length ? `<h2>${bests.length > 1 ? "New bests" : "New best"}</h2><ul class="bests">${bests.map((b) => `<li>${icon("star", 20)}<b>${esc(b.ex.name)}</b><span>${bestLine(b.now, b.ex, u)}</span></li>`).join("")}</ul>` : ""}<h2>Next time</h2><ul class="next">${next}</ul></section><div class="ask-foot"><button class="btn gold wide" data-act="live-close">Done</button></div>`;
+    ${first ? "<p>You turned up, and you've got numbers to build on. That's the hardest one out of the way.</p>" : ""}${badge}${won.steps.length + won.milestones.length ? `<ul class="bests">${won.steps.map((x) => `<li>${icon("star", 20)}<b>${esc(x.ex.name)}</b><span>Step passed</span></li>`).join("")}${won.milestones.map((m) => `<li>${icon("flag", 20)}<b>${esc(m.name)}</b><span>Milestone</span></li>`).join("")}</ul>` : ""}${bests.length ? `<h2>${bests.length > 1 ? "New bests" : "New best"}</h2><ul class="bests">${bests.map((b) => `<li>${icon("star", 20)}<b>${esc(b.ex.name)}</b><span>${bestLine(b.now, b.ex, u)}</span></li>`).join("")}</ul>` : ""}<h2>Next time</h2><ul class="next">${next}</ul></section><div class="ask-foot"><button class="btn gold wide" data-act="live-close">Done</button></div>`;
   $("h1").focus({ preventScroll: true }); scrollTo(0, 0);
 }
 export const weekDots = (done, per) => `<div class="week" role="img" aria-label="${done} of ${per} sessions this week">${Array.from({ length: Math.max(per, done) }, (_, i) => `<i class="${i < done ? "on" : ""}">${i < done ? icon("tick", 18) : ""}</i>`).join("")}</div>`;

@@ -40,10 +40,10 @@ export function totem(score, kept, any) {
 }
 
 // ---- firsts worth remembering, each with the day it happened
-export function milestones(sessions, p, { weightOn = () => p.weight, weeks = [], body = true } = {}) {
+export function milestones(sessions, p, { weightOn = () => p.weight, weeks = [], body = true, step = null } = {}) {
   const out = [], once = (id, name, on) => { if (on) out.push({ id, name, on }); }, first = (f) => sessions.find((s) => s.sets.some((x) => x.clean === true && f(x, s)))?.on;
   once("one", "First session", sessions[0]?.on); for (const n of [10, 25, 50, 100, 250, 500]) once(`n${n}`, `${n} sessions`, sessions[n - 1]?.on);
-  once("pushup", "First full push-up", first((x) => x.exerciseId === "push-up" && x.reps >= 1)); once("pullup", "First pull-up", first((x) => CHINS.includes(x.exerciseId) && x.reps >= 1)); once("easy", "First easy week", sessions.find((s) => s.deload)?.on);
+  once("pushup", "First full push-up", first((x) => x.exerciseId === "push-up" && x.reps >= 1)); once("pullup", "First pull-up", first((x) => CHINS.includes(x.exerciseId) && x.reps >= 1)); if (step) once("step", "First skill step", step); once("easy", "First easy week", sessions.find((s) => s.deload)?.on);
   if (body) { once("squat1", "Squat your bodyweight", first((x, s) => x.exerciseId === "barbell-squat" && weightOn(s.on) && x.kg >= weightOn(s.on))); once("dead15", "Deadlift one and a half times your bodyweight", first((x, s) => x.exerciseId === "deadlift" && weightOn(s.on) && x.kg >= 1.5 * weightOn(s.on))); }
   let run = 0; for (const w of weeks) { if (w.state === "kept") run++; else if (w.state === "thin") run = 0; if (w.state === "kept" && [4, 12, 26, 52].includes(run)) once(`run${run}`, `${run} weeks kept in a row`, w.monday); }
   const seen = new Set(); return out.filter((m) => !seen.has(m.id) && seen.add(m.id)).sort((a, b) => (a.on < b.on ? -1 : a.on > b.on ? 1 : 0));

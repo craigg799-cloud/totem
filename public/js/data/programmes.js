@@ -13,13 +13,13 @@ export const MOVES = {
   curl: list("dumbbell-curl hammer-curl"), curl2: list("preacher-curl hammer-curl dumbbell-curl"), triceps: list("rope-pushdown overhead-extension diamond-push-up chair-dip"), triceps2: list("skull-crusher overhead-extension diamond-push-up chair-dip"),
   quads: list("leg-extension sissy-squat wall-sit"), hams: list("leg-curl nordic-curl single-leg-rdl glute-bridge"), calves: list("calf-raise single-leg-calf-raise"), calves2: list("seated-calf-raise single-leg-calf-raise calf-raise"),
   carry: list("farmers-carry suitcase-carry"), trunk: list("dead-bug plank"), trunk2: list("hanging-knee-raise hollow-hold plank dead-bug"), side: list("side-plank suitcase-carry dead-bug"), balance: list("step-up single-leg-rdl heel-walk"),
-  bodyPush: list("push-up counter-push-up"), bodyPull: list("chin-up inverted-row band-row one-arm-row"), bodyPull2: list("inverted-row band-row db-row one-arm-row"), bodyLegs: list("atg-split-squat bodyweight-squat split-squat step-up box-squat"), bodyLegs2: list("cossack-squat step-up bodyweight-squat wall-sit"), hang: list("dead-hang shoulder-dislocate"), bodyOver: list("pike-push-up decline-push-up counter-push-up"), bodyHinge: list("single-leg-rdl glute-bridge"),
+  bodyPush: list("push-up counter-push-up"), bodyPull: list("chin-up inverted-row band-row one-arm-row"), bodyPull2: list("inverted-row band-row db-row one-arm-row"), bodyLegs: list("atg-split-squat bodyweight-squat split-squat step-up box-squat"), bodyLegs2: list("cossack-squat step-up bodyweight-squat wall-sit"), hang: list("dead-hang shoulder-dislocate"), bodyOver: list("pike-push-up counter-push-up decline-push-up"), bodyHinge: list("single-leg-rdl glute-bridge"),
   walk: list("easy-walk"), spine: list("cat-cow"), hips: list("leg-swing"), shoulders: list("wall-angels shoulder-dislocate"), hamstretch: list("hamstring-stretch"), birdDog: list("bird-dog cat-cow"),
 };
 
 // s("squat", 3, 8, 12): three sets of 8 to 12. rir: reps to leave in hand. more: only when there's time. then: what it becomes after the first month.
-// back: lighter sets after one top set, as a share of its weight. secs: a hold or a walk, in seconds.
-const s = (move, sets, lo, hi = lo, o = {}) => ({ moves: MOVES[move], sets, lo, hi, minRir: o.rir ?? 2, ...(o.more ? { more: true } : {}), ...(o.back ? { back: o.back } : {}), ...(o.secs ? { secs: o.secs } : {}), ...(o.then ? { then: { moves: MOVES[o.then[0]], sets: o.then[1], lo: o.then[2], hi: o.then[3] } } : {}), ...(o.focus ? { focus: o.focus } : {}) });
+// tree: the skill tree this slot follows. back: lighter sets after one top set, as a share of its weight. secs: a hold or a walk, in seconds.
+const s = (move, sets, lo, hi = lo, o = {}) => ({ moves: MOVES[move], sets, lo, hi, minRir: o.rir ?? 2, ...(o.more ? { more: true } : {}), ...(o.back ? { back: o.back } : {}), ...(o.secs ? { secs: o.secs } : {}), ...(o.then ? { then: { moves: MOVES[o.then[0]], sets: o.then[1], lo: o.then[2], hi: o.then[3] } } : {}), ...(o.focus ? { focus: o.focus } : {}), ...(o.tree ? { tree: o.tree } : {}) });
 const day = (key, name, ...slots) => ({ key, name, slots });
 const top = (move, sets = 2, o = {}) => s(move, 1, 4, 6, { rir: 1, back: { sets, lo: 6, hi: 10, share: 0.88 }, ...o });
 const more = { more: true };
@@ -49,8 +49,8 @@ export const PROGRAMMES = [
     day("a", "Walk and loosen", s("walk", 1, 0, 0, { secs: [600, 1200], rir: 4 }), s("spine", 2, 8, 10, { rir: 4 }), s("shoulders", 2, 8, 10, { rir: 4 }), s("hips", 2, 8, 10, { rir: 4 })),
     day("b", "Walk and reach", s("walk", 1, 0, 0, { secs: [600, 1200], rir: 4 }), s("birdDog", 2, 6, 8, { rir: 4 }), s("shoulders", 2, 8, 10, { rir: 4 }), s("hamstretch", 2, 0, 0, { secs: [20, 30], rir: 4 }))]),
   P("bar-and-floor", "Bar and Floor", "skills", 1, [2, 3, 4, 5, 6], "free", 12, ANY, "Your own bodyweight, a bar if you have one, and a floor. Each move has a harder one waiting behind it.", [
-    day("a", "Bar and Floor A", s("bodyPush", 3, 8, 15), s("bodyPull", 3, 5, 10), s("bodyLegs", 3, 8, 15), s("trunk2", 3, 8, 12), s("bodyHinge", 3, 8, 12)),
-    day("b", "Bar and Floor B", s("hang", 3, 0, 0, { secs: [20, 40] }), s("bodyLegs2", 3, 8, 12), s("bodyOver", 3, 6, 12), s("bodyPull2", 3, 8, 12), s("side", 3, 8, 12))]),
+    day("a", "Bar and Floor A", s("bodyPush", 3, 8, 15, { tree: "push" }), s("bodyPull", 3, 5, 10, { tree: "pull" }), s("bodyLegs", 3, 8, 15, { tree: "legs" }), s("trunk2", 3, 8, 12, { tree: "core" }), s("bodyHinge", 3, 8, 12)),
+    day("b", "Bar and Floor B", s("hang", 3, 0, 0, { secs: [20, 40], tree: "mobility" }), s("bodyLegs2", 3, 8, 12), s("bodyOver", 3, 6, 12), s("bodyPull2", 3, 8, 12), s("side", 3, 8, 12))]),
   P("yorkshire", "Yorkshire Base", "linear", 3, [3], "plus", 12, ["strong", "big"], "A few big lifts, three days a week, five clean reps at a time. The base everything else stands on.", [
     day("a", "Base A", s("squat", 3, 5, 5, { rir: 1 }), s("press", 3, 5, 5, { rir: 1 }), s("row", 3, 5, 5, { rir: 1 }), s("calves", 2, 10, 15), s("trunk2", 2, 8, 12, more)),
     day("b", "Base B", s("squat", 3, 5, 5, { rir: 2 }), s("overhead", 3, 5, 5, { rir: 1 }), s("hinge", 2, 5, 5, { rir: 2 }), s("pulldown", 3, 5, 8), s("curl", 2, 8, 12, more))]),

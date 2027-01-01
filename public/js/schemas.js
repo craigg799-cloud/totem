@@ -377,6 +377,7 @@ add({
     "start": { "type": "object", "description": "rel: how its best usually compares with the main lift of its kind. The first weight comes from it", "required": ["line", "rel"], "properties": { "line": { "enum": ["squat", "hinge", "push", "overhead", "pull"] }, "rel": { "type": "number", "minimum": 0, "maximum": 2 }, "bodyweight": { "type": "boolean" } } },
     "dose": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "integer" }, "description": "Reps or seconds, for a move that isn't loaded" },
     "restClass": { "enum": ["heavy", "compound", "assist", "isolation", "pump", "skill"] },
+    "still": { "type": "boolean", "description": "No moving figure yet, so it shows the muscles instead" },
     "cues": { "type": "array", "minItems": 3, "maxItems": 4, "items": { "type": "string", "maxLength": 110 } },
     "feel": { "type": "string" },
     "range": { "enum": ["builds", "holds", "neutral"] },
@@ -441,6 +442,25 @@ add({
       }
     },
     "stageAfter": { "type": "integer" }, "climb": { "type": "boolean", "description": "Sets go up a little each week" }, "about": { "type": "string" }
+  }
+});
+
+add({
+  "$id": "totem:skill",
+  "allOf": [{ "$ref": "totem:record" }],
+  "required": ["tree", "step", "exerciseId", "stars", "standard", "tier"],
+  "properties": {
+    "tree": { "enum": ["push", "pull", "legs", "core", "mobility"] },
+    "step": { "type": "integer", "minimum": 1 },
+    "exerciseId": { "type": "string" },
+    "variant": { "type": "string" },
+    "stars": { "$ref": "totem:record#/$defs/stars" },
+    "tier": { "$ref": "totem:record#/$defs/tier" },
+    "standard": {
+      "type": "object", "required": ["sets"],
+      "properties": { "sets": { "type": "integer" }, "reps": { "type": "integer" }, "repsFemale": { "type": "integer" }, "seconds": { "type": "integer" }, "perSide": { "type": "boolean" } }
+    },
+    "pattern": { "enum": ["squat", "hinge", "push", "overhead", "pull"], "description": "Which strength pattern a step of three stars or more speaks for" }
   }
 });
 

@@ -28,7 +28,7 @@ test("every animation has an exercise, and every exercise an animation once the 
   const mod = await import("../../js/figure3d.js"), before = Object.keys(mod.LIFTS), added = addLifts(mod);
   assert.deepEqual([...before, ...added].filter((id) => !exercise(id)), []);
   const gymBatch = ["hack-squat", "seated-calf-raise", "flat-barbell-bench", "incline-barbell-bench", "cable-flye", "deadlift", "t-bar-row", "rear-delt-flye", "preacher-curl", "skull-crusher", "rope-pushdown"];   // these arrive with the owner's open gym request
-  assert.deepEqual(EXERCISES.map((e) => e.id).filter((id) => !mod.LIFTS[id] && !gymBatch.includes(id)), []);
+  assert.deepEqual(EXERCISES.filter((e) => !e.still).map((e) => e.id).filter((id) => !mod.LIFTS[id] && !gymBatch.includes(id)), []); assert.deepEqual(EXERCISES.filter((e) => e.still && mod.LIFTS[e.id]).map((e) => e.id), [], "take still off once one moves");
 });
 
 test("kit, level and sore joints all narrow what a plan can use", () => {

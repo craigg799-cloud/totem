@@ -52,7 +52,7 @@ function judge(item, x, st, goes, units) {
   const say = (to, reps, why, o = {}) => ({ kg: to, reps, why, misses: 0, ...o }), down = () => roundDown(ex, kg * 0.9, units);
   if (loaded && goes <= CALIBRATION && end.feel === "light") return say(leap(ex, kg, units, goes - 1), lo, "That was too light, so the weight goes up.");
   if (loaded && goes <= CALIBRATION && end.feel === "heavy" && kg) return say(stepDown(ex, kg, units, 2), lo, "That was too heavy, so the weight comes down.");
-  const big = isCompound(ex), ticked = same.every((s) => s.clean === true && s.fullRange !== false), no = same.some((s) => s.clean === false || s.fullRange === false);
+  const big = isCompound(ex) || !!item.skill, ticked = same.every((s) => s.clean === true && s.fullRange !== false), no = same.some((s) => s.clean === false || s.fullRange === false);
   if (no) return say(kg, lo, loaded ? "Same weight. Clean, full reps first." : "Same again. Clean, full reps first.", { misses: st?.misses || 0 });
   const held = same.every((s) => s.rir == null || s.rir >= minRir), top = topFor(item, kg, units), enough = same.length * 2 >= x.sets.length;
   if (worst >= hi) {

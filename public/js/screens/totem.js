@@ -5,6 +5,8 @@ import { THREE } from "../engine/levels.js";
 import { LEVELS, lines, loadFor, repLines } from "../engine/strength.js";
 import { roundDown } from "../engine/loads.js";
 import { exercise } from "../data/exercises.js";
+import { TREES } from "../data/skills.js";
+import { treeState } from "../engine/skills.js";
 import { totemArt } from "../totem.js";
 import { rank } from "../rank.js";
 import { now } from "../state.js";
@@ -32,5 +34,6 @@ on({
 // What a session just earned, compared with the moment before it: a block, a level or a milestone.
 export function earned(s, id) {
   const a = rank(s, s.sessions.filter((x) => x.id !== id)), b = rank(s), out = {}; if (b.totem.n > a.totem.n && s.sessions.length > 1) out.block = b.totem; if (b.index > a.index) out.level = b.level;
+  const was = s.sessions.filter((x) => x.id !== id); out.steps = TREES.flatMap((t) => { const x = treeState(t, was, s.person, true), y = treeState(t, s.sessions, s.person, true); return y.passed > x.passed ? [y.steps[y.passed - 1]] : []; });
   const had = new Set(a.milestones.map((m) => m.id)); out.milestones = b.milestones.filter((m) => !had.has(m.id) && m.id !== "one" && !m.id.startsWith("run")); return out;
 }

@@ -16,6 +16,7 @@ import { feelWord, setLine, stars } from "./words.js";
 import { offer } from "./today.js";
 import { daysSection, onDays } from "./days.js";
 import { onPlan } from "./programmes.js";
+import { skillsSection } from "./skills.js";
 
 addIcons({ turn: '<path d="M4 12a8 8 0 1 1 2.500 5.800"/><path d="M4 20v-4h4"/>' });
 const label = (m) => MUSCLES.find((x) => x.id === m)?.label || m;
@@ -29,6 +30,7 @@ export function html() {
   return `<h1>Train</h1>
     <section class="card"><p class="kicker">Your programme</p><h2>${esc(g.name)}</h2><p>${esc(g.about)}</p><p class="quiet">${up.done ? `${plural(up.done, "session")} done. ` : ""}Next: <b>${esc(t.name)}</b>, about ${t.minutes} minutes.</p>${t.deload ? `<p class="quiet">This is an easy week. Lighter on purpose.</p>` : t.week.hard ? `<p class="quiet">${plural(t.week.hard, "hard week")} behind you. ${t.week.until ? `Next easy week after ${t.week.until} more.` : "Next week is an easy one."}</p>` : ""}<button class="btn" data-act="prog-open" data-id="${g.id}">What's in it</button>${saved.picked && saved.best !== saved.programmeId && open(saved.best) ? '<button class="text-btn left" data-act="prog-best">Go back to our pick</button>' : ""}<button class="text-btn left" data-act="prog-list">See every programme</button></section>
     ${daysSection(s)}
+    ${skillsSection(s)}
     <section class="picker"><div class="between"><h2>Pick a muscle</h2><button class="btn small" data-act="lib-turn">${icon("turn", 20)} Turn round</button></div>${figure("lib-figure", "A bronze figure. Tap a muscle to see its exercises, or use the list below", "lib")}
       <label class="field"><span class="sr">Muscle</span><select data-on="lib-filter" data-f="muscle" id="lib-muscle"><option value="">Every muscle</option>${MUSCLES.map((m) => `<option value="${m.id}"${look.muscle === m.id ? " selected" : ""}>${esc(m.label)}</option>`).join("")}</select></label>
       <div class="filters">${select("kit", "Kit", [["mine", "My kit"], ["", "Any"]])}${select("stars", "Level", [["", "Any"], ["mine", "Up to mine"]])}${select("range", "Range", [["", "Any"], ["builds", "Builds it"], ["holds", "Holds it"]])}</div></section>
@@ -42,13 +44,13 @@ const facing = (m, turn) => { const back = MUSCLES.find((x) => x.id === m)?.view
 function choose(m) { look.muscle = m; look.all = false; const s = now(), cv = $("#lib-figure"), sel = $("#lib-muscle"); if (sel) sel.value = m; if (cv?._o) { Object.assign(cv._o, { light: m ? { [m]: 1 } : {}, focus: m, turn: m ? facing(m, cv._o.turn) : cv._o.turn }); paint(cv, cv._o); look.turn = cv._o.turn; } $("#lib-rows").innerHTML = rows(s); }
 
 // One exercise, in full.
-export function exerciseSheet(id) {
+export function exerciseSheet(id, top = "", foot = "") {
   const ex = exercise(id), s = now(), u = s.profile.units, have = kitOf(s.person), before = past(id, s.sessions).slice(-5).reverse(), swaps = swapsFor(id, s.person).slice(0, 4);
-  const d = sheet(`<h2>${esc(ex.name)}</h2><div class="between"><span class="quiet">${esc(ex.muscles.main.map(label).join(", "))}</span>${stars(ex.stars)}</div>${figure("ex-figure", `${ex.name}. ${ex.cues.join(" ")}`, "lib")}
+  const d = sheet(`<h2>${esc(ex.name)}</h2><div class="between"><span class="quiet">${esc(ex.muscles.main.map(label).join(", "))}</span>${stars(ex.stars)}</div>${top}${figure("ex-figure", `${ex.name}. ${ex.cues.join(" ")}`, "lib")}
     <ol class="steps">${ex.cues.map((c) => `<li>${esc(c)}</li>`).join("")}</ol><p><b>Feel it:</b> ${esc(ex.feel)}</p>
     <p class="quiet">${ex.equipment.length ? `You need: ${esc(ex.equipment.map(kitName).join(", ").toLowerCase())}${ex.bag && !have.has("dumbbells") ? ". A loaded backpack works too" : ""}.` : "No kit needed."}${ex.range === "builds" ? " It builds range as well as muscle." : ""}</p>
     ${before.length ? `<h3>Your last few</h3>${before.map((b) => `<div class="past"><span class="quiet">${shortDay(b.on)}</span><b>${esc(b.sets.map((x) => setLine(x, ex, u)).join(", "))}</b><small class="quiet">${esc(feelWord(ex, b.sets.at(-1).feel) || "")}</small></div>`).join("")}` : ""}
-    ${swaps.length ? `<h3>Instead of this</h3><div class="chips">${swaps.map((e) => `<button class="btn small" data-act="ex-open" data-id="${e.id}">${esc(e.name)}</button>`).join("")}</div>` : ""}`, { label: ex.name, kind: "tall" });
+    ${swaps.length ? `<h3>Instead of this</h3><div class="chips">${swaps.map((e) => `<button class="btn small" data-act="ex-open" data-id="${e.id}">${esc(e.name)}</button>`).join("")}</div>` : ""}${foot}`, { label: ex.name, kind: "tall" });
   const light = Object.fromEntries([...ex.muscles.helpers.map((m) => [m, 0.35]), ...ex.muscles.main.map((m) => [m, 1])]), build = buildOf(s.person, s.day);
   whenReady("ex-figure", (cv) => { if (hasMove(id)) move(cv, id, { build, light }); else { const o = { build, light, turn: -24 }; paint(cv, o); spin(cv, o); } }); return d;
 }

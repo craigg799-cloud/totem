@@ -3,6 +3,7 @@
 import { readJSON, writeJSON } from "./keys.js";
 import { all, changes, get, put } from "./log.js";
 import { higher, standing } from "./engine/levels.js";
+import { skillLevels } from "./engine/skills.js";
 import { getGoal, getPlan, getProfile, saveGoal, savePlan, saveProfile } from "./profile.js";
 import { addDays, ageFrom, today } from "./dates.js";
 import { SAFETY } from "./safety.js";
@@ -30,7 +31,7 @@ export function workOut(pick) {
 // The level they told us, or a higher one the log has shown since.
 let seen = { key: "", level: "Beginner" };
 export function shownLevel(p) {
-  const key = [changes(), p.weight, p.sex, p.age].join(); if (seen.key !== key) { const list = all("measurements").filter((m) => m.weightKg); seen = { key, level: standing(all("sessions"), p, { weightOn: (day) => (list.findLast((m) => m.on <= day) || list[0])?.weightKg }).level }; }
+  const key = [changes(), p.weight, p.sex, p.age].join(); if (seen.key !== key) { const list = all("measurements").filter((m) => m.weightKg); seen = { key, level: standing(all("sessions"), p, { skills: skillLevels(all("sessions"), p), weightOn: (day) => (list.findLast((m) => m.on <= day) || list[0])?.weightKg }).level }; }
   p.level = higher(p.level, seen.level); return p;
 }
 export const perWeek = (p) => (p.level === "Beginner" ? Math.min(4, p.days) : p.days);                 // beginners never get more than four lifting days

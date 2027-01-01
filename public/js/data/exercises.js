@@ -14,7 +14,7 @@ function add(pattern, id, name, muscles, equipment, stars, type, o, cues, feel) 
   EXERCISES.push({
     id, version: 1, source: SOURCE, name, pattern, muscles: { main: split(main), helpers: split(helpers) }, equipment: split(equipment), stars, type, ...(o.hand ? { perHand: true } : {}), ...(o.side ? { perSide: true } : {}), ...(o.bag ? { bag: true } : {}),
     ...(o.step ? { stepKg: o.step } : {}), ...(line ? { start: { line, rel, ...(from === 0 ? { bodyweight: true } : {}) } } : {}), restClass: o.rest || "isolation", cues, feel, range: o.range || "neutral", needsRange: split(o.needs), flags: split(o.flags),
-    swaps: { home: split(o.home), easier: split(o.easier), harder: split(o.harder) }, ...(DOSE[id] ? { dose: DOSE[id] } : {}),
+    swaps: { home: split(o.home), easier: split(o.easier), harder: split(o.harder) }, ...(DOSE[id] ? { dose: DOSE[id] } : {}), ...(o.still ? { still: true } : {}),
   });
 }
 
@@ -104,7 +104,7 @@ add("overhead", "overhead-press", "Dumbbell shoulder press", "front_delts side_d
   ["Seated or standing. Ribs down, glutes tight.", "Start at your shoulders and press to straight arms.", "Lower with control. Don't lean back."], "Shoulders, with your middle braced.");
 add("overhead", "barbell-press", "Standing barbell press", "front_delts side_delts; triceps traps upper_back abs", "barbell rack", 3, "load", { step: 2.5, start: ["overhead", 1], rest: "heavy", needs: "shoulder", flags: "shoulder neck wrist lower_back", home: "overhead-press pike-push-up", easier: "overhead-press" },
   ["Bar on your upper chest, hands just outside your shoulders.", "Brace, press up and move your head through at the top.", "Lower to your collarbones. No knee dip."], "Shoulders, and your whole trunk holding you still.");
-add("overhead", "pike-push-up", "Pike push-up", "front_delts; triceps side_delts chest upper_back", "", 3, "reps", { rest: "compound", flags: "shoulder wrist neck", easier: "decline-push-up push-up" },
+add("overhead", "pike-push-up", "Pike push-up", "front_delts; triceps side_delts chest upper_back", "", 3, "reps", { rest: "compound", flags: "shoulder wrist neck", easier: "decline-push-up push-up", harder: "raised-pike-push-up" },
   ["Hands shoulder width, hips high, legs as straight as you can.", "Lower the top of your head to just in front of your hands.", "Press the floor away and straighten your arms."], "The front of your shoulders.");
 add("isolation", "lateral-raise", "Lateral raise", "side_delts; traps", "dumbbells", 1, "load", { hand: 1, step: 1, start: ["overhead", .28], flags: "", bag: 0, rest: "isolation" },
   ["Slight bend in your elbows, and lead with them.", "Raise to shoulder height, no higher.", "Lower slowly. No swinging."], "The outside of your shoulders.");
@@ -214,6 +214,69 @@ add("mobility", "hamstring-stretch", "Seated hamstring stretch", "hamstrings; ca
   ["Sit tall with your legs straight, toes up.", "Lean forward from your hips with a long back.", "Stop at a stretch, never a sting."], "The backs of your thighs.");
 add("mobility", "pec-doorway-stretch", "Doorway chest stretch", "chest; front_delts biceps", "doorway", 1, "time", { side: 1, rest: "pump", range: "builds" },
   ["Arm out to the side, hand on the door frame.", "Step through and turn your chest away.", "Ribs down. Hold, then swap."], "Across your chest and the front of your shoulder.");
+
+// ---- steps on the skill trees. None of these has a moving figure yet, so they show the muscles instead
+const skill = (pattern, id, name, muscles, kit, stars, type, o, cues, feel) => add(pattern, id, name, muscles, kit, stars, type, { rest: "skill", still: 1, ...o }, cues, feel);
+skill("overhead", "raised-pike-push-up", "Pike push-up, feet raised", "front_delts triceps; side_delts traps upper_back", "chair", 3, "reps", { flags: "shoulder wrist neck", easier: "pike-push-up", harder: "wall-hspu-lowering" },
+  ["Feet on a chair or a step, hips high over your hands.", "Lower the top of your head towards the floor, elbows angled back.", "Push the floor away until your arms are straight."], "The fronts of your shoulders and your triceps.");
+skill("overhead", "wall-handstand", "Wall handstand hold", "front_delts traps; triceps side_delts abs", "wall", 3, "time", { flags: "shoulder wrist neck", easier: "raised-pike-push-up", harder: "wall-hspu-lowering" },
+  ["Hands a hand's width from the wall. Kick up, or walk your feet up it.", "Push tall through your shoulders, ribs down, glutes tight.", "Come down before your shape goes. Keep the space around you clear."], "Shoulders working to hold you tall, belly tight.");
+skill("overhead", "wall-hspu-lowering", "Wall handstand push-up, lowering only", "front_delts triceps; side_delts traps abs", "wall towel", 4, "reps", { flags: "shoulder wrist neck", easier: "raised-pike-push-up", harder: "wall-hspu" },
+  ["Handstand against the wall, a folded towel under your head.", "Take five seconds to lower until your head just touches it.", "Bend your knees, come down and reset. Never drop onto your head."], "Shoulders and triceps, all the way down.");
+skill("overhead", "wall-hspu", "Wall handstand push-up", "front_delts triceps; side_delts traps abs", "wall towel", 4, "reps", { flags: "shoulder wrist neck", easier: "wall-hspu-lowering", harder: "deficit-hspu" },
+  ["Towel down, belly tight, heels light on the wall.", "Lower under control until your head touches softly.", "Press to straight arms. Stop as soon as a rep slows right down."], "Shoulders and triceps, with your trunk braced.");
+skill("overhead", "deficit-hspu", "Handstand push-up, hands raised", "front_delts triceps; side_delts traps abs", "wall towel parallettes", 5, "reps", { flags: "shoulder wrist neck", home: "pike-push-up", easier: "wall-hspu" },
+  ["Hands on two low, solid bars, wall behind you, towel under your head.", "Lower until your head goes below your hands, as deep as you control.", "Press up without arching your back."], "Shoulders working through a long, deep range.");
+skill("pull", "pull-up-lowering", "Pull-up, slow lowering", "lats upper_back; biceps forearms abs", "pull_up_bar", 2, "reps", { flags: "elbow shoulder", home: "one-arm-row", easier: "inverted-row", harder: "chin-up pull-up" },
+  ["Step or jump up so your chin is over the bar.", "Take five seconds to lower, all the way to straight arms.", "Step back up for the next one. No kicking."], "Your lats and arms holding you back from dropping.");
+skill("pull", "chest-to-bar", "Chest-to-bar pull-up", "lats upper_back; biceps rear_delts forearms", "pull_up_bar", 4, "reps", { flags: "elbow shoulder", home: "one-arm-row", easier: "pull-up" },
+  ["Start from a still hang and pull your shoulders down first.", "Pull hard and lean back a little, elbows to your back pockets.", "Touch the bar with your chest, then lower under control."], "High up in your back, between the shoulder blades.");
+skill("pull", "muscle-up", "Muscle-up", "lats chest; triceps upper_back biceps abs", "pull_up_bar", 4, "reps", { flags: "elbow shoulder wrist", home: "one-arm-row", easier: "chest-to-bar" },
+  ["Firm grip, still hang, shoulders pulled down.", "Pull high and fast to your lower chest, then roll your chest over.", "Press to straight arms. One clean rep at a time, no kicking."], "Your whole back, then chest and triceps at the top.");
+skill("pull", "tuck-front-lever", "Front lever, tucked", "lats abs; upper_back rear_delts forearms", "pull_up_bar", 4, "time", { flags: "elbow shoulder", home: "one-arm-row", easier: "chest-to-bar", harder: "one-leg-front-lever" },
+  ["Hang, pull your shoulders down and back, arms straight.", "Knees to your chest, then lift your hips until your back is level.", "Hold it still and keep breathing."], "Your lats, pulling down on a bar that won't move.");
+skill("pull", "one-leg-front-lever", "Front lever, one leg out", "lats abs; upper_back rear_delts glutes", "pull_up_bar", 5, "time", { flags: "elbow shoulder", home: "one-arm-row", easier: "tuck-front-lever", harder: "front-lever" },
+  ["Start from your tucked hold with your back level.", "Stretch one leg out long and keep the other tucked.", "Hips stay in line. Swap legs on the next set."], "Lats and belly, much harder with every inch of leg.");
+skill("pull", "front-lever", "Front lever", "lats abs; upper_back rear_delts glutes", "pull_up_bar", 5, "time", { flags: "elbow shoulder", home: "one-arm-row", easier: "one-leg-front-lever" },
+  ["Arms straight, shoulders pulled down hard.", "One flat line from shoulders to toes, glutes tight.", "Hold only while it's level. One good second beats five sagging ones."], "Everything from your hands to your toes.");
+skill("single_leg", "box-pistol", "One-leg squat to a chair", "quads glutes; hamstrings adductors abs", "chair", 2, "reps", { side: 1, flags: "knee", easier: "split-squat step-up", harder: "low-box-pistol" },
+  ["Stand on one leg in front of a chair, the other leg held out.", "Sit back slowly until you touch the seat, knee over your toes.", "Stand up without the other foot helping."], "The thigh and glute of the leg you're on.");
+skill("single_leg", "low-box-pistol", "One-leg squat to a low step", "quads glutes; hamstrings adductors abs", "step", 3, "reps", { side: 1, flags: "knee ankle hip", easier: "box-pistol", harder: "pistol-squat" },
+  ["Same as the chair version, with a step below knee height.", "Lower under control the whole way, heel flat.", "Touch it softly, then drive up on the one leg."], "Thigh and glute, hardest just off the step.");
+skill("single_leg", "pistol-squat", "Pistol squat", "quads glutes; hamstrings adductors abs hip_flexors", "", 4, "reps", { side: 1, range: "builds", needs: "ankle squat", flags: "knee ankle hip", easier: "low-box-pistol" },
+  ["Stand on one leg, the other out in front, arms forward.", "Sit all the way down, heel flat, knee over your toes.", "Stand tall without the other foot touching. Hold something if you need to."], "One thigh doing the work of two.");
+skill("single_leg", "shrimp-squat", "Shrimp squat", "quads glutes; adductors abs", "", 4, "reps", { side: 1, range: "builds", flags: "knee ankle", easier: "low-box-pistol" },
+  ["Stand on one leg and hold the other foot behind you.", "Lower until your back knee touches the floor softly.", "Drive up through your whole foot, chest tall."], "The front of your thigh, all the way down.");
+skill("hinge", "band-nordic", "Nordic curl, band helping", "hamstrings; glutes calves", "nordic_strap long_band", 4, "reps", { flags: "knee", home: "glute-bridge", easier: "nordic-curl", harder: "full-nordic" },
+  ["Kneel with your heels held down, a long band from behind you round your chest.", "Lower in one straight line, letting the band take some weight.", "Pull back up with your hamstrings, hips straight."], "The backs of your thighs, hard, near the knee.");
+skill("hinge", "full-nordic", "Nordic curl", "hamstrings; glutes calves lower_back", "nordic_strap", 5, "reps", { flags: "knee", home: "glute-bridge", easier: "band-nordic nordic-curl" },
+  ["Heels held down, body in one line from knees to head.", "Lower as slowly as you can until your hands are near the floor.", "Pull yourself back up without bending at the hips."], "Your hamstrings doing all of it.");
+skill("core", "hollow-tuck", "Hollow hold, knees tucked", "abs; hip_flexors", "", 1, "time", { easier: "dead-bug", harder: "hollow-hold" },
+  ["Lie down and press your lower back flat to the floor.", "Lift your shoulders and bring your knees over your hips.", "Hold, breathe, and keep your back glued down."], "The front of your belly, not your neck.");
+skill("core", "tuck-l-sit", "L-sit, knees tucked", "abs hip_flexors; triceps front_delts", "", 3, "time", { flags: "wrist elbow", easier: "hollow-hold", harder: "one-leg-l-sit" },
+  ["Hands by your hips, on the floor or two sturdy chairs.", "Push down until your hips lift, knees tucked to your chest.", "Shoulders down, arms straight, hold."], "Belly and triceps, with your shoulders pushing down.");
+skill("core", "one-leg-l-sit", "L-sit, one leg out", "abs hip_flexors; triceps quads", "", 3, "time", { side: 1, flags: "wrist elbow", easier: "tuck-l-sit", harder: "l-sit" },
+  ["Start from your tucked hold.", "Stretch one leg out straight and keep the other tucked.", "Hips stay off the floor the whole time."], "Belly and the front of the straight leg.");
+skill("core", "l-sit", "L-sit", "abs hip_flexors; triceps quads", "", 4, "time", { flags: "wrist elbow", easier: "one-leg-l-sit", harder: "tuck-dragon-flag" },
+  ["Push down hard, shoulders away from your ears.", "Both legs straight out in front, toes pointed.", "Hold while your hips stay up and your legs stay level."], "Everything in front, from ribs to knees.");
+skill("core", "tuck-dragon-flag", "Dragon flag, knees tucked, lowering only", "abs; lats hip_flexors obliques", "bench", 4, "reps", { flags: "lower_back neck", home: "hollow-hold", easier: "hollow-hold", harder: "one-leg-dragon-flag" },
+  ["Lie on a bench and hold it firmly behind your head.", "Roll up onto your upper back with your knees tucked.", "Take five seconds to lower. Your lower back doesn't arch."], "Your whole belly, holding you straight.");
+skill("core", "one-leg-dragon-flag", "Dragon flag, one leg out", "abs; lats hip_flexors glutes", "bench", 5, "reps", { flags: "lower_back neck", home: "hollow-hold", easier: "tuck-dragon-flag", harder: "dragon-flag" },
+  ["Up on your upper back, one leg long, the other tucked.", "Lower as one piece until you're just above the bench.", "Lift back up the same way. Swap legs on the next set."], "Your belly, with your glutes keeping the line.");
+skill("core", "dragon-flag", "Dragon flag", "abs; lats hip_flexors glutes", "bench", 5, "reps", { flags: "lower_back neck", home: "hollow-hold", easier: "one-leg-dragon-flag" },
+  ["Hold the bench behind your head, body straight, up on your shoulders.", "Lower as one stiff line until you're just above the bench.", "Lift back up without bending at the hips."], "Every bit of your trunk at once.");
+skill("mobility", "supported-deep-squat", "Deep squat, holding on", "adductors quads; glutes calves", "", 1, "time", { rest: "pump", range: "builds", flags: "knee hip", harder: "deep-squat" },
+  ["Hold a door frame or something that won't move.", "Sit all the way down, heels flat, knees over your toes.", "Stay there, breathe slowly and let your hips sink."], "Hips and ankles opening up.");
+skill("mobility", "deep-squat", "Deep squat hold", "adductors quads; glutes calves lower_back", "", 2, "time", { rest: "pump", range: "builds", flags: "knee hip ankle", easier: "supported-deep-squat", harder: "deep-squat-overhead" },
+  ["Feet a bit wider than your hips, toes turned out slightly.", "Sit right down with your heels flat and your chest up.", "Stay and breathe. Shift side to side if it helps."], "Hips and ankles, with your back long.");
+skill("mobility", "deep-squat-overhead", "Deep squat, arms overhead", "upper_back adductors; quads front_delts calves", "", 3, "time", { rest: "pump", range: "builds", flags: "knee hip ankle shoulder", easier: "deep-squat", harder: "raised-bridge" },
+  ["Sit into your deep squat, heels flat.", "Reach both arms overhead, next to your ears.", "Keep your chest tall and breathe."], "Your upper back working to keep you tall.");
+skill("mobility", "raised-bridge", "Bridge, hands on a step", "glutes upper_back; quads triceps front_delts", "step", 3, "time", { rest: "assist", range: "builds", flags: "wrist shoulder lower_back", easier: "deep-squat-overhead", harder: "full-bridge" },
+  ["Lie back with your hands on a low step behind your shoulders.", "Push through hands and feet and lift your hips high.", "Open your shoulders first, not your lower back. Come down slowly."], "Shoulders and upper back opening, glutes working.");
+skill("mobility", "full-bridge", "Full bridge", "glutes upper_back; quads triceps front_delts", "", 4, "time", { rest: "assist", range: "builds", flags: "wrist shoulder lower_back neck", easier: "raised-bridge", harder: "long-bridge" },
+  ["Lie down, feet flat, hands by your ears, fingers towards your feet.", "Push up, then press your chest towards the wall behind you.", "Breathe, then lower slowly with your chin tucked."], "A long stretch across your chest and shoulders.");
+skill("mobility", "long-bridge", "Full bridge, straight arms", "upper_back glutes; quads triceps front_delts", "", 5, "time", { rest: "assist", range: "builds", flags: "wrist shoulder lower_back neck", easier: "full-bridge" },
+  ["Push up into your full bridge.", "Straighten your arms and walk your feet out a little.", "Feel it across your chest and shoulders, never as a pinch in your back."], "Chest and shoulders wide open.");
 
 const byId = new Map(EXERCISES.map((e) => [e.id, e]));
 export const exercise = (id) => byId.get(id) || null;
