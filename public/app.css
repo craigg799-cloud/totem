@@ -252,3 +252,4 @@ main > .weekline.weekline.weekline { display: grid; gap: 12px; grid-template-col
 .sleep b { font-variant-numeric: tabular-nums; }
 /* Mobility: follow along from across the room */
 .figure.mob { width: 100%; height: clamp(170px, 31vh, 320px); } .still .sheet-in { gap: 10px; } .mob-top { padding-right: 52px; min-height: 40px; } .trio { display: grid; grid-template-columns: 1fr 1.3fr 1fr; gap: 8px; } #mob-side { flex: none; margin: 0; } #mob-cue { min-height: 4.4em; } .still .ring { width: min(138px, 38vw); } .still .ring-in b { font-size: 2.2rem; }
+.still-row { cursor: default; } .big-time { font-size: 4.4rem; line-height: 1.1; font-variant-numeric: tabular-nums; }

@@ -8,7 +8,7 @@ export const starLevel = (stars) => LEVELS[Math.max(0, stars - 2)];             
 // A loaded backpack stands in for one dumbbell where the exercise says so.
 export const hasKit = (ex, have) => ex.equipment.every((e) => have.has(e) || (e === "dumbbells" && ex.bag && have.has("backpack")));
 export const loadsJoint = (ex, joints) => ex.flags.some((f) => joints.includes(f));
-export function usable(ex, p, have = kitOf(p)) { return hasKit(ex, have) && ex.stars <= (STARS[p.level] || 2) && !loadsJoint(ex, p.sore || []); }
+export function usable(ex, p, have = kitOf(p)) { return hasKit(ex, have) && ex.stars <= (STARS[p.level] || 2) && !loadsJoint(ex, p.sore || []) && !p.wait?.has(ex.id); }        // wait: lifts that need more range first (see engine/movement.js)
 
 // Best stand-ins for an exercise, closest first: its own swaps, then the same kind of move, then the same main muscle.
 export function swapsFor(id, p, have = kitOf(p)) {

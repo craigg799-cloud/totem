@@ -4,12 +4,13 @@ import { get, put } from "../log.js";
 import { today } from "../dates.js";
 import { read, remove, write } from "../keys.js";
 import { MOBILITY } from "../data/mobility.js";
-import { at, build, skipTo } from "../engine/mobility.js";
+import { at, build as buildFor, skipTo } from "../engine/mobility.js";
+import { drillSession } from "../engine/movement.js";
 import { canSpeak, chime, buzz, clock, ring, setRing, speak, stayAwake } from "../timer.js";
 import { buildOf, now } from "../state.js";
 import { figure, hasMove, move, paint, whenReady } from "../figure.js";
 
-let run = null; const sides = ["", "Left side", "Right side"], person = () => now().person;
+let run = null; const sides = ["", "Left side", "Right side"], person = () => now().person, build = (id, p) => buildFor(id === "drills" ? drillSession(now().moves, p) : id, p);
 export const spoken = () => read("voice") === "1" && canSpeak();
 function stop() { if (!run) return; clearInterval(run.timer); run = null; stayAwake(false); speak(""); }
 

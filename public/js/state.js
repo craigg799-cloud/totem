@@ -7,6 +7,7 @@ import { typedMaxes } from "./engine/loads.js";
 import { dayFrom, healed, weekAverage } from "./engine/readiness.js";
 import { shownMaxes, tooHard, tried } from "./engine/learn.js";
 import { rulesFor } from "./engine/goal.js";
+import { latest, waiting } from "./engine/movement.js";
 import { backFrom } from "./engine/timeoff.js";
 import { addDays, daysBetween, mondayOf, today } from "./dates.js";
 
@@ -17,8 +18,9 @@ export function now() {
   shownLevel(p); p.units = profile.units; p.equipment = profile.training.equipment; p.maxes = { ...typedMaxes(profile.training.lifts), ...shownMaxes(sessions, day) }; p.tried = tried(sessions); p.tooHard = tooHard(sessions, day);
   const taps = all("readiness"), ready = dayFrom(taps, day); if (ready?.pain.length) p.sore = [...new Set([...p.sore, ...ready.pain])];      // sore today only, so it isn't saved to the profile
   p.healed = healed(taps, day, p.sore);
+  const moves = latest(all("postureTests")); p.wait = new Set(waiting(moves, p.tried).flatMap((w) => w.ids));
   const plan = getPlan(), back = backFrom(sessions, day, plan);                 // after four weeks away the Return Ramp stands in, and the saved plan waits
-  return { day, profile, goal, plan: back?.plan || plan, back, marks: all("dayLogs"), person: p, body, sessions, ready, readiness7: weekAverage(taps, addDays(mondayOf(day), -1)), rules: rulesFor(p) };
+  return { day, profile, goal, moves, plan: back?.plan || plan, back, marks: all("dayLogs"), person: p, body, sessions, ready, readiness7: weekAverage(taps, addDays(mondayOf(day), -1)), rules: rulesFor(p) };
 }
 // Which bronze figure to show. People who skipped the question get the man or the woman by turns, by day.
 export const buildOf = (p, day = today()) => (p.sex === "female" || (!p.sex && +day.slice(8) % 2) ? "woman" : "");

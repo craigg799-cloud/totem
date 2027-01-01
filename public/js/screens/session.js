@@ -22,7 +22,8 @@ import { JOINTS } from "./onboarding.js";
 import { addPain, stopToday } from "./ready.js";
 import { earned } from "./totem.js";
 import { knowsBrace } from "./breathe.js";
-import { warmupFor } from "../engine/mobility.js";
+import { build as follow, warmupFor } from "../engine/mobility.js";
+import { drillSession } from "../engine/movement.js";
 import { mobility } from "../data/mobility.js";
 import { dose, feelWord, load, secs, setLine } from "./words.js";
 addIcons({ flag: '<path d="M6 21V4M6 5h11l-2.500 4L17 13H6"/>' });
@@ -36,6 +37,7 @@ export const onLeave = (fn) => { goHome = fn; };
 const where = () => ({ programmeId: A.programmeId, key: A.key, day: A.day });
 const asItem = (it) => ({ id: it.id, type: it.type, sets: it.sets, lo: it.lo, hi: it.hi, minRir: it.minRir, rest: restOf(it, A?.express), kg: it.target.kg, reps: it.target.reps, goes: it.target.goes, why: it.target.why, log: [], clean: null, ...(it.back ? { back: it.back } : {}), ...(it.skill ? { skill: true } : {}) });
 const heavyBar = (ex) => ["squat", "hinge"].includes(ex.pattern) && ex.equipment.includes("barbell"); document.addEventListener("braced", () => { if (active() && document.body.classList.contains("is-live")) { drawn = ""; render(); } });
+const myDrills = () => { const s = now(), d = drillSession(s.moves, s.person); return d ? `<button class="btn wide" data-act="mob" data-id="drills">Your drills first, ${follow(d, s.person).minutes} minutes</button>` : ""; };
 const resting = (it) => ({ id: it.id, total: it.rest, end: Date.now() + it.rest * 1000 });
 const asks = (it) => isCompound(exOf(it)) || !!it.skill;                       // the big lifts and the skill steps get "Was it clean?"
 const total = (it) => it.sets + (it.back?.sets || 0) + (it.shot ? 1 : 0), backing = (it) => !!it.back && it.log.length >= it.sets && it.log.length < it.sets + it.back.sets;      // shot: one go at a best, after the planned sets
@@ -72,7 +74,7 @@ function card(s, it, ex) {
   const nth = it.shot && n >= total(it) - 1 ? "One for a best" : backing(it) ? `Lighter set ${n - it.sets + 1} of ${it.back.sets}` : it.back ? (it.sets > 1 ? `Top set ${n + 1} of ${it.sets}` : "Top set") : `Set ${n + 1} of ${it.sets}`;
   const plan = `<p class="lead">${esc(dose({ ...it, ex }))}${loaded && it.kg ? ` · ${esc(load(ex, it.kg, u))}` : ""}</p><p class="quiet">${esc(n ? it.note || (ex.type === "load" && it.minRir ? `Keep ${plural(it.minRir, "rep")} in hand.` : "Same again, just as clean.") : it.why)}</p>`;
   let body = "";
-  if (ph === "warm") body = `<h2>Warm up first</h2>${A.at === 0 && A.loosen?.length ? `<p class="quiet">Two easy minutes: ${A.loosen.map((id) => `<button class="link" data-act="ex-open" data-id="${id}">${esc(exercise(id).name.toLowerCase())}</button>`).join(", then ")}.</p><button class="text-btn left" data-act="mob" data-id="${warmupFor(ex)}">Or follow a full warm-up, ${mobility(warmupFor(ex)).minutes} minutes</button>` : ""}${it.warm.length ? `<p>${A.at ? "A lighter set first" : "Then work up to it"}:</p>` : ""}<ul class="ramp">${it.warm.map((w, i) => `<li><label class="pick"><input type="checkbox" data-on="live-warm" data-i="${i}"${w.done ? " checked" : ""}><span>${esc(load(ex, w.kg, u))} × ${w.reps}</span></label></li>`).join("")}</ul>${heavyBar(ex) && !knowsBrace() ? `<button class="text-btn left" data-act="brace">New to heavy lifts? Learn the brace first</button>` : ""}`;
+  if (ph === "warm") body = `<h2>Warm up first</h2>${A.at === 0 && A.loosen?.length ? `<p class="quiet">Two easy minutes: ${A.loosen.map((id) => `<button class="link" data-act="ex-open" data-id="${id}">${esc(exercise(id).name.toLowerCase())}</button>`).join(", then ")}.</p>${myDrills()}<button class="text-btn left" data-act="mob" data-id="${warmupFor(ex)}">Or follow a full warm-up, ${mobility(warmupFor(ex)).minutes} minutes</button>` : ""}${it.warm.length ? `<p>${A.at ? "A lighter set first" : "Then work up to it"}:</p>` : ""}<ul class="ramp">${it.warm.map((w, i) => `<li><label class="pick"><input type="checkbox" data-on="live-warm" data-i="${i}"${w.done ? " checked" : ""}><span>${esc(load(ex, w.kg, u))} × ${w.reps}</span></label></li>`).join("")}</ul>${heavyBar(ex) && !knowsBrace() ? `<button class="text-btn left" data-act="brace">New to heavy lifts? Learn the brace first</button>` : ""}`;
   else if (ph === "offer") body = `<h2>Feeling good?</h2><p>One set for a best: <b>${esc(load(ex, it.offer.kg, u))} × ${it.offer.reps}</b>. Stop if a rep isn't clean. ${ex.equipment.includes("barbell") ? "Safety bars set, or someone watching." : ""}</p>`;
   else if (ph === "clean") body = `<h2>Was it clean?</h2><p>Full range, no bounce, nobody helped. Either answer is fine.</p>`;
   else if (ph === "rest") body = `<div class="resting">${ring("rest-ring", clock(left(A.rest.end)), "Rest")}<div><p class="quiet">Next: ${nth[0].toLowerCase() + nth.slice(1)}</p><p class="lead">${esc(time ? secs(it.reps) : `${it.reps} reps`)}${it.kg ? `, ${esc(load(ex, it.kg, u))}` : ""}</p><div class="pair tight"><button class="btn" data-act="rest-by" data-s="-15">−15 s</button><button class="btn" data-act="rest-by" data-s="15">+15 s</button></div></div></div>${A.rest.total >= 90 ? `<button class="text-btn left" data-act="breathe" data-id="between">Breathe with the rest</button>` : ""}`;
