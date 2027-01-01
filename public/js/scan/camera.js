@@ -10,5 +10,6 @@ export async function openCamera(video) {
   if (!video.isConnected || document.hidden) { for (const t of s.getTracks()) t.stop(); throw Object.assign(new Error("closed"), { name: "Closed" }); }      // they left while the phone was asking
   stream = s; video.muted = true; video.playsInline = true; video.srcObject = s; await video.play();
 }
-// Why it wouldn't start, in words that say what to do.
-export const whyNot = (e) => ({ NotAllowedError: "The camera's switched off for this app. Allow it in your browser's settings for this page, then try again.", NotFoundError: "We couldn't find a camera on this device.", NotReadableError: "Another app is using the camera. Close it, then try again.", Closed: "" })[e?.name] ?? "The camera wouldn't start. Close other apps that use it, then try again.";
+// Why it wouldn't start, in words that say what to do. Safari's word for "no camera" can be Overconstrained, because nothing we ask for is a must.
+const NONE = "We couldn't find a camera on this device.";
+export const whyNot = (e) => ({ NotAllowedError: "The camera's switched off for this app. Allow it in your browser's settings for this page, then try again.", NotFoundError: NONE, OverconstrainedError: NONE, NotReadableError: "Another app is using the camera. Close it, then try again.", Closed: "" })[e?.name] ?? "The camera wouldn't start. Close other apps that use it, then try again.";

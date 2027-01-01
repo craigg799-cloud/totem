@@ -95,4 +95,4 @@ Phones keep saved data per address, so people on the old one have to bring their
 - `js/ui.js`: sheets, toasts, taps and icons for every screen. `part()` runs one part of a page, so if it ever breaks the rest still shows
 - `js/dates.js`, `js/keys.js`, `js/plus.js`: small helpers
 - `sw.js`: offline use. The build fills in the file list and version
-- `tests/`: run with Node, no browser needed. `tests/browser/` needs Chrome and Playwright: each file says how to run it at the top of `kit.cjs`
+- `tests/`: run with Node, no browser needed. `tests/browser/` needs Chrome and Playwright: each file says how to run it at the top of `kit.cjs`. `tests/browser/webkit.cjs` runs the same checks in WebKit, the engine iPhones use, on Ubuntu or Debian with nothing but two packages: `WEBKIT=1 node public/tests/browser/start.cjs`. Run both before a release. Neither is a real phone

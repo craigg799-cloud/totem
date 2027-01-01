@@ -1,6 +1,7 @@
 // Shared start-up for the browser checks. They need Chrome and Playwright, which the app itself doesn't:
 //   python3 tools/build_public.py && NODE_PATH=$(npm root -g) CHROME=/usr/bin/google-chrome node public/tests/browser/log.cjs
-const http = require("http"), fs = require("fs"), os = require("os"), path = require("path"), crypto = require("crypto"), { chromium } = require("playwright");
+// Put WEBKIT=1 in front to run one in the engine iPhones use instead. webkit.cjs says what that needs.
+const http = require("http"), fs = require("fs"), os = require("os"), path = require("path"), crypto = require("crypto"), WEBKIT = (exports.WEBKIT = !!process.env.WEBKIT), chromium = WEBKIT ? null : require("playwright").chromium;
 const ROOT = path.join(__dirname, "../../.."), TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".webmanifest": "application/manifest+json", ".webp": "image/webp", ".png": "image/png", ".woff2": "font/woff2", ".gif": "image/gif" };
 // folders: { "/": "dist", "/own/": "." } serves dist at the top and the whole repo under /own/, all on one address.
 // asked: a list that gets every address the page asks for.
@@ -16,8 +17,8 @@ exports.serve = (folders, asked = []) => new Promise((ready) => {
 });
 const ARGS = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--no-sandbox", "--disable-background-networking", "--disable-component-update", "--disable-sync", "--no-first-run"];
 exports.PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: "en-GB", timezoneId: "Europe/London" };
-exports.launch = (more = []) => chromium.launch({ executablePath: process.env.CHROME, args: [...ARGS, ...more] });
-exports.launchKept = (dir) => chromium.launchPersistentContext(dir, { executablePath: process.env.CHROME, args: ARGS, ...exports.PHONE });
+exports.launch = (more = []) => (WEBKIT ? require("./webkit.cjs").launch() : chromium.launch({ executablePath: process.env.CHROME, args: [...ARGS, ...more] }));
+exports.launchKept = (dir) => { if (WEBKIT) { console.log("left out: only Chrome can be crashed on purpose"); process.exit(0); } return chromium.launchPersistentContext(dir, { executablePath: process.env.CHROME, args: ARGS, ...exports.PHONE }); };
 // A copy of the built app with the posture scan in it. The scanner's files are small stand-ins, so the checks don't need Google's model: give each a size, or the real thing. Gives the folder, as serve() wants it.
 exports.withScan = (files = { "engine.js": 30000, "engine.wasm": 90000, "pose.task": 60000 }) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "totem-scan-")), at = (f) => path.join(dir, f), edit = (f, from, to) => fs.writeFileSync(at(f), fs.readFileSync(at(f), "utf8").replace(from, to)); fs.cpSync(path.join(ROOT, "dist"), dir, { recursive: true }); fs.rmSync(at("scan"), { recursive: true, force: true }); fs.mkdirSync(at("scan"));
