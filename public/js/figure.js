@@ -1,5 +1,6 @@
 // The bronze figure. It loads the first time a screen wants it, and every screen still works if it can't.
 import { $ } from "./ui.js";
+import { dress, smooth } from "./top.js";
 let mod = null, loading = null, flipped = null, state = "no";                    // no, loading, ready, failed
 export const figureState = () => state;
 export const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -9,7 +10,7 @@ export function loadFigure() {
     state = "loading";
     try {
       if (!globalThis.WebGL2RenderingContext || !globalThis.DecompressionStream || (navigator.deviceMemory && navigator.deviceMemory <= 1)) throw new Error("This phone can't draw it");
-      const [shared, more, { mirrored }] = await Promise.all([import("../shared/figure3d.js"), import("./lifts.js"), import("./lifts/mirror.js")]); mod = shared; more.addLifts(mod); flipped = (id) => { const k = `${id} the other way`; mod.LIFTS[k] ||= mirrored(mod.LIFTS[id]); return k; }; await mod.Body3D.start(await mod.fetchBody("body/")); mod.Body3D.scheme = "era";
+      const [shared, more, { mirrored }] = await Promise.all([import("../shared/figure3d.js"), import("./lifts.js"), import("./lifts/mirror.js")]); mod = shared; more.addLifts(mod); flipped = (id) => { const k = `${id} the other way`; mod.LIFTS[k] ||= mirrored(mod.LIFTS[id]); return k; }; await mod.Body3D.start(await mod.fetchBody("body/")); mod.Body3D.scheme = "era"; dress(mod);
       // phones drop a 3D canvas now and then while the app is in the background, so build it again when the app is back
       mod.Body3D.S.cv.addEventListener("webglcontextlost", (e) => { e.preventDefault(); state = "no"; loading = null; mod.Body3D.ok = false; const back = () => { if (document.hidden) return; document.removeEventListener("visibilitychange", back); setTimeout(() => document.dispatchEvent(new Event("figure")), 150); }; document.addEventListener("visibilitychange", back); back(); });
       state = "ready";
@@ -37,7 +38,7 @@ export function paint(cv, o = {}) {
 }
 // A body made to someone's numbers (see body.js), kept under a name of its own so it can be painted like any other build. Calling it again reshapes the same one.
 export function putShape(name, { pos, bones, grip }, nor, woman = false) {
-  const { Body3D } = mod, S = Body3D.S, gl = S.gl, B = (Body3D.builds[name] ||= { ...Body3D.base, pos: new Float32Array(pos.length), nor: new Float32Array(pos.length), open: null, fits: null }); B.build = woman ? "woman" : name; B.pos.set(pos); B.nor.set(nor); B.bones = bones; B.grip = grip; Body3D.now = "?";
+  const { Body3D } = mod, S = Body3D.S, gl = S.gl, B = (Body3D.builds[name] ||= { ...Body3D.base, pos: new Float32Array(pos.length), nor: new Float32Array(pos.length), open: null, fits: null }); B.build = woman ? "woman" : name; if (woman) smooth({ pos, bones, grip }, nor); B.pos.set(pos); B.nor.set(nor); B.bones = bones; B.grip = grip; Body3D.now = "?";
   if (S.vas.has(B)) { gl.bindVertexArray(S.vas.get(B)); [B.pos, B.nor].forEach((d, i) => { gl.bindBuffer(gl.ARRAY_BUFFER, gl.getVertexAttrib(i, gl.VERTEX_ATTRIB_ARRAY_BUFFER_BINDING)); gl.bufferSubData(gl.ARRAY_BUFFER, 0, d); }); gl.bindVertexArray(null); }
 }
 export const engine = () => mod;
