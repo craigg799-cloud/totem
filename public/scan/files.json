@@ -1,0 +1,14 @@
+{
+  "engine": "MediaPipe Pose lite 0.10.21",
+  "model": "pose_landmarker_lite.task",
+  "from": [
+    "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task",
+    "https://huggingface.co/litert-community/MediaPipe-PoseLandmarker-Lite/resolve/main/pose_landmarker_lite.task"
+  ],
+  "files": {
+    "vision_bundle.js": [137735, "40f4123dfcd75cfa58add046919cc6f52fde66f009ff582997c09ba54c6ba27c"],
+    "vision_wasm_internal.js": [204284, "4a97e2520ba506c680ecd6ba6acfb146888afa0e2746d57f205352bc6ebb82eb"],
+    "vision_wasm_internal.wasm": [9574032, "f00ec4731faa23b3e714d00e88d4d10e2df5c0a427d3a2b4ae6e3526fdd14ef7"],
+    "pose_landmarker_lite.task": [5777746, "59929e1d1ee95287735ddd833b19cf4ac46d29bc7afddbbf6753c459690d574a"]
+  }
+}

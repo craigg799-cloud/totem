@@ -1,11 +1,13 @@
 // Shared start-up for the browser checks. They need Chrome and Playwright, which the app itself doesn't:
 //   python3 tools/build_public.py && NODE_PATH=$(npm root -g) CHROME=/usr/bin/google-chrome node public/tests/browser/log.cjs
-const http = require("http"), fs = require("fs"), path = require("path"), { chromium } = require("playwright");
+const http = require("http"), fs = require("fs"), os = require("os"), path = require("path"), crypto = require("crypto"), { chromium } = require("playwright");
 const ROOT = path.join(__dirname, "../../.."), TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".webmanifest": "application/manifest+json", ".webp": "image/webp", ".png": "image/png", ".woff2": "font/woff2", ".gif": "image/gif" };
 // folders: { "/": "dist", "/own/": "." } serves dist at the top and the whole repo under /own/, all on one address.
-exports.serve = (folders) => new Promise((ready) => {
+// asked: a list that gets every address the page asks for.
+exports.serve = (folders, asked = []) => new Promise((ready) => {
   const mounts = Object.entries(folders).sort((a, b) => b[0].length - a[0].length);
   const s = http.createServer((req, res) => {
+    asked.push(req.url);
     const url = decodeURIComponent(req.url.split("?")[0]), [at, dir] = mounts.find(([m]) => url.startsWith(m)) || [], file = at && path.join(ROOT, dir, url.slice(at.length) || "index.html");
     const real = file && fs.existsSync(file) && fs.statSync(file).isDirectory() ? path.join(file, "index.html") : file;
     if (!real || !fs.existsSync(real)) { res.writeHead(404).end(); return; }
@@ -16,6 +18,12 @@ const ARGS = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swif
 exports.PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: "en-GB", timezoneId: "Europe/London" };
 exports.launch = () => chromium.launch({ executablePath: process.env.CHROME, args: ARGS });
 exports.launchKept = (dir) => chromium.launchPersistentContext(dir, { executablePath: process.env.CHROME, args: ARGS, ...exports.PHONE });
+// A copy of the built app with the posture scan in it. The scanner's files are small stand-ins, so the checks don't need Google's model. Gives the folder, as serve() wants it.
+exports.withScan = (files = { "engine.js": 30000, "engine.wasm": 90000, "pose.task": 60000 }) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "totem-scan-")), at = (f) => path.join(dir, f), edit = (f, from, to) => fs.writeFileSync(at(f), fs.readFileSync(at(f), "utf8").replace(from, to)); fs.cpSync(path.join(ROOT, "dist"), dir, { recursive: true }); fs.rmSync(at("scan"), { recursive: true, force: true }); fs.mkdirSync(at("scan"));
+  const list = Object.entries(files).map(([name, size]) => { const data = crypto.randomBytes(size); fs.writeFileSync(at(`scan/${name}`), data); return [name, size, crypto.createHash("sha256").update(data).digest("hex")]; }), pack = { v: list[0][2].slice(0, 10), engine: "made-up", model: list.at(-1)[0], files: list };
+  edit("js/scan/pack.js", /PACK = [^]*;/, `PACK = ${JSON.stringify(pack)};`); edit("sw.js", /const SCAN = ".*?"/, `const SCAN = "tp-scan-${pack.v}"`); return { dir: path.relative(ROOT, dir), pack, edit, gone: () => fs.rmSync(dir, { recursive: true, force: true }) };
+};
 let failed = 0;
 exports.check = (what, good, extra = "") => { console.log(`${good ? "ok  " : "FAIL"} ${what}${extra ? "  (" + extra + ")" : ""}`); if (!good) failed++; };
 exports.done = () => { console.log(failed ? `${failed} failed` : "all good"); process.exit(failed ? 1 : 0); };

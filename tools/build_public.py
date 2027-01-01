@@ -16,7 +16,7 @@ SHARED = {"js/figure3d.js": "shared/figure3d.js", "js/muscles.js": "shared/muscl
           "fonts/archivo.woff2": "fonts/archivo.woff2", "fonts/anton.woff2": "fonts/anton.woff2", "fonts/OFL.txt": "fonts/archivo-OFL.txt", "fonts/anton-OFL.txt": "fonts/anton-OFL.txt",
           "icons/icon-192.png": "icons/icon-192.png", "icons/icon-512.png": "icons/icon-512.png", "icons/icon-maskable-512.png": "icons/icon-maskable-512.png",
           **{f"body/{f}": f"body/{f}" for f in ("body.json", "mesh.bin", "surface.webp", "muscles.webp", "hands.bin", "build-woman.bin", "build-bigger.bin", "build-start.bin")}}
-SKIP = ("tests/", "README.md", "package.json")
+SKIP = ("tests/", "README.md", "package.json", "scan/")
 OWN_DATA = re.compile(r"""["'`]totem[.-]|plan\.json|["'/](?:me|plan|schedule)\.js["']""")     # the owner's keys, caches and files
 LINKS = ("www.w3.org", "beateatingdisorders.org.uk", "doi.org", "creativecommons.org")           # addresses that may appear in the files. The page itself can't connect to anything but its own host
 
@@ -29,14 +29,31 @@ def settings():
         sys.exit(f"public/js/settings.js isn't plain JSON after the equals sign: {e}")
 
 
+def scan_pack():
+    """The posture scan's files, if they're all there and each one is exactly what it should be. None while the model is missing, which leaves the scan out."""
+    plan, there = json.loads((SRC / "scan/files.json").read_text("utf-8")), []
+    for name, (size, sha) in plan["files"].items():
+        f = SRC / "scan" / name
+        if not f.exists():
+            if name == plan["model"]:
+                return None
+            sys.exit(f"public/scan/{name} is missing. Get it from git again.")
+        data = f.read_bytes()
+        if len(data) != size or hashlib.sha256(data).hexdigest() != sha:
+            sys.exit(f"public/scan/{name} isn't the file it should be. Its size or fingerprint doesn't match public/scan/files.json.")
+        there.append([name, size, sha])
+    return {"v": hashlib.sha1("".join(x[2] for x in there).encode()).hexdigest()[:10], "engine": plan["engine"], "model": plan["model"], "files": there}
+
+
 def build():
     s = settings()
     name, address = s["name"], s["address"].strip()
     if address and not re.fullmatch(r"https://[a-z0-9.-]+/?", address):
         sys.exit('address in public/js/settings.js should look like "https://totem-app.pages.dev", with nothing after the name.')
     address = address and address.rstrip("/") + "/"
+    prefix, pack = re.search(r'CACHE_PREFIX = "(.+?)"', (SRC / "js/keys.js").read_text("utf-8")).group(1), scan_pack()
     fill = {"%NAME%": name, "%CANONICAL%": f'<link rel="canonical" href="{address}">\n<meta property="og:url" content="{address}">' if address else "",
-            "%CACHE_PREFIX%": re.search(r'CACHE_PREFIX = "(.+?)"', (SRC / "js/keys.js").read_text("utf-8")).group(1)}
+            "%CACHE_PREFIX%": prefix, "%SCAN%": f"{prefix}scan-{pack['v']}" if pack else ""}
     shutil.rmtree(OUT, ignore_errors=True)
     for f in sorted(p for p in SRC.rglob("*") if p.is_file()):
         rel = f.relative_to(SRC).as_posix()
@@ -51,16 +68,20 @@ def build():
             to.write_text(text, "utf-8")
         else:
             shutil.copyfile(f, to)
+    if pack:
+        shutil.copytree(SRC / "scan", OUT / "scan", ignore=shutil.ignore_patterns("README.md", "files.json"))
+        src = (OUT / "js/scan/pack.js").read_text("utf-8")
+        (OUT / "js/scan/pack.js").write_text(src.replace("PACK = null", "PACK = " + json.dumps(pack)), "utf-8")
     for a, b in SHARED.items():
         (OUT / b).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(ROOT / a, OUT / b)
-    files = sorted(p.relative_to(OUT).as_posix() for p in OUT.rglob("*") if p.is_file() and p.name not in ("sw.js", "_headers") and not p.name.endswith("OFL.txt"))
+    files = sorted(p.relative_to(OUT).as_posix() for p in OUT.rglob("*") if p.is_file() and p.name not in ("sw.js", "_headers") and not p.name.endswith("OFL.txt") and p.relative_to(OUT).parts[0] != "scan")
     digest = hashlib.sha1()
     for f in files:
         digest.update(f.encode() + (OUT / f).read_bytes())
     sw = (OUT / "sw.js").read_text("utf-8").replace("%VERSION%", digest.hexdigest()[:10]).replace("/*FILES*/", ", ".join(json.dumps(f) for f in ["./"] + files))
     (OUT / "sw.js").write_text(sw, "utf-8")
-    return files
+    return files, pack
 
 
 def own_lines():
@@ -106,12 +127,16 @@ def unsigned():
 
 
 if __name__ == "__main__":
-    files = build()
+    files, pack = build()
     problems = check(files)
     if problems:
         sys.exit("Stopped. Fix these first:\n  " + "\n  ".join(problems))
     size = sum((OUT / f).stat().st_size for f in files)
     print(f"dist/ is ready: {len(files)} files, {size / 1024:.0f} KB")
+    if pack:
+        print(f"  posture scan: in this build. Its {sum(x[1] for x in pack['files']) / 1e6:.0f} MB downloads only when someone opens it")
+    else:
+        print("  posture scan: left out, because Google's model isn't in public/scan/ yet. Add it with: python3 tools/get_scan_model.py")
     waiting = unsigned()
     for f, n in waiting:
         print(f"  waiting for a professional's name: {f} ({n})")
