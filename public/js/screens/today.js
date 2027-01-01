@@ -21,6 +21,9 @@ const REST = [["A walk", "Twenty minutes, any pace. It helps your legs more than
 export const offer = (s = now()) => buildToday({ plan: s.plan, goal: s.goal, sessions: s.sessions, person: s.person, day: s.day, minutes });
 
 const lifts = (t, u) => `<ol class="lifts">${t.items.map((it) => `<li><b>${esc(it.ex.name)}</b><span>${esc(dose(it))}${load(it.ex, it.target.kg, u) ? ` · ${esc(load(it.ex, it.target.kg, u))}` : ""}</span></li>`).join("")}</ol>`;
+// Why this is an easy week, in a sentence or two.
+const EASY = { planned: (n) => `${plural(n, "hard week")} in a row. Time to let it land.`, lifts: () => "A couple of your big lifts have dipped, which usually means you need a rest, not more work.", tired: () => "You've been running on empty, so this week gives some back." };
+const easyCard = (t) => (t.deload ? `<section class="card"><p class="kicker">Easy week</p><p>${EASY[t.week.easy](t.week.hard)} Same lifts, fewer sets, lighter weights. It counts as a kept week, and you'll come back stronger for it.</p></section>` : "");
 const times = () => `<div class="between timebar"><span class="quiet">Short on time?</span><div class="chips tight" role="group" aria-label="How long have you got?">${[10, 15, 20].map((m) => `<button class="mini${minutes === m ? " on" : ""}" aria-pressed="${minutes === m}" data-act="today-minutes" data-m="${m}">${m} min</button>`).join("")}</div></div>`;
 
 function installCard(s) {
@@ -42,7 +45,7 @@ export function html() {
   else if (d.kind === "done") { const last = d.sessions.at(-1); body = `${hero("Done for today", `${esc(last.title || "Session")}, ${plural(last.sets.length, "set")}.`, "Your figure, with today's muscles lit")}<section class="card"><h3>Next up</h3><p>${esc(t.name)}. ${s.person.level === "Beginner" ? "Give yourself a day off first." : "It'll be here when you're ready."}</p></section>`; }
   else if (d.kind === "rest") { const [what, how] = REST[+s.day.slice(8) % REST.length]; body = `${hero("Rest day", d.why === "week" ? "You've done your sessions this week." : "You trained yesterday. This is when it pays off.", "Your figure, at rest")}<section class="card"><p class="kicker">One thing for today</p><h3>${what}</h3><p>${how}</p></section><section class="card"><h3>Next up: ${esc(t.name)}</h3>${lifts(t, u)}</section>`; }
   else body = `${hero(t.name, `${t.items.length} moves, about ${t.minutes} minutes`, `Today's muscles: ${join([...new Set(t.items.flatMap((i) => i.ex.muscles.main))].map((m) => m.replace("_", " ")))}`)}
-    ${times()}${minutes ? "<p><b>A short one counts the same.</b> The biggest moves first, and the rest will keep.</p>" : ""}<section class="card">${lifts(t, u)}</section>
+    ${easyCard(t)}${times()}${minutes ? "<p><b>A short one counts the same.</b> The biggest moves first, and the rest will keep.</p>" : ""}<section class="card">${lifts(t, u)}</section>
     ${d.first ? `<section class="first"><h2>Your log is empty. That's the point.</h2><p>${s.person.weight ? "First weights are light guesses." : "First weights are very light guesses, because we don't know your size yet."} Tell us if they're too light, spot on or too heavy, and we'll set the rest.</p></section>` : ""}`;
   return `${movedCard()}${body}${week}${tomorrowCard(s)}${installCard(s)}${backupCard(s)}`;
 }

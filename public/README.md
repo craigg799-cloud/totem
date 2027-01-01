@@ -46,7 +46,7 @@ Phones keep saved data per address, so people on the old one have to bring their
 - `js/log.js`: sessions, weigh-ins, taps and check-ins, in IndexedDB. Each save goes through a small queue first, so a crash can't lose it
 - `js/engine/`: the engine, in small files with no screens in them. `person.js` puts what's saved into one "person", `numbers.js` does body-fat, category and food targets, `goal.js` decides how to eat and holds every safety stop, `strength.js` has the strength lines
 - `js/state.js`: reads the stores into the one picture every screen works from
-- `js/engine/today.js`: which session is next and what kind of day it is. `js/engine/progress.js`: what to lift next time
+- `js/engine/today.js`: which session is next, and what kind of day and week it is. `js/engine/progress.js`: what to lift next time, and how an easy week works. `js/engine/learn.js`: what the log says about how strong someone is. All three replay the log each time, so nothing about progress is saved on its own
 - `js/app.js`: the router, header and tabs
 - `js/screens/`: one file for each screen. `today.js`, `session.js` (training), `train.js` (programme and library), `eat.js`, `list.js` (the shopping list), `progress.js`, `store.js` (the Shop tab), `settings.js`. `words.js` has the phrases they share. `js/timer.js`: rest rings, sound and keeping the screen awake
 - `js/data/programmes.js`: the sixteen programmes, as shapes. `js/engine/programmes.js` picks one and fills it with exercises that suit the person, `js/engine/loads.js` works out first weights and the steps between them

@@ -48,8 +48,15 @@ export const minutesOf = (items, warm = 5) => Math.round(warm + items.reduce((n,
 
 const ORDER = ["squat", "hinge", "single_leg", "push", "overhead", "pull", "core", "carry", "isolation", "mobility"];
 function choose(slot, p, have, used) {
-  const fits = (e) => e && !used.has(e.id) && usable(e, p, have) && barIsFine(e, p, slot.hi), own = slot.moves.map(exercise);
+  const fits = (e) => e && !used.has(e.id) && usable(e, p, have) && (p.tried?.has(e.id) || barIsFine(e, p, slot.hi)), own = slot.moves.map(exercise);
   return own.find(fits) || swapsFor(slot.moves[0], p, have).find((e) => fits(e) && e.pattern !== "mobility") || null;     // sore joints or odd kit: the closest thing that trains the same muscle
+}
+// Moves without a weight get harder by changing the move. Top one out and the next one up takes its place, unless it was too much last time.
+function graduate(ex, slot, p, have, used, aim) {
+  for (let i = 0; i < 6 && aim && !ex.start && ex.pattern !== "mobility" && aim(dose(slot, ex, p)).topped; i++) {
+    const up = ex.swaps.harder.map(exercise).find((e) => e && !used.has(e.id) && usable(e, p, have) && e.pattern !== "mobility" && e.muscles.main.some((m) => ex.muscles.main.includes(m)) && (p.tried?.has(e.id) || barIsFine(e, p, slot.hi)) && !p.tooHard?.has(e.id)); if (!up) break; ex = up;
+  }
+  return ex;
 }
 
 // One slot and one exercise, with the sets, reps, rest and safety limits worked out.
@@ -70,12 +77,12 @@ function trim(items, minutes) {
 }
 
 // A whole session for this person: the slots in order, as many as their time allows. stage 1 is after the first month of a linear programme.
-export function fill(session, p, { stage = 0, week = 1, climb = false, minutes = p.minutes, mode } = {}) {
+export function fill(session, p, { stage = 0, week = 1, climb = false, minutes = p.minutes, mode, aim } = {}) {
   const rules = rulesFor(p), have = kitOf(p), used = new Set(), items = [];
   const slots = session.slots.map((s) => (stage && s.then ? { ...s, ...s.then } : s));
   for (const [i, raw] of slots.entries()) {
     let sets = raw.sets + (climb && i < Math.min(week, 4) - 1 ? 1 : 0); if (mode === "deficit") sets = Math.min(sets, 3);
-    const ex = choose(raw, p, have, used); if (!ex) continue;
+    const pick = choose(raw, p, have, used); if (!pick) continue; const ex = graduate(pick, raw, p, have, used, aim);
     const it = { ...dose({ ...raw, sets }, ex, p, rules), slot: i };
     if (raw.more && minutesOf([...items, it]) > minutes + 2) continue;
     used.add(ex.id); items.push(it);

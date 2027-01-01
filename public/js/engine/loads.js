@@ -28,6 +28,6 @@ export function maxGuess(line, p) {
 export const typedMaxes = (lifts = {}) => Object.fromEntries(Object.entries({ squat: "squat", bench: "push", deadlift: "hinge" }).filter(([k]) => lifts[k]?.kg && lifts[k].reps <= 10).map(([k, line]) => [line, oneRepMax(lifts[k].kg, lifts[k].reps)]));
 
 // The first weight on a lift nobody has tried yet. Three reps left in hand, and rounded down. For a beginner that's about a third of the Intermediate line.
-export function firstLoad(ex, p, reps = 8) { if (!ex.start) return null; if (ex.start.bodyweight && !p.maxes?.[ex.start.line]) return 0; return roundDown(ex, loadFor(maxGuess(ex.start.line, p) * ex.start.rel, reps, 3), p.units); }
+export function firstLoad(ex, p, reps = 8) { if (!ex.start) return null; if (ex.start.bodyweight) return 0; return roundDown(ex, loadFor(maxGuess(ex.start.line, p) * ex.start.rel, reps, 3), p.units); }
 // An empty bar can be too heavy to start with. If so, the plan uses dumbbells until it isn't.
 export const barIsFine = (ex, p, reps = 8) => !has(ex, "barbell", "ez_bar") || loadFor(maxGuess(ex.start.line, p) * ex.start.rel, Math.min(reps, 8), 2) >= lightest(ex, p.units) * 0.98;

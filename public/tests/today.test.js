@@ -32,7 +32,9 @@ test("the day knows whether to train, rest or say well done, and short sessions 
 
 test("calibration moves in double steps until the weight lands", () => {
   const ex = exercise("goblet-squat"), item = dose({ sets: 3, lo: 8, hi: 8, minRir: 2 }, ex, nina);
-  assert.equal(nextFor(item, nina, []).kg, 10); assert.equal(afterSet(ex, 10, "light", 0), 14); assert.equal(afterSet(ex, 14, "spot", 0), 14); assert.equal(afterSet(ex, 14, "heavy", 0), 10); assert.equal(afterSet(ex, 14, "light", 5), 16);
+  const after = (kg, feel, goes, reps = 8) => afterSet(item, { kg, reps }, feel, goes, "metric");
+  assert.equal(nextFor(item, nina, []).kg, 10); assert.equal(after(10, "light", 0).kg, 14); assert.equal(after(10, "light", 1).kg, 12, "a quarter at most on the second go"); assert.equal(after(14, "spot", 0).kg, 14); assert.equal(after(14, "heavy", 0).kg, 10); assert.equal(after(22, "light", 5).kg, 24);
+  assert.deepEqual([after(14, "light", 5).kg, after(14, "light", 5).reps], [14, 10], "once the weight is known, a big jump waits for reps"); assert.equal(afterSet(item, { kg: 22, reps: 8 }, "light", 5, "metric", true).kg, 22, "an easy week stays easy");
   assert.equal(nextFor(item, nina, [did("2027-01-04", "a", sets("goblet-squat", [10, 8, "light"], [14, 8, "light"], [18, 8, "light"]))]).kg, 22);
   assert.equal(nextFor(item, nina, [did("2027-01-04", "a", sets("goblet-squat", [14, 8, "spot"], [14, 6, "heavy"]))]).kg, 10);
 });
