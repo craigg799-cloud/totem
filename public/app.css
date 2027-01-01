@@ -135,3 +135,44 @@ select { width: 100%; min-height: 56px; padding: 0 12px; border: 1.5px solid var
 .welcome h1 { font-size: clamp(4rem, 23vw, 7rem); line-height: .86; }
 .welcome .btn.plain { border-color: #a5765a; color: #f7ead0; padding: 10px; font-size: .95rem; }
 .figure { display: block; touch-action: pan-y; }
+
+/* the frame: a header when there's something to say, and the oxblood dock with the one thing to do */
+.top { position: sticky; top: 0; z-index: 6; display: flex; align-items: center; gap: 4px; padding: calc(env(safe-area-inset-top) + 4px) 8px 4px; background: var(--page); border-bottom: 1px solid var(--edge); }
+.top:not([hidden]) + main { padding-top: 12px; }
+.top-mid { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; } .top-mid b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.base { position: fixed; left: 0; right: 0; bottom: 0; z-index: 7; background: var(--dock); color: var(--dock-ink); padding-bottom: env(safe-area-inset-bottom); }
+.dock { display: flex; align-items: center; gap: 12px; max-width: 520px; min-height: 76px; margin: 0 auto; padding: 10px 16px; }
+.dock-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; } .dock-txt b { font: 400 1.35rem/1.15 Anton, Archivo, sans-serif; text-transform: uppercase; letter-spacing: .01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; } .dock-txt span { color: var(--dock-ink-2); font-size: .9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dock .btn { flex: none; min-width: 112px; } .dock .btn:not(.gold) { background: var(--dock-2); border-color: var(--dock-line); color: var(--dock-ink); }
+.is-home, .is-live { --base: 84px; }
+.is-home main, .is-live main { padding-bottom: calc(env(safe-area-inset-bottom) + 112px); }
+
+/* today */
+.hero { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 4px; align-items: end; } .hero .figure { width: 100%; height: 288px; cursor: grab; }
+/* --long is the longest word, so a long name shrinks instead of breaking */
+.hero h1 { margin: 6px 0 10px; font-size: clamp(1.8rem, calc(min(52vw, 270px) / (var(--long, 8) * .47)), 3.6rem); line-height: .95; } .hero .lead { font-size: 1rem; font-weight: 500; }
+.lifts { margin: 0; padding: 0; list-style: none; } .lifts li { display: flex; flex-direction: column; padding: 11px 0; border-top: 1px solid var(--line); } .lifts li:first-child { border-top: 0; padding-top: 0; } .lifts li:last-child { padding-bottom: 0; }
+.lifts span { color: var(--ink-2); }
+.timebar > span { display: flex; align-items: center; gap: 6px; } .chips.tight { flex-wrap: nowrap; gap: 6px; }
+.mini { min-height: 48px; min-width: 62px; padding: 0 10px; border: 1.5px solid var(--line); border-radius: var(--r); background: var(--card); font-weight: 650; white-space: nowrap; } .mini.on { border-color: var(--pick-edge); background: var(--pick); color: var(--on-pick); }
+.first { display: flex; flex-direction: column; gap: 6px; }
+.week { display: flex; gap: 8px; } .week i { width: 34px; height: 34px; display: grid; place-items: center; border: 2px solid var(--line); border-radius: 50%; } .week i.on { border-color: var(--gold); background: var(--gold); color: var(--on-gold); }
+
+/* training */
+.dots i.now { background: var(--accent); opacity: .5; }
+.figure.live { width: 100%; height: clamp(150px, calc(44vh - 90px), 320px); cursor: grab; }
+.is-live h1 { font-size: 1.9rem; outline: none; } #live-card { display: flex; flex-direction: column; gap: 12px; } #live-card .lead { margin-top: -6px; }
+.how { display: flex; flex-direction: column; gap: 8px; } .row { display: flex; flex-wrap: wrap; gap: 10px; } .row .btn { flex: 1; }
+.steppers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .steppers.one { grid-template-columns: minmax(0, 1fr); }
+.stepper { display: flex; flex-direction: column; gap: 4px; align-items: center; min-width: 0; }
+.step-in { display: flex; align-items: center; width: 100%; border-radius: var(--r); background: var(--card-2); overflow: hidden; } .step-in button { flex: none; width: 48px; height: 60px; border: 0; background: none; font-size: 1.7rem; font-weight: 500; } .step-in input { flex: 1; min-width: 0; width: 0; height: 60px; padding: 0; border: 0; background: none; text-align: center; font-size: 1.6rem; font-weight: 750; font-variant-numeric: tabular-nums; }
+.logged { margin: 0; padding: 0; list-style: none; } .logged li { display: grid; grid-template-columns: 3.6em 1fr auto; gap: 8px; padding: 8px 0; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.feel { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: 100%; } .feel button { min-height: 60px; padding: 6px 4px; border: 1px solid var(--dock-line); border-radius: var(--r); background: var(--dock-2); color: var(--dock-ink); line-height: 1.2; } .feel b { display: block; font-size: 1rem; } .feel small { font-size: .78rem; color: var(--dock-ink-2); } .feel .spot { border-color: var(--gold); background: var(--gold); color: var(--on-gold); } .feel .spot small { color: var(--on-gold); }
+.resting { display: grid; grid-template-columns: 128px minmax(0, 1fr); gap: 16px; align-items: center; } .resting .ring { width: 128px; } .resting .ring-in b { font-size: 2rem; } .resting .ring circle { stroke-width: 9; } .resting .lead { margin: 2px 0 10px !important; } .resting .btn { min-height: 48px; padding: 8px; }
+.btn.grow { flex: 1 !important; }
+.center { display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; } .center .pair { width: 100%; }
+.ring { position: relative; width: min(210px, 56vw); aspect-ratio: 1; } .ring svg { width: 100%; height: 100%; display: block; } .ring circle { fill: none; stroke-width: 8; } .ring .track { stroke: var(--card-2); } .ring .run { stroke: var(--accent); stroke-linecap: round; transition: stroke-dashoffset .3s linear; } .ring-in { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; } .ring-in small { font-weight: 650; color: var(--ink-2); } .ring-in b { font-size: 3.2rem; line-height: 1; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+
+/* the finish */
+.counts { display: flex; flex-direction: column; gap: 14px; padding: 24px 0 104px; } .counts h1 { font-size: clamp(3.4rem, 18vw, 5rem); line-height: .9; outline: none; } .counts h2 { margin-top: 8px; }
+.next { margin: 0; padding: 0; list-style: none; } .next li { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 12px 0; border-top: 1px solid var(--line); } .next span { font-weight: 700; text-align: right; } .next small { grid-column: 1 / -1; }
