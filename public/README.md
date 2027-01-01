@@ -47,7 +47,8 @@ Phones keep saved data per address, so people on the old one have to bring their
 - `js/engine/`: the engine, in small files with no screens in them. `person.js` puts what's saved into one "person", `numbers.js` does body-fat, category and food targets, `goal.js` decides how to eat and holds every safety stop, `strength.js` has the strength lines
 - `js/state.js`: reads the stores into the one picture every screen works from
 - `js/engine/today.js`: which session is next and what kind of day it is. `js/engine/progress.js`: what to lift next time
-- `js/screens/today.js`, `js/screens/session.js`: Today, and training. `js/timer.js`: rest rings, sound and keeping the screen awake
+- `js/app.js`: the router, header and tabs
+- `js/screens/`: one file for each screen. `today.js`, `session.js` (training), `train.js` (programme and library), `eat.js`, `list.js` (the shopping list), `progress.js`, `store.js` (the Shop tab), `settings.js`. `words.js` has the phrases they share. `js/timer.js`: rest rings, sound and keeping the screen awake
 - `js/data/programmes.js`: the sixteen programmes, as shapes. `js/engine/programmes.js` picks one and fills it with exercises that suit the person, `js/engine/loads.js` works out first weights and the steps between them
 - `js/data/exercises.js` and `js/data/equipment.js`: the exercise library and the kit list. `js/library.js` picks what someone can do with their kit, level and sore spots, and finds swaps
 - `js/lifts.js`: animations for exercises only the public app has. The rest come from the shared `js/figure3d.js`

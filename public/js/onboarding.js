@@ -2,7 +2,7 @@
 // Every answer is saved as it's given, so closing the app halfway loses nothing.
 import { readJSON, writeJSON } from "./keys.js";
 import { all, get, put } from "./log.js";
-import { getGoal, getProfile, saveGoal, savePlan, saveProfile } from "./profile.js";
+import { getGoal, getPlan, getProfile, saveGoal, savePlan, saveProfile } from "./profile.js";
 import { ageFrom, today } from "./dates.js";
 import { SAFETY } from "./safety.js";
 import { personOf } from "./engine/person.js";
@@ -26,12 +26,17 @@ export function workOut(pick) {
   return { person: p, answer, plan: choosePlan(p, answer.mode, hasPlus("programmes")) };
 }
 export const perWeek = (p) => (p.level === "Beginner" ? Math.min(4, p.days) : p.days);                 // beginners never get more than four lifting days
-// Saves the goal and the plan. Skipping every question still ends here, with a plan that works.
-export function finish(pick) {
-  const { person, answer, plan } = workOut(pick), on = today();
-  saveGoal({ ...goalRecord(answer, person.goal, on, person.weight) }); savePlan({ programmeId: plan.id, best: plan.best, startedOn: on, perWeek: perWeek(person) });
-  return writeJSON("start", { ...saved(), step: "result", done: true, on: saved().on || on });
+// Works out the goal and the plan, and saves them. What's been logged is never touched, and the same programme keeps its place in the queue.
+// A programme someone picked themselves stays, unless a health tick says to go gently.
+export function replan(pick) {
+  const { person, answer, plan } = workOut(pick), on = today(), old = getPlan(), was = getGoal(), id = old?.picked && plan.best !== "gentle" ? old.programmeId : plan.id, same = was?.mode === answer.mode && was.targets;
+  saveGoal({ ...goalRecord(answer, person.goal, same ? was.startedOn : on, person.weight), ...(same ? { learnedKcal: was.learnedKcal || 0 } : {}) });
+  savePlan({ programmeId: id, best: plan.best, startedOn: old?.programmeId === id ? old.startedOn : on, perWeek: perWeek(person), ...(old?.picked && id === old.programmeId ? { picked: true } : {}) });
 }
+// Their own choice of how to eat, if they made one, so changing an answer doesn't quietly undo it.
+export const ownPick = () => { const g = getGoal(); return g && g.suggested && g.mode !== g.suggested ? g.mode : undefined; };
+// Skipping every question still ends here, with a plan that works.
+export function finish(pick) { replan(pick); return writeJSON("start", { ...saved(), step: "result", done: true, on: saved().on || today() }); }
 
 const fine = { ok: true, problems: [] }, no = (message, path = "") => ({ ok: false, problems: [{ path, message }] });
 const choiceOfGoal = (goal) => saveGoal({ category: "Start now, measure later", mode: "noNumbers", startedOn: today(), ...(getGoal() || {}), goal });

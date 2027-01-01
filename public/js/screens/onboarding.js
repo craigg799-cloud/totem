@@ -3,7 +3,7 @@ import { $, closeSheet, esc, icon, on, onChange, sheet } from "../ui.js";
 import { SETTINGS } from "../settings.js";
 import { getGoal, getProfile } from "../profile.js";
 import { ageFrom, addDays, DAY_NAMES, today } from "../dates.js";
-import { after, before, finish, latestBody, perWeek, QUESTIONS, SAVE, setStep, stepNow, STEPS, workOut } from "../onboarding.js";
+import { after, before, finish, latestBody, ownPick, perWeek, QUESTIONS, SAVE, setStep, stepNow, STEPS, replan, workOut } from "../onboarding.js";
 import { resultWords } from "../result.js";
 import { arrive, figure, whenReady } from "../figure.js";
 import { cmToIn, inToCm, kgToLb, lbToKg, num, typed } from "../units.js";
@@ -158,6 +158,11 @@ function ageNote() {
   $("#go").disabled = age !== null && age < 16;
 }
 
+// From Settings, one answer at a time: the same screen with Save on it, then everything is worked out again.
+let editing = null;
+export function editAnswer(step, back) { editing = { step, back }; showStep(step); }
+const stopEditing = () => { const { back } = editing; editing = null; back(); };
+
 let finished = () => {};
 export const onFinish = (fn) => { finished = fn; };
 function welcome() {
@@ -167,13 +172,13 @@ function welcome() {
 }
 
 export function showStep(step = stepNow(), { push = false } = {}) {
-  setStep(step); if (push) history.pushState({ step }, ""); document.body.className = step === "welcome" ? "is-welcome" : "is-asking"; const main = $("#main");
+  if (!editing) { setStep(step); if (push) history.pushState({ step }, ""); } $("#top").hidden = true; $("#base").hidden = true; document.body.className = step === "welcome" ? "is-welcome" : "is-asking"; const main = $("#main");
   if (step === "result") { main.innerHTML = result(); const woman = getProfile().sex === "female"; whenReady("result-figure", (cv) => arrive(cv, { build: woman ? "woman" : "", turn: -22 })); $("h1").focus({ preventScroll: true }); }
   else if (step === "welcome") { main.innerHTML = welcome(); whenReady("hero", (cv) => arrive(cv, [{ pose: "proud", turn: -20, tilt: 2, x: -.2, zoom: .9 }, { build: "woman", pose: "proud", turn: 4, tilt: 2, x: .2, zoom: .84 }])); }
   else {
     const s = SCREENS[step], n = QUESTIONS.indexOf(step);
-    main.innerHTML = `<header class="ask-top"><button class="icon-btn" data-act="ask-back" aria-label="Back">${icon("back")}</button><div class="dots" role="img" aria-label="Question ${n + 1} of ${QUESTIONS.length}">${QUESTIONS.map((q, i) => `<i class="${i <= n ? "on" : ""}"></i>`).join("")}</div><button class="text-btn" data-act="ask-skip">Skip</button></header>
-      <form id="ask" class="ask" novalidate><h1 tabindex="-1">${s.title}</h1>${s.body()}<div id="ask-problem" role="alert"></div></form><div class="ask-foot"><button class="btn gold wide" id="go" data-act="ask-next">Next</button></div>`;
+    main.innerHTML = `<header class="ask-top"><button class="icon-btn" data-act="ask-back" aria-label="Back">${icon("back")}</button>${editing ? "" : `<div class="dots" role="img" aria-label="Question ${n + 1} of ${QUESTIONS.length}">${QUESTIONS.map((q, i) => `<i class="${i <= n ? "on" : ""}"></i>`).join("")}</div><button class="text-btn" data-act="ask-skip">Skip</button>`}</header>
+      <form id="ask" class="ask" novalidate><h1 tabindex="-1">${s.title}</h1>${s.body()}<div id="ask-problem" role="alert"></div></form><div class="ask-foot"><button class="btn gold wide" id="go" data-act="ask-next">${editing ? "Save" : "Next"}</button></div>`;
     $("#ask").onsubmit = (e) => { e.preventDefault(); go(); }; s.after?.(); $("#ask h1").focus({ preventScroll: true });
   }
   scrollTo(0, 0);
@@ -182,16 +187,17 @@ export function showStep(step = stepNow(), { push = false } = {}) {
 const done = () => { finish(pick); finished(); };
 const move = (step) => { const next = after(step); if (next) showStep(next, { push: true }); else done(); };
 function go() {
-  const step = stepNow(); if (step === "welcome") return move(step);
+  const step = editing?.step || stepNow(); if (step === "welcome") return move(step);
   const r = SAVE[step](SCREENS[step].read(new FormData($("#ask"))));
   if (r.tooYoung) return ageNote();
   if (!r.ok) {
     let words = r.problems[0].message; const range = words.match(/^(.+) should be [\d.]+ or (?:more|less)\.$/);       // the limits are in kilos and centimetres
     if (range && getProfile().units === "imperial") words = `${range[1]} doesn't look right. Check the number.`;
     $("#ask-problem").innerHTML = `<p class="note bad">${esc(words)}</p>`; $("#ask-problem").scrollIntoView({ block: "center" }); return; }
+  if (editing) { replan(step === "goal" ? undefined : ownPick()); return stopEditing(); }
   move(step);
 }
-on({ "ask-next": go, "ask-skip": () => move(stepNow()), "ask-back": () => showStep(before(stepNow())), "ask-skip-all": () => { pick = null; done(); }, "ask-finish": done, "ask-goal": () => showStep("goal", { push: true }), "eat-choices": eatChoices, "eat-pick": (d) => { pick = d.mode; closeSheet(); showStep("result"); } });
+on({ "ask-next": go, "ask-skip": () => move(stepNow()), "ask-back": () => (editing ? stopEditing() : showStep(before(stepNow()))), "ask-skip-all": () => { pick = null; done(); }, "ask-finish": done, "ask-goal": () => showStep("goal", { push: true }), "eat-choices": eatChoices, "eat-pick": (d) => { pick = d.mode; closeSheet(); showStep("result"); } });
 onChange({ born: ageNote });
 // parts of a screen that only show when they matter
 document.addEventListener("change", ({ target: t }) => {
@@ -204,4 +210,4 @@ document.addEventListener("change", ({ target: t }) => {
   if (["flags", "none"].includes(t.name)) show("#cleared", [...document.querySelectorAll("#ask [name=flags]:checked")].some((b) => ["heart", "diabetes"].includes(b.value)));
 });
 // the phone's own back button goes back one question
-addEventListener("popstate", (e) => { if ($(".ask, .welcome, .result")) showStep(STEPS.includes(e.state?.step) ? e.state.step : "welcome"); });
+addEventListener("popstate", (e) => { if (editing) return stopEditing(); if ($(".ask, .welcome, .result")) showStep(STEPS.includes(e.state?.step) ? e.state.step : "welcome"); });

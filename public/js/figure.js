@@ -23,13 +23,24 @@ function fit(cv) { const r = cv.getBoundingClientRect(), d = Math.min(2, deviceP
 
 // One still picture of the figure. build: "" (the man), "woman" or "bigger". light: how lit each muscle is, 0 to 1. plan: muscles to outline.
 // x moves it sideways by a share of the width, and keep leaves what's already drawn, so two can stand together.
-export function paint(cv, { build = "", pose = "stance", turn = -18, tilt = 3, light = {}, plan = {}, focus = "", zoom = 1, x = 0, keep = false } = {}) {
-  if (state !== "ready" || !cv?.isConnected) return false;
-  const { Body3D, LOOKS, STANCE, PROUD } = mod, S = Body3D.S, { w, h } = fit(cv), tall = pose === "proud" ? 21.4 : 19.9;
-  Body3D.use({ build }); Body3D.room(w, h); S.look = { ...LOOKS.era }; S.floor = null; S.setSolids([]); S.setPose(pose === "proud" ? PROUD : STANCE);
+function pose(cv, { build = "", pose: how = "stance", turn = -18, tilt = 3, light = {}, plan = {}, focus = "", zoom = 1 } = {}) {
+  const { Body3D, LOOKS, STANCE, PROUD } = mod, S = Body3D.S, { w, h } = fit(cv), proud = how === "proud", tall = proud ? 21.4 : 19.9;
+  Body3D.use({ build }); Body3D.room(w, h); S.look = { ...LOOKS.era }; S.floor = null; S.setSolids([]); S.setPose(proud ? PROUD : STANCE);
   S.setMuscles((m, g) => [focus && focus !== g ? (light[g] || 0) * .35 : light[g] || 0, .42]); S.setMarks((m, g) => [plan[g] || 0, focus && focus !== g ? 1 : 0]);
-  S.cam = { turn, tilt, fov: 20, at: [0, pose === "proud" ? 1.5 : .69, 0], dist: tall / zoom / (2 * Math.tan(10 * Math.PI / 180)) * Math.max(1, .62 * h / w), ox: 0, oy: 0 }; S.render(0);
-  const c = cv.getContext("2d"); if (!keep) c.clearRect(0, 0, w, h); c.drawImage(S.cv, 0, S.cv.height - h, w, h, x * w, 0, w, h); return true;
+  S.cam = { turn, tilt, fov: 20, at: [0, proud ? 1.5 : .69, 0], dist: tall / zoom / (2 * Math.tan(10 * Math.PI / 180)) * Math.max(1, .62 * h / w), ox: 0, oy: 0 }; return { S, w, h };
+}
+export function paint(cv, o = {}) {
+  if (state !== "ready" || !cv?.isConnected) return false; const { S, w, h } = pose(cv, o); S.render(0);
+  const c = cv.getContext("2d"); if (!o.keep) c.clearRect(0, 0, w, h); c.drawImage(S.cv, 0, S.cv.height - h, w, h, (o.x || 0) * w, 0, w, h); return true;
+}
+// The muscle under a tap, or "" for none.
+export function muscleAt(cv, x, y, o) { if (state !== "ready") return ""; const r = cv.getBoundingClientRect(), { S } = pose(cv, o), hit = S.pick((x - r.left) / r.width, (y - r.top) / r.height); return hit && hit.group !== "none" ? hit.group : ""; }
+
+// Drag to turn the figure. o is what's drawn, and tap gets the muscle that was touched.
+export function spin(cv, o, tap) {
+  let from = null, moved = 0; cv.onpointerdown = (e) => { from = [e.clientX, o.turn]; moved = 0; try { cv.setPointerCapture(e.pointerId); } catch (x) {} };
+  cv.onpointermove = (e) => { if (!from) return; moved = Math.max(moved, Math.abs(e.clientX - from[0])); o.turn = from[1] + (e.clientX - from[0]) * 0.6; paint(cv, o); };
+  cv.onpointerup = (e) => { if (from && moved < 6 && tap) { const m = muscleAt(cv, e.clientX, e.clientY, o); if (m) tap(m); } from = null; }; cv.onpointercancel = () => { from = null; };
 }
 
 // The figure doing an exercise at the pace to do it. Drag to turn it. It stops while it's off screen, and holds still for anyone who prefers that.

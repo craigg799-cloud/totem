@@ -1,17 +1,18 @@
 // Today: what to do now, and nothing else.
-import { $, addIcons, esc, icon, on, plural } from "../ui.js";
+import { $, addIcons, esc, on, plural } from "../ui.js";
 import { readJSON, writeJSON } from "../keys.js";
 import { shortDay, addDays } from "../dates.js";
+import { kitName } from "../data/equipment.js";
 import { buildToday, dayKind } from "../engine/today.js";
 import { buildOf, now } from "../state.js";
 import { exercise } from "../data/exercises.js";
 import { daysSinceBackup } from "../backup.js";
-import { arrive, figure, paint, whenReady } from "../figure.js";
+import { arrive, figure, paint, spin, whenReady } from "../figure.js";
 import { movedCard } from "./backup.js";
 import { active, begin, open, weekDots } from "./session.js";
 import { dose, join, load } from "./words.js";
 
-addIcons({ swap: '<path d="M4 8h13l-3-3M20 16H7l3 3"/>', clock: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>' });
+addIcons({ swap: '<path d="M4 8h13l-3-3M20 16H7l3 3"/>' });
 let minutes = null, install = null, shown = "";
 addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); install = e; });
 const REST = [["A walk", "Twenty minutes, any pace. It helps your legs more than sitting does."], ["Loosen up", "Ten slow cat-cows, ten wall angels and a doorway stretch. Five minutes."], ["An early night", "Muscle gets built while you sleep. Give it half an hour more than usual."]];
@@ -20,7 +21,7 @@ const REST = [["A walk", "Twenty minutes, any pace. It helps your legs more than
 export const offer = (s = now()) => buildToday({ plan: s.plan, goal: s.goal, sessions: s.sessions, person: s.person, day: s.day, minutes });
 
 const lifts = (t, u) => `<ol class="lifts">${t.items.map((it) => `<li><b>${esc(it.ex.name)}</b><span>${esc(dose(it))}${load(it.ex, it.target.kg, u) ? ` · ${esc(load(it.ex, it.target.kg, u))}` : ""}</span></li>`).join("")}</ol>`;
-const times = () => `<div class="between timebar"><span class="quiet">${icon("clock", 20)} Short on time?</span><div class="chips tight" role="group" aria-label="How long have you got?">${[10, 15, 20].map((m) => `<button class="mini${minutes === m ? " on" : ""}" aria-pressed="${minutes === m}" data-act="today-minutes" data-m="${m}">${m} min</button>`).join("")}</div></div>`;
+const times = () => `<div class="between timebar"><span class="quiet">Short on time?</span><div class="chips tight" role="group" aria-label="How long have you got?">${[10, 15, 20].map((m) => `<button class="mini${minutes === m ? " on" : ""}" aria-pressed="${minutes === m}" data-act="today-minutes" data-m="${m}">${m} min</button>`).join("")}</div></div>`;
 
 function installCard(s) {
   const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone; if (standalone || !s.sessions.length || readJSON("install")?.no) return "";
@@ -43,7 +44,15 @@ export function html() {
   else body = `${hero(t.name, `${t.items.length} moves, about ${t.minutes} minutes`, `Today's muscles: ${join([...new Set(t.items.flatMap((i) => i.ex.muscles.main))].map((m) => m.replace("_", " ")))}`)}
     ${times()}${minutes ? "<p><b>A short one counts the same.</b> The biggest moves first, and the rest will keep.</p>" : ""}<section class="card">${lifts(t, u)}</section>
     ${d.first ? `<section class="first"><h2>Your log is empty. That's the point.</h2><p>${s.person.weight ? "First weights are light guesses." : "First weights are very light guesses, because we don't know your size yet."} Tell us if they're too light, spot on or too heavy, and we'll set the rest.</p></section>` : ""}`;
-  return `${movedCard()}${body}${week}${installCard(s)}${backupCard(s)}`;
+  return `${movedCard()}${body}${week}${tomorrowCard(s)}${installCard(s)}${backupCard(s)}`;
+}
+
+// The evening card. It opens by itself from four o'clock, and any time with a tap.
+let ahead = false;
+function tomorrowCard(s) {
+  const evening = new Date().getHours() >= 16; if (!evening && !ahead) return `<button class="text-btn left" data-act="today-tomorrow">What's tomorrow?</button>`;
+  const day = addDays(s.day, 1), d = dayKind({ ...s, day }), t = buildToday({ plan: s.plan, goal: s.goal, sessions: s.sessions, person: s.person, day }), kit = [...new Set(t.items.flatMap((i) => i.ex.equipment))].map(kitName);
+  return `<section class="card" id="tomorrow"><p class="kicker">Tomorrow, ${shortDay(day)}</p>${d.kind === "rest" ? `<h3>Rest day</h3><p>Nothing to pack. Next up is ${esc(t.name)}.</p>` : `<h3>${esc(t.name)}, about ${t.minutes} minutes</h3><p>${s.person.kit === "gym" ? "Training kit, shoes, water and a towel in the bag tonight." : kit.length ? `Have these handy: ${esc(join(kit).toLowerCase())}.` : "No kit needed. Just a bit of floor."}</p>`}</section>`;
 }
 
 export function dock() {
@@ -59,15 +68,10 @@ export function draw() {
   if (d.kind === "train") for (const it of t.items) { for (const m of it.ex.muscles.main) { plan[m] = 1; lit[m] = 0.55; } for (const m of it.ex.muscles.helpers) lit[m] ||= 0.12; }
   const o = { build, turn: -20, light: lit, plan }; whenReady("hero", (cv) => { if (shown === sig) paint(cv, o); else { shown = sig; arrive(cv, o, -30); } spin(cv, o); });
 }
-// Drag to turn the figure round.
-export function spin(cv, o) { let from = null; cv.onpointerdown = (e) => { from = [e.clientX, o.turn]; try { cv.setPointerCapture(e.pointerId); } catch (x) {} }; cv.onpointermove = (e) => { if (from) { o.turn = from[1] + (e.clientX - from[0]) * 0.6; paint(cv, o); } }; cv.onpointerup = cv.onpointercancel = () => { from = null; }; }
-
 let refresh = () => {};
 export const onRefresh = (fn) => { refresh = fn; };
 on({
   "today-start": () => { const t = offer(); minutes = null; begin(t); }, "today-open": open, "today-minutes": (d) => { minutes = minutes === +d.m ? null : +d.m; refresh(); },
-  "today-install": async () => { const e = install; install = null; await e?.prompt(); refresh(); }, "today-no-install": () => { writeJSON("install", { no: true }); refresh(); }, "today-later": () => { writeJSON("nudge", { on: now().day }); refresh(); },
+  "today-install": async () => { const e = install; install = null; await e?.prompt(); refresh(); }, "today-no-install": () => { writeJSON("install", { no: true }); refresh(); }, "today-tomorrow": () => { ahead = true; refresh(); $("#tomorrow")?.scrollIntoView({ block: "center" }); }, "today-later": () => { writeJSON("nudge", { on: now().day }); refresh(); },
 });
 document.addEventListener("backed-up", () => refresh());
-export const tomorrow = () => addDays(now().day, 1);
-export const focusTitle = () => $("h1")?.focus?.({ preventScroll: true });

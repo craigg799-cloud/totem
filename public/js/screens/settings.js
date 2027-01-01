@@ -1,0 +1,46 @@
+// Settings: change any answer, how it looks, and your data.
+import { $, closeSheet, esc, icon, on, onChange, sheet } from "../ui.js";
+import { read, remove, write } from "../keys.js";
+import { SETTINGS } from "../settings.js";
+import { getGoal, getProfile, saveProfile } from "../profile.js";
+import { latestBody, ownPick, replan } from "../onboarding.js";
+import { ageFrom, DAY_NAMES } from "../dates.js";
+import { daysSinceBackup } from "../backup.js";
+import { kitName } from "../data/equipment.js";
+import { height, weight } from "../units.js";
+import { undoRow } from "./backup.js";
+import { editAnswer, GOALS, JOINTS, TICKS } from "./onboarding.js";
+import { join } from "./words.js";
+
+export const look = () => read("look") || "auto";
+export function applyLook() { const l = look(); if (l === "auto") delete document.documentElement.dataset.look; else document.documentElement.dataset.look = l; }
+const XP = { new: "New to lifting", under1: "Under a year", "1to3": "1 to 3 years", "3plus": "3 years or more" }, KIT = { gym: "Full gym", home: "Dumbbells at home", bar: "Bar, rings or parallettes", none: "No kit yet" }, WEEK = { regular: "Regular days", shifts: "Shifts", changes: "Different all the time" };
+
+function answers() {
+  const p = getProfile(), b = latestBody(), t = b.tapeCm, u = p.units, names = (list, all) => join(all.filter(([v]) => list.includes(v)).map(([, n]) => n)), hide = p.privacy.hideNumbers;
+  return [["goal", "Goal", GOALS.find(([v]) => v === getGoal()?.goal)?.[1]], ["about", "About you", [ageFrom(p.born) && `${ageFrom(p.born)}`, p.sex && `${p.sex} formula`, u === "imperial" ? "lb and feet" : "kg and cm"].filter(Boolean).join(", ")],
+    ["size", "Height and weight", [p.heightCm && height(p.heightCm, u), b.weightKg && !hide && weight(Math.round(b.weightKg * 10) / 10, u)].filter(Boolean).join(", ")], ["tape", "Tape", hide ? "" : t.waist ? `Waist ${u === "imperial" ? `${Math.round(t.waist / 2.54)} in` : `${t.waist} cm`}` : ""],
+    ["training", "Training", `${KIT[p.training.kit]}, ${p.training.days} days, ${p.training.minutes} min. ${XP[p.training.experience]}`], ["week", "Your week", `${WEEK[p.week.pattern]}. Check-in on ${DAY_NAMES[p.week.checkInDay]}`],
+    ["food", "Food", [p.food.diets.length ? join(p.food.diets.map((d) => d.replace("_", "-"))) : "Everything", p.food.allergens.length ? `no ${join(p.food.allergens)}` : ""].filter(Boolean).join(", ")], ["health", "Health and sore spots", [names(p.health.flags, TICKS), names(p.health.sore, JOINTS)].filter(Boolean).join(". ") || "Nothing ticked"]];
+}
+const EXTRA = ["bench", "incline_bench", "barbell", "rack", "plates", "ez_bar", "kettlebells", "doorway_bar", "dip_bars", "rings", "parallettes", "long_band", "light_band", "mini_band", "box", "nordic_strap"];
+const days = () => { const d = daysSinceBackup(); return d === null ? "Never saved" : d === 0 ? "Saved today" : d === 1 ? "Saved yesterday" : `Saved ${d} days ago`; };
+
+export function html() {
+  const p = getProfile(), l = look(), row = (act, title, sub, extra = "") => `<button class="line-row" data-act="${act}" ${extra}><span><b>${esc(title)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</span>${icon("next", 20)}</button>`;
+  return `<h1>Settings</h1>
+    <section><h2>Your answers</h2><p class="quiet">Change any of them. Your plan is worked out again, and your log stays as it is.</p>${answers().map(([step, name, sub]) => row("set-answer", name, sub || "Not answered yet", `data-step="${step}"`)).join("")}
+      ${p.training.kit === "gym" ? "" : row("set-kit", "Extra kit", p.training.equipment.length ? join(p.training.equipment.map(kitName)) : "Bench, bands, rings and so on")}</section>
+    <section><h2>How it looks</h2><div class="chips" role="group" aria-label="Look">${[["auto", "Same as my phone"], ["light", "Light"], ["dark", "Dark"]].map(([v, n]) => `<button class="mini${l === v ? " on" : ""}" aria-pressed="${l === v}" data-act="set-look" data-v="${v}">${n}</button>`).join("")}</div>
+      <label class="switch"><span><b>Hide weight and calories</b><small>Show habits and strength instead</small></span><input type="checkbox" role="switch" data-on="set-hide"${p.privacy.hideNumbers ? " checked" : ""}></label></section>
+    <section><h2>Your data</h2><p class="quiet">It's all on this phone and nowhere else. ${days()}.</p><div class="pair"><button class="btn" data-act="backup">Save a backup</button><button class="btn plain" data-act="restore-pick">Restore one</button></div><div id="undo-row"></div></section>
+    <section><h2>About</h2><p>${esc(SETTINGS.name)} gives general fitness and food guidance for healthy people. It isn't medical advice and can't diagnose anything. Stop if something hurts. If you have a health condition, are pregnant, or haven't exercised in a long time, talk to your GP first.</p></section>`;
+}
+export const draw = async () => { const el = $("#undo-row"), row = await undoRow(); if (el) el.innerHTML = row; };
+let refresh = () => {}; export const onRefresh = (fn) => { refresh = fn; };
+on({
+  "set-answer": (d) => editAnswer(d.step, refresh), "set-look": (d) => { d.v === "auto" ? remove("look") : write("look", d.v); applyLook(); refresh(); },
+  "set-kit": () => { const have = getProfile().training.equipment; sheet(`<h2>What else have you got?</h2><div class="picks slim">${EXTRA.map((id) => `<label class="pick"><input type="checkbox" name="kit" value="${id}"${have.includes(id) ? " checked" : ""}><span>${esc(kitName(id))}</span></label>`).join("")}</div><button class="btn gold wide" data-act="set-kit-save">Save</button>`, { label: "Extra kit", kind: "tall" }); },
+  "set-kit-save": () => { saveProfile({ training: { equipment: [...document.querySelectorAll(".sheet [name=kit]:checked")].map((x) => x.value) } }); closeSheet(); replan(ownPick()); refresh(); },
+});
+onChange({ "set-hide": (f, kind) => { if (kind === "change") { saveProfile({ privacy: { hideNumbers: f.checked } }); replan(ownPick()); } } });

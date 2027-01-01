@@ -19,6 +19,8 @@ export function swapsFor(id, p, have = kitOf(p)) {
 }
 export const canDo = (id, p) => { const ex = exercise(id); return ex && usable(ex, p) ? ex : swapsFor(id, p)[0] || null; };
 
+// Best for a muscle first: trains it most, then the big lifts, then the rest. Stretches and warm-ups come last.
+const rank = (e, m) => (e.muscles.main[0] === m ? 0 : e.muscles.main.includes(m) ? 2 : 6) + (["heavy", "compound"].includes(e.restClass) ? 0 : 1) + (e.pattern === "mobility" ? 9 : 0);
 // The library screen's filters. Anything left out means "any".
 export const find = ({ muscle, kit, stars, range, text } = {}) => EXERCISES.filter((e) => (!muscle || e.muscles.main.includes(muscle) || e.muscles.helpers.includes(muscle)) && (!kit || hasKit(e, kit)) && (!stars || e.stars <= stars) && (!range || e.range === range)
-  && (!text || e.name.toLowerCase().includes(text.toLowerCase()))).sort((a, b) => (muscle ? b.muscles.main.includes(muscle) - a.muscles.main.includes(muscle) : 0) || a.stars - b.stars || a.name.localeCompare(b.name));
+  && (!text || e.name.toLowerCase().includes(text.toLowerCase()))).sort((a, b) => (muscle ? rank(a, muscle) - rank(b, muscle) : 0) || a.stars - b.stars || a.name.localeCompare(b.name));
