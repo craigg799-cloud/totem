@@ -48,3 +48,7 @@ test("habits are ticked by the day, and the weakest come round next", () => {
   const marks = [0, 1, 2, 3].map((i) => ({ on: addDays(mon, i), habits: { walk: true, water: i < 1 } })); assert.deepEqual([habitDays("walk", marks, mon), habitDays("water", marks, mon)], [4, 1]); assert.equal(buildChecklist(state({ marks })).items.at(-1).done, true);
   const next = pickHabits({ picked: ["walk"], marks, monday: addDays(mon, 7), many: 3 }); assert.equal(next[0], "walk"); assert.ok(!next.includes("water")); assert.ok(!pickHabits({ mode: "surplus", monday: mon, many: 6, skip: ["protein"] }).slice(1).includes("protein")); for (const h of HABITS) assert.ok(h.days < 7, "nothing asks for every single day");
 });
+test("Plus: one big cook goes on the list, when the week has one", () => {
+  const cook = { on: addDays(mon, 6), name: "Chicken and lentil curry", plates: 4 }, c = buildChecklist(state(), { plus: true, cook }), i = c.items.find((x) => x.id === "cook"); assert.equal(i.text, "One big cook: Chicken and lentil curry"); assert.equal(i.why, "Sunday, 4 plates. Another dinner's done as well.");
+  assert.ok(!buildChecklist(state(), { plus: true }).items.some((x) => x.id === "cook")); assert.ok(!buildChecklist(state(), { cook }).items.some((x) => x.id === "cook"), "not on the free list");
+});

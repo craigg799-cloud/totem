@@ -12,7 +12,7 @@ import { makeGoal } from "./engine/goal.js";
 import { score } from "./engine/readiness.js";
 import { checkCare } from "./care.js";
 import { hasPlus } from "./plus.js";
-import { planAhead } from "./meals.js";
+import { bigCook, planAhead } from "./meals.js";
 import { programme } from "./data/programmes.js";
 import { now } from "./state.js";
 import { workOut } from "./onboarding.js";
@@ -42,8 +42,9 @@ export function finish(g, { off = [], odd = false, habits = [] } = {}) {
   const after = now().goal; if (c && (plus || c.red) && after?.mode === s.goal.mode && after.targets) saveGoal(afterCheck(after, s.person, by, g.avg[0].kg).goal);       // free plans keep their number until they ask, unless weight is falling too fast
   const t = now(), record = { id: g.on, version: 1, source: { kind: "user" }, weekOf: g.on, averageKg: g.avg[0].n ? +g.avg[0].kg.toFixed(2) : null, trendPctPerWeek: c?.trend == null ? null : +c.trend.toFixed(2), sessions: { done: g.done, planned: g.planned }, readinessAverage: g.readiness, liftsDown: g.liftsDown, off,
     energy: { before, after: t.goal?.targets?.kcal ?? null, why: c?.why || "No weight check this week.", flag: c?.flag ?? null }, redFlags: care.list };
-  const saved = put("checkIns", record), nextDay = addDays(g.on, 1), monday = mondayOf(nextDay), list = buildChecklist({ ...t, day: monday > t.day ? monday : t.day }, { plus: hasPlus("checklist"), habits, readiness: g.readiness, thin: g.thin, food: foodLine(t), stretch: stretchGoal(g) });
-  put("checklists", { id: monday, version: 1, source: { kind: "engine" }, ...list, weekOf: monday }); if (plus) planAhead(t, monday > t.day ? monday : mondayOf(t.day)); return { ok: saved.ok, flags: care.show, problems: saved.problems };
+  const saved = put("checkIns", record), nextDay = addDays(g.on, 1), monday = mondayOf(nextDay); if (plus) planAhead(t, monday > t.day ? monday : mondayOf(t.day));
+  const list = buildChecklist({ ...t, day: monday > t.day ? monday : t.day }, { plus: hasPlus("checklist"), habits, readiness: g.readiness, thin: g.thin, food: foodLine(t), stretch: stretchGoal(g), cook: hasPlus("recipes") ? bigCook(monday) : null });
+  put("checklists", { id: monday, version: 1, source: { kind: "engine" }, ...list, weekOf: monday }); return { ok: saved.ok, flags: care.show, problems: saved.problems };
 }
 // The programme that suits them now, if it isn't the one they're on.
 const outgrown = (s) => { const { plan } = workOut(), to = plan.id !== s.plan.programmeId && plan.id !== "gentle" ? programme(plan.id) : null; return to && to.stars > programme(s.plan.programmeId).stars ? to : null; };

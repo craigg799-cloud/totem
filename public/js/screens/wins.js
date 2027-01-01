@@ -3,7 +3,8 @@ import { addIcons, closeSheet, esc, icon, on, plural, sheet } from "../ui.js";
 import { all, get, put } from "../log.js";
 import { mondayOf, today } from "../dates.js";
 import { habit, HABITS } from "../data/habits.js";
-import { habitDays } from "../engine/checklist.js";
+import { cookLine, habitDays } from "../engine/checklist.js";
+import { bigCook } from "../meals.js";
 import { foodLine, habitsNow, streak } from "../checkin.js";
 import { hasPlus } from "../plus.js";
 import { buzz } from "../timer.js";
@@ -17,9 +18,9 @@ export function weekLine(s) {
   return `<section class="between weekline"><div><h3>This week</h3><p class="quiet">${done >= per ? "Kept. Nice work." : `${done} of ${plural(per, "session")}${done >= k.now.need ? ". That's the week kept" : ""}`}</p>${total ? `<p class="quiet small">${total}</p>` : ""}</div>${weekDots(done, per)}</section>`;
 }
 export function winsCard(s) {
-  const log = s.marks.find((m) => m.on === s.day)?.habits || {}, monday = mondayOf(s.day), plus = hasPlus("checklist"), list = habitsNow(s).map(habit).filter(Boolean), week = plus ? all("checklists").find((c) => c.weekOf === monday) : null, extra = (week?.items || []).filter((i) => ["food", "move", "stretch"].includes(i.kind));
+  const log = s.marks.find((m) => m.on === s.day)?.habits || {}, monday = mondayOf(s.day), plus = hasPlus("checklist"), list = habitsNow(s).map(habit).filter(Boolean), week = plus ? all("checklists").find((c) => c.weekOf === monday) : null, cook = (i) => { const c = bigCook(monday); return c?.on === s.day ? { ...i, ...cookLine(c, s.day) } : null; }, extra = (week?.items || []).filter((i) => ["food", "move", "stretch"].includes(i.kind)).map((i) => (i.id === "cook" ? cook(i) : i)).filter(Boolean);
   const row = (id, act, name, sub, on) => `<button class="tick-row" aria-pressed="${on}" data-act="${act}" data-id="${esc(id)}"><i>${icon("tick", 20)}</i><span><b>${esc(name)}</b><small>${esc(sub)}</small></span></button>`;
-  return `<section class="wins"><div class="between"><h3>${list.length > 1 ? "Today's small wins" : "Today's small win"}</h3><button class="text-btn" data-act="habit-pick">Change</button></div>${list.map((h) => { const n = habitDays(h.id, s.marks, monday), ok = n >= h.days; return row(h.id, "habit-tick", h.name, ok ? `${plural(n, "day")} this week. That's it kept` : `${n} of ${h.days} days this week`, !!log[h.id]); }).join("")}${extra.map((i) => row(i.id, "list-tick", i.kind === "food" ? foodLine(s) || i.text : i.text, i.why || "This week", i.done)).join("")}</section>`;
+  return `<section class="wins"><div class="between"><h3>${list.length > 1 ? "Today's small wins" : "Today's small win"}</h3><button class="text-btn" data-act="habit-pick">Change</button></div>${list.map((h) => { const n = habitDays(h.id, s.marks, monday), ok = n >= h.days; return row(h.id, "habit-tick", h.name, ok ? `${plural(n, "day")} this week. That's it kept` : `${n} of ${h.days} days this week`, !!log[h.id]); }).join("")}${extra.map((i) => row(i.id, "list-tick", i.id === "food" ? foodLine(s) || i.text : i.text, i.why || "This week", i.done)).join("")}</section>`;
 }
 addIcons({ plus: '<path d="M12 5v14M5 12h14"/>' });
 on({

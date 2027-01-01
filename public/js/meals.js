@@ -61,3 +61,5 @@ export function plates(day, index) {
 }
 // After a check-in, for people who use the plan: next week's meals, on next week's numbers. A plan that still fits is left alone.
 export function planAhead(s, monday) { const used = all("mealPlans").some((p) => p.weekOf >= addDays(monday, -14)), p = planFor(monday); if (used && hasPlus("recipes") && (!p || stale(s, p))) plan(s, monday); }
+// The week's first big pot: one cook that does another dinner as well.
+export function bigCook(monday) { for (const d of planFor(monday)?.days || []) { const i = d.meals.findIndex((m) => m.slot === "dinner" && !m.leftover), p = i < 0 ? null : plates(d.on, i); if (p?.dinner) return { on: d.on, name: recipe(d.meals[i].recipeId).name, plates: p.n }; } return null; }
