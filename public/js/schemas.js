@@ -473,6 +473,9 @@ add({
     "best": { "type": "string", "description": "The best fit, if that one is a Plus programme" },
     "startedOn": { "$ref": "totem:record#/$defs/day" },
     "perWeek": { "type": "integer", "minimum": 1, "maximum": 6 },
+    "focus": { "type": "array", "maxItems": 2, "items": { "type": "string" }, "description": "Weak points on the Bodybuilder track" },
+    "focusOn": { "$ref": "totem:record#/$defs/day" },
+    "phase": { "type": "object", "required": ["n", "on"], "properties": { "n": { "type": "integer", "minimum": 0, "maximum": 3 }, "on": { "$ref": "totem:record#/$defs/day" } } },
     "picked": { "type": "boolean", "description": "They chose it themselves, so the app won't change it without asking" }
   }
 });

@@ -41,7 +41,7 @@ export function replan(pick) {
   const { person, answer: first, plan } = workOut(pick), on = today(), old = getPlan(), was = getGoal(), id = old?.picked && allowed(old.programmeId, person) ? old.programmeId : plan.id, same = was?.mode === first.mode && was.targets, learned = (same && was.learnedKcal) || 0;
   const answer = learned ? makeGoal(person, pick ?? undefined, learned) : first;                // what the weekly checks have learned still counts
   saveGoal({ ...goalRecord(answer, person.goal, same ? was.startedOn : on, person.weight), learnedKcal: learned, ...(same && was.pause ? { pause: was.pause } : {}) });
-  savePlan({ programmeId: id, best: plan.best, startedOn: old?.programmeId === id ? old.startedOn : on, perWeek: old?.picked && id === old.programmeId ? Math.max(programme(id).days[0], Math.min(programme(id).days.at(-1), perWeek(person))) : perWeek(person), ...(old?.picked && id === old.programmeId ? { picked: true } : {}) });
+  savePlan({ programmeId: id, best: plan.best, startedOn: old?.programmeId === id ? old.startedOn : on, perWeek: old?.picked && id === old.programmeId ? Math.max(programme(id).days[0], Math.min(programme(id).days.at(-1), perWeek(person))) : perWeek(person), ...(old?.picked && id === old.programmeId ? { picked: true } : {}), ...(old?.focus ? { focus: old.focus, focusOn: old.focusOn } : {}), ...(old?.phase ? { phase: old.phase } : {}) });
 }
 // Their own choice of how to eat, if they made one, so changing an answer doesn't quietly undo it.
 export const ownPick = () => { const g = getGoal(); return g && g.suggested && g.mode !== g.suggested ? g.mode : undefined; };

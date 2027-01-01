@@ -7,6 +7,7 @@ import { SAFETY } from "../safety.js";
 import { rulesFor } from "./goal.js";
 import { barIsFine } from "./loads.js";
 import { LEVELS } from "./strength.js";
+import { focusSets } from "./track.js";
 
 const BY_DAYS = {                     // one column per level: Beginner, Intermediate, Advanced, Elite
   2: ["foundations", "classic", "classic", "classic"],
@@ -73,27 +74,27 @@ export function dose(slot, ex, p, rules = rulesFor(p)) {
 }
 
 // Makes a session fit: the small stuff at the end goes first, then a set here and there. Three moves always stay.
-function trim(items, minutes) {
+function trim(items, minutes, focus) {
   for (let i = 0; i < 40 && minutesOf(items) > minutes + 4; i++) {
     const last = items.length > 3 && minutesOf(items.slice(0, -1)) >= minutes - 8 ? items.pop() : null; if (last) continue;
-    const big = items.filter((x) => x.sets > 2 || x.back?.sets > 1).sort((a, b) => (b.sets + (b.back?.sets || 0)) - (a.sets + (a.back?.sets || 0)))[0];
+    const big = items.filter((x) => (x.sets > 2 || x.back?.sets > 1) && !focus?.[x.ex.muscles.main[0]]).sort((a, b) => (b.sets + (b.back?.sets || 0)) - (a.sets + (a.back?.sets || 0)))[0];
     if (big) { if (big.back?.sets > 1) big.back = { ...big.back, sets: big.back.sets - 1 }; else big.sets--; } else if (items.length > 3) items.pop(); else for (const x of items) x.rest = Math.max(60, x.rest - 15);
   }
 }
 
 // A whole session for this person: the slots in order, as many as their time allows. stage 1 is after the first month of a linear programme.
-export function fill(session, p, { stage = 0, week = 1, climb = false, minutes = p.minutes, mode, aim, step } = {}) {
+export function fill(session, p, { stage = 0, week = 1, climb = false, minutes = p.minutes, mode, aim, step, focus } = {}) {
   const rules = rulesFor(p), have = kitOf(p), used = new Set(), items = [];
   const slots = session.slots.map((s) => (stage && s.then ? { ...s, ...s.then } : s));
   for (const [i, raw] of slots.entries()) {
     let sets = raw.sets + (climb && i < Math.min(week, 4) - 1 ? 1 : 0); if (mode === "deficit") sets = Math.min(sets, 3);
     const skill = raw.tree && step?.(raw.tree); if (skill && !used.has(skill.id)) { used.add(skill.id); items.push({ ...skill, slot: i }); continue; }      // on Bar and Floor, the next step on each skill tree
     const pick = choose(raw, p, have, used); if (!pick) continue; const ex = graduate(pick, raw, p, have, used, aim);
-    const it = { ...dose({ ...raw, sets }, ex, p, rules), slot: i };
+    const it = { ...dose({ ...raw, sets: focusSets(sets, ex, focus) }, ex, p, rules), slot: i };
     if (raw.more && minutesOf([...items, it]) > minutes + 2) continue;
     used.add(ex.id); items.push(it);
   }
-  if (minutes > 20) trim(items, minutes);
+  if (minutes > 20) trim(items, minutes, focus);
   if (rules.balance && !items.some((x) => x.ex.pattern === "single_leg")) { const ex = ["step-up", "single-leg-rdl", "heel-walk"].map(exercise).find((e) => usable(e, p, have) && !used.has(e.id)); if (ex) items.push({ ...dose({ sets: 2, lo: 8, hi: 10, minRir: 3 }, ex, p, rules), slot: 90 }); }
   const full = { key: session.key, name: session.name, items, minutes: minutesOf(items) };
   return minutes <= 20 && !items.some((x) => x.id === "easy-walk") ? short(full, minutes) : full;

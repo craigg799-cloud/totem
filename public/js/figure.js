@@ -22,10 +22,11 @@ export function loadFigure() {
 function fit(cv) { const r = cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1), w = Math.max(1, Math.round(r.width * d)), h = Math.max(1, Math.round(r.height * d)); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } return { w, h }; }
 
 // One still picture of the figure. build: "" (the man), "woman" or "bigger". light: how lit each muscle is, 0 to 1. plan: muscles to outline.
+// pose: "stance", "proud", or one of the poses in poses.js.
 // x moves it sideways by a share of the width, and keep leaves what's already drawn, so two can stand together.
 function pose(cv, { build = "", pose: how = "stance", turn = -18, tilt = 3, light = {}, plan = {}, focus = "", zoom = 1 } = {}) {
-  const { Body3D, LOOKS, STANCE, PROUD } = mod, S = Body3D.S, { w, h } = fit(cv), proud = how === "proud", tall = proud ? 21.4 : 19.9;
-  Body3D.use({ build }); Body3D.room(w, h); S.look = { ...LOOKS.era }; S.floor = null; S.setSolids([]); S.setPose(proud ? PROUD : STANCE);
+  const { Body3D, LOOKS, STANCE, PROUD } = mod, S = Body3D.S, { w, h } = fit(cv), set = typeof how === "object" ? how : null, proud = how === "proud" || set?.tall, tall = proud ? 21.4 : 19.9;
+  Body3D.use({ build }); Body3D.room(w, h); S.look = { ...LOOKS.era }; S.floor = null; S.setSolids([]); S.setPose(set ? { ...(set.pose === "proud" ? PROUD : set.pose), ...set.legs } : proud ? PROUD : STANCE);
   S.setMuscles((m, g) => [focus && focus !== g ? (light[g] || 0) * .35 : light[g] || 0, .42]); S.setMarks((m, g) => [plan[g] || 0, focus && focus !== g ? 1 : 0]);
   S.cam = { turn, tilt, fov: 20, at: [0, proud ? 1.5 : .69, 0], dist: tall / zoom / (2 * Math.tan(10 * Math.PI / 180)) * Math.max(1, .62 * h / w), ox: 0, oy: 0 }; return { S, w, h };
 }

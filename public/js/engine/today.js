@@ -5,6 +5,7 @@ import { addDays, daysBetween, mondayOf } from "../dates.js";
 import { fill, isCompound, short } from "./programmes.js";
 import { LIGHTER } from "./readiness.js";
 import { practise, stepFor } from "./skills.js";
+import { blockOn, extraFor } from "./track.js";
 import { backFrom } from "./timeoff.js";
 import { eased, easeOff, estimate, EVERY, nextFor, past } from "./progress.js";
 
@@ -40,7 +41,7 @@ export function weekKind({ plan, sessions, person: p, day, readiness7 = null }) 
 // ease: today's taps came out rough, so it's a lighter version of the same thing.
 export function buildToday({ plan, goal, sessions, person: p, day, index, minutes, readiness7, ease, skills = false }) {
   const back = backFrom(sessions, day, plan.was ? { ...plan, programmeId: plan.was } : plan), up = nextUp(plan, sessions, p), week = weekKind({ plan, sessions, person: p, day, readiness7 }), i = index ?? up.index, where = { programmeId: up.programme.id, key: up.programme.sessions[i].key, day };
-  const aim = (it) => nextFor(it, p, sessions, where), full = fill(up.programme.sessions[i], p, { stage: up.stage, week: week.easy ? 1 : week.block, climb: up.programme.climb, mode: goal?.mode, aim, step: (tree) => { const x = stepFor(tree, sessions, p, skills); return x && practise(x, p); } }), s = minutes ? short(full, minutes) : full;
+  const aim = (it) => nextFor(it, p, sessions, where), full = fill(up.programme.sessions[i], p, { stage: up.stage, week: week.easy ? 1 : week.block, climb: up.programme.climb, mode: goal?.mode, aim, step: (tree) => { const x = stepFor(tree, sessions, p, skills); return x && practise(x, p); }, focus: extraFor(up.programme, blockOn(plan, day)?.focus) }), s = minutes ? short(full, minutes) : full;
   const items = s.items.map((it) => ({ ...it, target: aim(it) })), light = back || (ease ? LIGHTER : null), rough = !!light && !week.easy, lighter = week.easy ? items.map((it) => easeOff(it, p)) : rough ? items.map((it) => easeOff(it, p, light)) : items;
   return { ...s, index: i, programmeId: up.programme.id, programme: up.programme, week, deload: !!week.easy, rough, back: back || null, items: lighter, ...((week.easy || (rough && light.drop)) && !minutes ? { minutes: Math.round(s.minutes * (rough ? 0.8 : 0.7)) } : {}) };
 }
