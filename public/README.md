@@ -76,6 +76,7 @@ Phones keep saved data per address, so people on the old one have to bring their
 - `js/screens/potential.js`: "Your body, your potential" on Progress. `js/engine/physique.js` works out the body at each stop on the slider, and `js/body.js` reshapes the figure to match, from the blends in `body/`. `tools/make_shapes.py` made those from MakeHuman's CC0 body targets. The build doesn't run it
 - `js/backup.js`: the backup file, and a restore that can be undone. `js/screens/backup.js` has its sheets
 - `js/wipe.js`: "Delete everything". The privacy note is in `js/screens/settings.js`, and `tests/privacy.test.js` holds the code to it
+- `js/screens/testers.js`: the hidden menu that turns Plus features on for one phone. Five taps on the version, at the bottom of Settings, open it
 - `js/address.js`: spots someone still on an old address, so the app can show them how to bring their log across
 - `js/ui.js`: sheets, toasts, taps and icons for every screen
 - `js/dates.js`, `js/keys.js`, `js/plus.js`: small helpers

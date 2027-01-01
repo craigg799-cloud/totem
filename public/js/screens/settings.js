@@ -14,7 +14,8 @@ import { join } from "./words.js";
 import { deleteEverything } from "../wipe.js";
 import { supportSheet } from "./support.js";
 import { canSee } from "./plus.js";
-import "./feedback.js";
+import { appVersion } from "./feedback.js";
+import { onTesters } from "./testers.js";
 import { allowed, setShown, shown } from "./potential.js";
 import { now } from "../state.js";
 
@@ -55,10 +56,10 @@ export function html() {
       ${allowed(now()) ? `<label class="switch"><span><b>Your body, your potential</b><small>The bronze figure in your shape, on Progress</small></span><input type="checkbox" role="switch" data-on="set-figure"${shown() ? " checked" : ""}></label>` : ""}</section>
     <section><h2>Logging a set</h2><p class="quiet">After each set, tell us how it went.</p><div class="chips" role="group" aria-label="How you log a set">${[["", "Three buttons"], ["rir", "Reps left"], ["rpe", "RPE"]].map(([v, n]) => `<button class="mini${(read("effort") || "") === v ? " on" : ""}" aria-pressed="${(read("effort") || "") === v}" data-act="set-effort" data-v="${v}">${n}</button>`).join("")}</div></section>
     <section><h2>Your data</h2><p class="quiet">It's all on this phone and nowhere else. ${days()}.</p><div class="pair"><button class="btn" data-act="backup">Save a backup</button><button class="btn plain" data-act="restore-pick">Restore one</button></div><div id="undo-row"></div>${row("set-privacy", "Privacy", "What's kept, and what never is")}${row("set-wipe", "Delete everything", "Wipes this app's data from this phone")}</section>
-    <section><h2>About</h2><p>${esc(SETTINGS.name)} gives general fitness and food guidance for healthy people. It isn't medical advice and can't diagnose anything. Stop if something hurts. If you have a health condition, are pregnant, or haven't exercised in a long time, talk to your GP first.</p>${row("set-support", "Help and support", "If food, weight or exercise is getting hard")}${row("set-sources", "Where our numbers come from", "Food tables, health sources and the figure")}${row("feedback", "Send feedback", "An idea, or something that broke")}${canSee() ? row("plus-open", `See ${SETTINGS.name} Plus`, "Not open yet") : ""}</section>`;
+    <section><h2>About</h2><p>${esc(SETTINGS.name)} gives general fitness and food guidance for healthy people. It isn't medical advice and can't diagnose anything. Stop if something hurts. If you have a health condition, are pregnant, or haven't exercised in a long time, talk to your GP first.</p>${row("set-support", "Help and support", "If food, weight or exercise is getting hard")}${row("set-sources", "Where our numbers come from", "Food tables, health sources and the figure")}${row("feedback", "Send feedback", "An idea, or something that broke")}${canSee() ? row("plus-open", `See ${SETTINGS.name} Plus`, "Not open yet") : ""}<button class="version" data-act="set-version" id="app-version">Version</button></section>`;
 }
-export const draw = async () => { const el = $("#undo-row"), row = await undoRow(); if (el) el.innerHTML = row; };
-let refresh = () => {}; export const onRefresh = (fn) => { refresh = fn; };
+export const draw = async () => { const el = $("#undo-row"), row = await undoRow(), v = await appVersion(); if (el) el.innerHTML = row; if ($("#app-version")) $("#app-version").textContent = `Version: ${v === "not installed" ? "not saved to this phone yet" : v}`; };
+let refresh = () => {}; export const onRefresh = (fn) => { refresh = fn; onTesters(fn); };
 on({
   "set-answer": (d) => editAnswer(d.step, refresh), "set-look": (d) => { d.v === "auto" ? remove("look") : write("look", d.v); applyLook(); refresh(); },
   "set-effort": (d) => { d.v ? write("effort", d.v) : remove("effort"); refresh(); },

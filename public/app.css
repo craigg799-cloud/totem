@@ -263,3 +263,4 @@ main > .weekline.weekline.weekline { display: grid; gap: 12px; grid-template-col
 .still-row { cursor: default; } .big-time { font-size: 4.4rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .slot { margin: 6px 0 -2px; font-size: .9rem; font-weight: 650; color: var(--ink-2); } .line-row.off b { color: var(--ink-2); font-weight: 600; }
 textarea { display: block; width: 100%; min-height: 120px; padding: 12px; border: 1.5px solid var(--strong); border-radius: var(--r); background: var(--card); resize: vertical; }
+.version { display: block; min-height: 48px; margin: 8px 0 0; padding: 0; border: 0; background: none; color: var(--ink-2); font-size: .95rem; text-align: left; }

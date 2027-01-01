@@ -13,8 +13,9 @@ export function phoneName(ua) {
   const os = /iPhone|iPad/.test(ua) ? `iPhone${(ua.match(/OS (\d+)/) || [])[1] ? ` iOS ${ua.match(/OS (\d+)/)[1]}` : ""}` : /Android/.test(ua) ? `Android ${(ua.match(/Android (\d+)/) || ["", ""])[1]}`.trim() : /Windows/.test(ua) ? "Windows" : /Mac/.test(ua) ? "Mac" : "Other";
   const b = ua.match(/(SamsungBrowser|Firefox|FxiOS|CriOS|Edg|Chrome|Version)\/(\d+)/g) || [], last = b.find((x) => /Samsung|Firefox|FxiOS|CriOS|Edg/.test(x)) || b[0] || ""; return [os, last.replace("Version", "Safari").replace("FxiOS", "Firefox").replace("CriOS", "Chrome").replace("Edg", "Edge").replace("SamsungBrowser", "Samsung Internet").replace("/", " ")].filter(Boolean).join(", ");
 }
+export async function appVersion() { try { return (await caches.keys()).find((k) => k.startsWith(CACHE_PREFIX))?.slice(CACHE_PREFIX.length) || "not installed"; } catch (e) { return "not installed"; } }
 async function details() {
-  let version = "not installed"; try { version = (await caches.keys()).find((k) => k.startsWith(CACHE_PREFIX))?.slice(CACHE_PREFIX.length) || version; } catch (e) {}
+  const version = await appVersion();
   const err = readJSON("error"); return [["version", "App version", version], ["screen", "Last screen", SCREENS[read("tab")] || "Today"], ["phone", "Phone", phoneName(navigator.userAgent)], ...(err ? [["error", "Last error", `${err.on} ${err.text}`]] : [])];
 }
 let extra = [], kind = "idea";
