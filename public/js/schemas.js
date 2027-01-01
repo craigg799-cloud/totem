@@ -216,7 +216,9 @@ add({
     "complete": { "type": "boolean", "description": "The user said the food log is finished for the day" },
     "steps": { "type": "integer", "minimum": 0 },
     "habits": { "type": "object", "additionalProperties": { "type": "boolean" } },
-    "away": { "enum": ["ill", "holiday", "offgrid"] }
+    "away": { "enum": ["ill", "holiday", "offgrid"] },
+    "free": { "type": "integer", "minimum": 0, "maximum": 180, "description": "Minutes they said they had for training" },
+    "night": { "type": "boolean", "description": "Working a night shift that started this day" }
   }
 });
 

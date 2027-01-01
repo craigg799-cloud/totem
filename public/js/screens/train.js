@@ -11,6 +11,7 @@ import { hasMove, figure, move, paint, spin, whenReady } from "../figure.js";
 import { shortDay } from "../dates.js";
 import { feelWord, setLine } from "./words.js";
 import { offer } from "./today.js";
+import { daysSection, onDays } from "./days.js";
 
 addIcons({ star: '<path d="M12 4l2.4 5 5.6.7-4.1 3.8 1.1 5.5L12 16.3 7 19l1.100-5.500L4 9.700l5.600-.700z" fill="currentColor"/>', turn: '<path d="M4 12a8 8 0 1 1 2.500 5.800"/><path d="M4 20v-4h4"/>' });
 export const stars = (n) => `<span class="stars" role="img" aria-label="${plural(n, "star")}, ${starLevel(n)}">${icon("star", 14).repeat(n)}</span>`;
@@ -24,11 +25,13 @@ export function html() {
   const s = now(), up = nextUp(s.plan, s.sessions, s.person), g = up.programme, t = offer(s);
   return `<h1>Train</h1>
     <section class="card"><p class="kicker">Your programme</p><h2>${esc(g.name)}</h2><p>${esc(g.about)}</p><p class="quiet">${up.done ? `${plural(up.done, "session")} done. ` : ""}Next: <b>${esc(t.name)}</b>, about ${t.minutes} minutes.</p>${t.deload ? `<p class="quiet">This is an easy week. Lighter on purpose.</p>` : t.week.hard ? `<p class="quiet">${plural(t.week.hard, "hard week")} behind you. ${t.week.until ? `Next easy week after ${t.week.until} more.` : "Next week is an easy one."}</p>` : ""}</section>
+    ${daysSection(s)}
     <section class="picker"><div class="between"><h2>Pick a muscle</h2><button class="btn small" data-act="lib-turn">${icon("turn", 20)} Turn round</button></div>${figure("lib-figure", "A bronze figure. Tap a muscle to see its exercises, or use the list below", "lib")}
       <label class="field"><span class="sr">Muscle</span><select data-on="lib-filter" data-f="muscle" id="lib-muscle"><option value="">Every muscle</option>${MUSCLES.map((m) => `<option value="${m.id}"${look.muscle === m.id ? " selected" : ""}>${esc(m.label)}</option>`).join("")}</select></label>
       <div class="filters">${select("kit", "Kit", [["mine", "My kit"], ["", "Any"]])}${select("stars", "Level", [["", "Any"], ["mine", "Up to mine"]])}${select("range", "Range", [["", "Any"], ["builds", "Builds it"], ["holds", "Holds it"]])}</div></section>
     <section id="lib-rows">${rows(s)}</section>`;
 }
+let refresh = () => {}; export const onRefresh = (fn) => { refresh = fn; }; onDays(() => refresh());
 const shape = (s) => ({ build: buildOf(s.person, s.day), turn: look.turn, light: look.muscle ? { [look.muscle]: 1 } : {}, focus: look.muscle });
 export function draw() { const s = now(); whenReady("lib-figure", (cv) => { const o = shape(s); paint(cv, o); spin(cv, o, (m) => choose(m === look.muscle ? "" : m)); cv._o = o; }); }
 // Picking a muscle lights it and turns the figure to the side it shows on.

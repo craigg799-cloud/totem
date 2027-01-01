@@ -26,7 +26,7 @@ test("today's taps decide today, and asking for the full one is always allowed",
 });
 
 test("a lighter day is the same lifts: one set fewer, 5% off and three reps in hand", () => {
-  const sets = (kg) => [8, 8, 8].map((reps) => ({ exerciseId: "goblet-squat", kind: "work", kg, reps, feel: "spot", rir: 2, clean: true, fullRange: true })), sessions = ["2027-01-04", "2027-01-08", "2027-01-12"].map((on) => ({ id: on, on, programmeId: "foundations", sessionKey: "a", sets: sets(24) }));
+  const sets = (kg) => [8, 8, 8].map((reps) => ({ exerciseId: "goblet-squat", kind: "work", kg, reps, feel: "spot", rir: 2, clean: true, fullRange: true })), sessions = ["2027-01-13", "2027-01-15", "2027-01-18"].map((on) => ({ id: on, on, programmeId: "foundations", sessionKey: "a", sets: sets(24) }));
   const go = (o) => buildToday({ plan: { ...plan, startedOn: "2027-01-04" }, goal: null, sessions, person: p, day, index: 0, ...o }), full = go(), light = go({ ease: true }); assert.deepEqual(light.items.map((x) => x.id), full.items.map((x) => x.id)); assert.ok(light.rough && !full.rough && light.minutes < full.minutes);
   light.items.forEach((it, i) => { assert.equal(it.sets, Math.max(1, full.items[i].sets - 1)); assert.ok(it.minRir >= 3); }); const squat = (t) => t.items[0].target.kg; assert.ok(squat(light) < squat(full) && squat(light) >= squat(full) * 0.85);
   const after = [...sessions, { id: day, on: day, programmeId: "foundations", sessionKey: "a", roughDay: true, sets: sets(22) }]; assert.equal(nextFor(full.items[0], p, after).kg, nextFor(full.items[0], p, sessions).kg, "and it doesn't drag the next one down");

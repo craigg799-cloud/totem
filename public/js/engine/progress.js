@@ -3,6 +3,7 @@
 import { firstLoad, roundDown, stepDown, stepUp } from "./loads.js";
 import { isCompound } from "./programmes.js";
 import { loadFor, oneRepMax } from "./strength.js";
+import { daysBetween } from "../dates.js";
 
 // The sets that decide what happens next. Warm-ups and lighter back-off sets don't.
 export const workSets = (session, id) => session.sets.filter((s) => s.exerciseId === id && !["warmup", "backoff"].includes(s.kind));
@@ -75,6 +76,9 @@ export function nextFor(item, p, sessions, where) {
   }
   const track = mine.length ? mine : before, first = goes - track.length; let st = null;
   for (const [i, x] of track.entries()) st = judge(item, x, st, first + i + 1, p.units);
+  const since = where?.day ? daysBetween(last.on, where.day) : 0, lighter = (share) => roundDown(ex, st.kg * share, p.units);
+  if (loaded && since >= 84) return { ...out({ kg: lighter(0.8), reps: item.lo, why: "It's been a while, so this is a lighter guess." }), goes: 0 };
+  if (loaded && since >= 28) return out({ kg: lighter(0.9), reps: item.lo, why: "You haven't done this one for a month, so it starts a little lighter." });
   return out(loaded ? { ...st, kg: roundDown(ex, st.kg, p.units) } : st);
 }
 
@@ -88,8 +92,8 @@ export function estimate(x, ex, { cleanOnly = false } = {}) {
 // ---- easy weeks
 // Same lifts, fewer sets, lighter, and plenty left in hand. House lines.
 export const DELOAD = { sets: 0.6, load: 0.9, minRir: 4 }, EVERY = { Beginner: 8, Intermediate: 6, Advanced: 5, Elite: 4 };       // every Nth week is easy
-export function easeOff(it, p, { sets = DELOAD.sets, drop = 0, load = DELOAD.load, minRir = DELOAD.minRir, why = "Easy week. Lighter on purpose, so the hard weeks can land." } = {}) {
-  const t = it.target, less = (n) => Math.max(1, drop ? n - drop : Math.round(n * sets)), n = less(it.sets), time = it.type === "time";
+export function easeOff(it, p, { sets = DELOAD.sets, drop, load = DELOAD.load, minRir = DELOAD.minRir, why = "Easy week. Lighter on purpose, so the hard weeks can land." } = {}) {
+  const t = it.target, less = (n) => Math.max(1, drop != null ? n - drop : Math.round(n * sets)), n = less(it.sets), time = it.type === "time";
   return { ...it, sets: n, minRir: Math.max(it.minRir || 0, minRir), ...(it.back ? { back: { ...it.back, sets: less(it.back.sets) } } : {}),
     target: { ...t, kg: t.kg ? roundDown(it.ex, t.kg * load, p.units) : t.kg, reps: t.kg ? Math.min(t.reps, it.lo || t.reps) : Math.max(1, Math.round(t.reps * (time ? 0.8 : 0.7))), why } };
 }

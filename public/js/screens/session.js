@@ -21,10 +21,10 @@ export const active = () => (A && Date.now() - A.startedAt < 20 * 36e5 && A.item
 export const reloadActive = () => { A = readJSON("active") || null; };
 export const onLeave = (fn) => { goHome = fn; };
 
-const where = () => ({ programmeId: A.programmeId, key: A.key });
+const where = () => ({ programmeId: A.programmeId, key: A.key, day: A.day });
 const asItem = (it) => ({ id: it.id, type: it.type, sets: it.sets, lo: it.lo, hi: it.hi, minRir: it.minRir, rest: it.rest, kg: it.target.kg, reps: it.target.reps, goes: it.target.goes, why: it.target.why, log: [], clean: null });
 export function begin(today) {
-  A = { key: today.key, name: today.name, programmeId: today.programmeId, express: !!today.express, deload: !!today.deload, rough: !!today.rough, readiness: now().ready?.score ?? null, day: now().day, startedAt: Date.now(), at: 0, items: today.items.map(asItem), rest: null };
+  A = { key: today.key, name: today.name, programmeId: today.programmeId, express: !!today.express, deload: !!today.deload, rough: !!today.rough, back: !!today.back, readiness: now().ready?.score ?? null, day: now().day, startedAt: Date.now(), at: 0, items: today.items.map(asItem), rest: null };
   held = null; save(); open();
 }
 export function open() { if (!active()) return goHome(); drawn = ""; document.body.className = "is-live"; stayAwake(true); tick(); render(); scrollTo(0, 0); }
@@ -35,7 +35,7 @@ const phase = () => { const it = item(); if (it.log.length >= it.sets) return is
 function render() {
   const s = now(), it = item(), ex = exOf(it), key = A.at + it.id, n = A.items.length, top = $("#top"), base = $("#base");
   top.hidden = false; base.hidden = false;
-  top.innerHTML = `<button class="icon-btn" data-act="live-home" aria-label="Back to Today. Your session stays open">${icon("back")}</button><div class="top-mid"><b>${esc(A.name)}</b><span class="quiet small">${A.deload ? "Easy week · " : A.rough ? "Lighter day · " : A.express ? "Short version · " : ""}Move ${A.at + 1} of ${n} · <span id="live-time">${clock((Date.now() - A.startedAt) / 1000)}</span></span></div><button class="text-btn" data-act="live-end">Finish</button>`;
+  top.innerHTML = `<button class="icon-btn" data-act="live-home" aria-label="Back to Today. Your session stays open">${icon("back")}</button><div class="top-mid"><b>${esc(A.name)}</b><span class="quiet small">${A.deload ? "Easy week · " : A.back ? "Easing back in · " : A.rough ? "Lighter day · " : A.express ? "Short version · " : ""}Move ${A.at + 1} of ${n} · <span id="live-time">${clock((Date.now() - A.startedAt) / 1000)}</span></span></div><button class="text-btn" data-act="live-end">Finish</button>`;
   if (drawn !== key) {
     drawn = key;
     $("#main").innerHTML = `<div class="dots" role="img" aria-label="Move ${A.at + 1} of ${n}">${A.items.map((x, i) => `<i class="${x.log.length >= x.sets ? "on" : i === A.at ? "now" : ""}"></i>`).join("")}</div>

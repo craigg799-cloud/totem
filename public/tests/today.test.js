@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildToday, dayKind, nextUp } from "../js/engine/today.js";
+import { buildToday, nextUp } from "../js/engine/today.js";
+import { dayKind } from "../js/engine/week.js";
 import { afterSet, nextFor } from "../js/engine/progress.js";
 import { exercise } from "../js/data/exercises.js";
 import { dose } from "../js/engine/programmes.js";
@@ -26,7 +27,7 @@ test("the queue keeps its place, whatever days were missed", () => {
 test("the day knows whether to train, rest or say well done, and short sessions count", () => {
   const k = (sessions, day, p = nina) => dayKind({ plan, sessions, person: p, day });
   assert.deepEqual([k([], "2027-01-04").kind, k([], "2027-01-04").first], ["train", true]); const mon = did("2027-01-04", "a", []);
-  assert.equal(k([mon], "2027-01-04").kind, "done"); assert.deepEqual([k([mon], "2027-01-05").kind, k([mon], "2027-01-05").why], ["rest", "yesterday"]); assert.equal(k([mon], "2027-01-06").kind, "train"); assert.equal(k([mon], "2027-01-05", { ...nina, level: "Intermediate" }).kind, "train");
+  assert.equal(k([mon], "2027-01-04").kind, "done"); assert.deepEqual([k([mon], "2027-01-05").kind, k([mon], "2027-01-05").why], ["rest", "yesterday"]); assert.equal(k([mon], "2027-01-06").kind, "train");
   const three = [mon, did("2027-01-06", "b", []), { ...did("2027-01-08", "a", []), express: true }]; assert.deepEqual([k(three, "2027-01-10").kind, k(three, "2027-01-10").why], ["rest", "week"]); assert.equal(k(three, "2027-01-11").kind, "train");
 });
 

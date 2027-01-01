@@ -1,9 +1,10 @@
-// Which session is next, and what kind of day and week it is. The plan is a queue, not a calendar: miss a day and the same session is simply next.
+// Which session is next, and what kind of week it is. The plan is a queue, not a calendar: miss a day and the same session is simply next.
 import { programme } from "../data/programmes.js";
 import { exercise } from "../data/exercises.js";
 import { addDays, daysBetween, mondayOf } from "../dates.js";
 import { fill, isCompound, short } from "./programmes.js";
 import { LIGHTER } from "./readiness.js";
+import { backFrom } from "./timeoff.js";
 import { eased, easeOff, estimate, EVERY, nextFor, past } from "./progress.js";
 
 export const inWeek = (sessions, day) => { const from = mondayOf(day), to = addDays(from, 6); return sessions.filter((s) => s.on >= from && s.on <= to); };
@@ -18,7 +19,7 @@ export function nextUp(plan, sessions, p) {
 
 // Hard weeks in a row, up to last Sunday. A week with under half its sessions was a rest already, so the count starts again after it.
 export function hardWeeks(plan, sessions, day) {
-  let n = 0; for (let from = addDays(mondayOf(day), -7); ; from = addDays(from, -7)) { const w = inWeek(sessions, from); if (w.length * 2 < plan.perWeek || !w.length || w.some((s) => s.deload)) return n; n++; }
+  let n = 0; for (let from = addDays(mondayOf(day), -7); ; from = addDays(from, -7)) { const w = inWeek(sessions, from); if (w.length * 2 < plan.perWeek || !w.length || w.some((s) => s.deload) || w.every(eased)) return n; n++; }
 }
 // Two or more big lifts down 5% on their best of the last four weeks, two sessions running.
 export function liftsDown(sessions, day) {
@@ -37,17 +38,8 @@ export function weekKind({ plan, sessions, person: p, day, readiness7 = null }) 
 // Today's session, filled in and with a target for every lift. minutes: 10, 15 or 20 for a short one.
 // ease: today's taps came out rough, so it's a lighter version of the same thing.
 export function buildToday({ plan, goal, sessions, person: p, day, index, minutes, readiness7, ease }) {
-  const up = nextUp(plan, sessions, p), week = weekKind({ plan, sessions, person: p, day, readiness7 }), i = index ?? up.index, where = { programmeId: up.programme.id, key: up.programme.sessions[i].key };
+  const back = backFrom(sessions, day, plan.was ? { ...plan, programmeId: plan.was } : plan), up = nextUp(plan, sessions, p), week = weekKind({ plan, sessions, person: p, day, readiness7 }), i = index ?? up.index, where = { programmeId: up.programme.id, key: up.programme.sessions[i].key, day };
   const aim = (it) => nextFor(it, p, sessions, where), full = fill(up.programme.sessions[i], p, { stage: up.stage, week: week.easy ? 1 : week.block, climb: up.programme.climb, mode: goal?.mode, aim }), s = minutes ? short(full, minutes) : full;
-  const items = s.items.map((it) => ({ ...it, target: aim(it) })), rough = !!ease && !week.easy, lighter = week.easy ? items.map((it) => easeOff(it, p)) : rough ? items.map((it) => easeOff(it, p, LIGHTER)) : items;
-  return { ...s, index: i, programmeId: up.programme.id, programme: up.programme, week, deload: !!week.easy, rough, items: lighter, ...((week.easy || rough) && !minutes ? { minutes: Math.round(s.minutes * (rough ? 0.8 : 0.7)) } : {}) };
-}
-
-// What kind of day it is. Nobody is ever stopped from training, but rest is part of the plan and says so.
-export function dayKind({ plan, sessions, person: p, day }) {
-  const week = inWeek(sessions, day), doneToday = sessions.filter((s) => s.on === day), last = sessions.filter((s) => s.on < day).at(-1);
-  if (doneToday.length) return { kind: "done", week: week.length, sessions: doneToday };
-  if (week.length >= plan.perWeek) return { kind: "rest", why: "week", week: week.length };
-  if (last && p.level === "Beginner" && daysBetween(last.on, day) === 1 && plan.programmeId !== "gentle") return { kind: "rest", why: "yesterday", week: week.length };
-  return { kind: "train", week: week.length, first: !sessions.length };
+  const items = s.items.map((it) => ({ ...it, target: aim(it) })), light = back || (ease ? LIGHTER : null), rough = !!light && !week.easy, lighter = week.easy ? items.map((it) => easeOff(it, p)) : rough ? items.map((it) => easeOff(it, p, light)) : items;
+  return { ...s, index: i, programmeId: up.programme.id, programme: up.programme, week, deload: !!week.easy, rough, back: back || null, items: lighter, ...((week.easy || (rough && light.drop)) && !minutes ? { minutes: Math.round(s.minutes * (rough ? 0.8 : 0.7)) } : {}) };
 }
