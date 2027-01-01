@@ -97,6 +97,9 @@ export async function replaceLog(lists = {}) {
 }
 export const wipeLog = () => replaceLog({});
 
+// Lets go of the database so it can be deleted. Nothing can be saved after this until the app starts again.
+export async function closeLog() { queue = []; remove("queue"); try { await flushing; } catch (e) {} queue = []; for (const n of NAMES) memory[n].clear(); db?.close(); db = null; remove("queue"); }
+
 // One spare box, used for the copy made just before a restore.
 export async function keepCopy(text) {
   if (!db) return write("undo", text);

@@ -11,6 +11,8 @@ import { height, weight } from "../units.js";
 import { undoRow } from "./backup.js";
 import { editAnswer, GOALS, JOINTS, TICKS } from "./onboarding.js";
 import { join } from "./words.js";
+import { deleteEverything } from "../wipe.js";
+import { HELP } from "../safety.js";
 
 export const look = () => read("look") || "auto";
 export function applyLook() { const l = look(); if (l === "auto") delete document.documentElement.dataset.look; else document.documentElement.dataset.look = l; }
@@ -24,6 +26,16 @@ function answers() {
     ["food", "Food", [p.food.diets.length ? join(p.food.diets.map((d) => d.replace("_", "-"))) : "Everything", p.food.allergens.length ? `no ${join(p.food.allergens)}` : ""].filter(Boolean).join(", ")], ["health", "Health and sore spots", [names(p.health.flags, TICKS), names(p.health.sore, JOINTS)].filter(Boolean).join(". ") || "Nothing ticked"]];
 }
 const EXTRA = ["bench", "incline_bench", "barbell", "rack", "plates", "ez_bar", "kettlebells", "doorway_bar", "dip_bars", "rings", "parallettes", "long_band", "light_band", "mini_band", "box", "nordic_strap"];
+// The privacy note, in full. Every line is something the app really does, and the tests hold it to them.
+export const PRIVACY = ["Everything you log lives on this phone. There's no account, and we can't see it.", "No pictures are ever saved or sent. This version doesn't use your camera at all.", "There are no ads, no trackers and no analytics.",
+  "The company that hosts the app sees the usual web address records when you download or update it, like any website.", "We only receive something when you choose to send it, like feedback.", "Because we don't have a copy, we can't get your data back if you lose your phone. Save a backup now and then.", "You can delete everything at any time in Settings."];
+function privacy() { sheet(`<h2>Your data stays with you</h2><ul class="dotted">${PRIVACY.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>`, { label: "Privacy" }); }
+function wipeSheet() {
+  sheet(`<h2>Delete everything?</h2><p>This wipes every session, number and setting on this phone. We can't undo it. Save a backup first?</p><button class="btn gold wide" data-act="backup">Save a backup</button><button class="btn wide" data-act="set-wipe-go">Delete everything</button><button class="btn plain wide" data-act="close-sheet">Keep it</button>`, { label: "Delete everything" });
+}
+function support() {
+  sheet(`<h2>You're not on your own</h2><p>If food, weight or exercise is getting hard, your GP can help, and so can <b>${HELP.beat.name}</b>, the UK eating disorder charity. It's free and you don't need a diagnosis.</p><dl class="facts">${HELP.beat.lines.map(([place, n]) => `<div><dt>${place}</dt><dd><a href="tel:${n.replace(/ /g, "")}">${n}</a></dd></div>`).join("")}</dl><p>${HELP.beat.hours}. <a href="https://${HELP.beat.site}" target="_blank" rel="noopener noreferrer">${HELP.beat.site}</a></p><p class="quiet">Chest pain or fainting when you exercise: call 999 if it's heavy or spreading, or you can't get your breath. Otherwise call 111 today.</p>`, { label: "Help and support" });
+}
 const days = () => { const d = daysSinceBackup(); return d === null ? "Never saved" : d === 0 ? "Saved today" : d === 1 ? "Saved yesterday" : `Saved ${d} days ago`; };
 
 export function html() {
@@ -33,14 +45,16 @@ export function html() {
       ${p.training.kit === "gym" ? "" : row("set-kit", "Extra kit", p.training.equipment.length ? join(p.training.equipment.map(kitName)) : "Bench, bands, rings and so on")}</section>
     <section><h2>How it looks</h2><div class="chips" role="group" aria-label="Look">${[["auto", "Same as my phone"], ["light", "Light"], ["dark", "Dark"]].map(([v, n]) => `<button class="mini${l === v ? " on" : ""}" aria-pressed="${l === v}" data-act="set-look" data-v="${v}">${n}</button>`).join("")}</div>
       <label class="switch"><span><b>Hide weight and calories</b><small>Show habits and strength instead</small></span><input type="checkbox" role="switch" data-on="set-hide"${p.privacy.hideNumbers ? " checked" : ""}></label></section>
-    <section><h2>Your data</h2><p class="quiet">It's all on this phone and nowhere else. ${days()}.</p><div class="pair"><button class="btn" data-act="backup">Save a backup</button><button class="btn plain" data-act="restore-pick">Restore one</button></div><div id="undo-row"></div></section>
-    <section><h2>About</h2><p>${esc(SETTINGS.name)} gives general fitness and food guidance for healthy people. It isn't medical advice and can't diagnose anything. Stop if something hurts. If you have a health condition, are pregnant, or haven't exercised in a long time, talk to your GP first.</p></section>`;
+    <section><h2>Your data</h2><p class="quiet">It's all on this phone and nowhere else. ${days()}.</p><div class="pair"><button class="btn" data-act="backup">Save a backup</button><button class="btn plain" data-act="restore-pick">Restore one</button></div><div id="undo-row"></div>${row("set-privacy", "Privacy", "What's kept, and what never is")}${row("set-wipe", "Delete everything", "Wipes this app's data from this phone")}</section>
+    <section><h2>About</h2><p>${esc(SETTINGS.name)} gives general fitness and food guidance for healthy people. It isn't medical advice and can't diagnose anything. Stop if something hurts. If you have a health condition, are pregnant, or haven't exercised in a long time, talk to your GP first.</p>${row("set-support", "Help and support", "If food, weight or exercise is getting hard")}</section>`;
 }
 export const draw = async () => { const el = $("#undo-row"), row = await undoRow(); if (el) el.innerHTML = row; };
 let refresh = () => {}; export const onRefresh = (fn) => { refresh = fn; };
 on({
   "set-answer": (d) => editAnswer(d.step, refresh), "set-look": (d) => { d.v === "auto" ? remove("look") : write("look", d.v); applyLook(); refresh(); },
   "set-kit": () => { const have = getProfile().training.equipment; sheet(`<h2>What else have you got?</h2><div class="picks slim">${EXTRA.map((id) => `<label class="pick"><input type="checkbox" name="kit" value="${id}"${have.includes(id) ? " checked" : ""}><span>${esc(kitName(id))}</span></label>`).join("")}</div><button class="btn gold wide" data-act="set-kit-save">Save</button>`, { label: "Extra kit", kind: "tall" }); },
+  "set-privacy": privacy, "set-wipe": wipeSheet, "set-support": support,
+  "set-wipe-go": async (d, b) => { if (!b.dataset.sure) { b.dataset.sure = "1"; b.textContent = "Tap again to delete it for good"; return; } b.disabled = true; b.textContent = "Deleting"; await deleteEverything(); location.replace(location.pathname); },
   "set-kit-save": () => { saveProfile({ training: { equipment: [...document.querySelectorAll(".sheet [name=kit]:checked")].map((x) => x.value) } }); closeSheet(); replan(ownPick()); refresh(); },
 });
 onChange({ "set-hide": (f, kind) => { if (kind === "change") { saveProfile({ privacy: { hideNumbers: f.checked } }); replan(ownPick()); } } });

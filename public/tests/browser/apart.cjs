@@ -13,17 +13,15 @@ const snapshot = (p) => p.evaluate(async () => {
 const part = (snap, mine) => JSON.stringify(Object.fromEntries(Object.entries(snap).map(([k, v]) => [k, Object.fromEntries(Object.entries(v).filter(([n]) => mine(n)).sort())])));
 const isOwn = (n) => n.startsWith("totem"), isPublic = (n) => n === "tp" || n.startsWith("tp.") || n.startsWith("tp-");
 
-// Uses the public app the way a person would, as far as it's been built.
+const tap = async (p, q) => { const e = await p.$(q); if (e) await e.click(); return !!e; };
+// Uses the public app the way a person would: answers questions, trains, adds to the list, changes the look.
 async function usePublicApp(p, site) {
-  await p.goto(site.url + "/"); await p.waitForSelector("#main h1");
-  await p.evaluate(async () => {
-    await navigator.serviceWorker.register("/sw.js"); await navigator.serviceWorker.ready;
-    const P = await import("/js/profile.js"), L = await import("/js/log.js");
-    P.saveProfile({ heightCm: 165, sex: "female", born: "1992-05", training: { days: 4 } }); P.saveGoal({ goal: "lean", category: "Lean out first", mode: "deficit", startedOn: "2027-01-04" });
-    for (let i = 1; i < 9; i++) L.put("sessions", { id: "s" + i, version: 1, source: { kind: "user" }, on: "2027-01-0" + i, programmeId: "foundations", sessionKey: "a", sets: [{ exerciseId: "goblet-squat", kind: "work", kg: 14, reps: 8 }] });
-    L.drop("sessions", "s3"); await L.flush(); await L.wipeLog(); L.put("measurements", { id: "2027-01-04", version: 1, source: { kind: "user" }, on: "2027-01-04", weightKg: 78 }); await L.flush();
-  });
+  await p.goto(site.url + "/"); await p.evaluate(async () => { await navigator.serviceWorker.register("/sw.js"); await navigator.serviceWorker.ready; });
+  await p.click("[data-act=ask-next]"); await p.check("[name=goal][value=lean]"); for (let i = 0; i < 12 && !(await p.$("[data-act=ask-finish]")); i++) { await tap(p, "#go"); await p.waitForTimeout(40); } await p.click("[data-act=ask-finish]");
+  await p.click("[data-act=today-start]"); for (let i = 0; i < 80 && !(await p.$(".is-summary")); i++) { for (const q of ["[data-act=rest-skip]", "[data-act=live-clean][data-v='1']", ".feel .spot", "[data-act=hold-stop]", "[data-act=hold-start]"]) if (await tap(p, q)) break; await p.waitForTimeout(30); } await p.click("[data-act=live-close]");
+  await p.click(".tabs [data-tab=list]"); await p.fill("#new-item", "rice, eggs"); await p.click(".adder .btn"); await p.click("[data-tab=settings]"); await p.click("[data-act=set-look][data-v=dark]"); await p.waitForTimeout(200);
 }
+async function wipePublicApp(p) { await p.click("[data-act=set-wipe]"); await p.click("[data-act=set-wipe-go]"); await Promise.all([p.waitForNavigation(), p.click("[data-act=set-wipe-go]")]); await p.waitForSelector(".welcome"); }
 
 (async () => {
   const site = await serve({ "/": "dist", "/own/": "." }), b = await launch(), c = await b.newContext(PHONE);
@@ -41,6 +39,11 @@ async function usePublicApp(p, site) {
   check("the public app saved its own data", Object.keys(after.keys).some(isPublic) && Object.keys(after.caches).some(isPublic) && "tp" in after.databases, Object.keys(after.keys).filter(isPublic).join(" "));
   check("every key, offline file and database of the owner's is exactly as it was", part(before, isOwn) === part(after, isOwn));
   check("nothing was saved under any other name", part(after, (n) => !isOwn(n) && !isPublic(n)) === part(before, (n) => !isOwn(n) && !isPublic(n)));
+
+  // "Delete everything" takes all of the public app's data and none of the owner's
+  await wipePublicApp(pub); const gone = await snapshot(spy), mine = (x) => Object.keys(x).filter(isPublic);
+  check("after Delete everything no key, offline file or log of the public app is left", !mine(gone.caches).length && mine(gone.keys).every((k) => k === "tp.start"), [...mine(gone.keys), ...mine(gone.caches)].join(" ") || "nothing");
+  check("and the owner's data is still exactly as it was", part(before, isOwn) === part(gone, isOwn)); await usePublicApp(pub, site);
 
   // and the other way round: the owner carries on using their app
   await pub.goto("about:blank"); const mid = await snapshot(spy);

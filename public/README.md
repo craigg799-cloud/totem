@@ -56,6 +56,7 @@ Phones keep saved data per address, so people on the old one have to bring their
 - `js/result.js`: the words on the result screen
 - `js/figure.js`: draws the bronze figure. `js/units.js`: pounds, feet and inches, on screen only
 - `js/backup.js`: the backup file, and a restore that can be undone. `js/screens/backup.js` has its sheets
+- `js/wipe.js`: "Delete everything". The privacy note is in `js/screens/settings.js`, and `tests/privacy.test.js` holds the code to it
 - `js/address.js`: spots someone still on an old address, so the app can show them how to bring their log across
 - `js/ui.js`: sheets, toasts, taps and icons for every screen
 - `js/dates.js`, `js/keys.js`, `js/plus.js`: small helpers

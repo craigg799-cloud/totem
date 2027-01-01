@@ -44,7 +44,7 @@ const { where } = await openLog();                          // finishes any writ
 if (where === "queue") setTimeout(() => toast("This browser is short on storage. Save a backup after you train."), 800);
 for (const s of Object.values(SCREENS)) s.onRefresh?.(show);
 afterRestore(() => { reloadActive(); settings.applyLook(); fresh(); }); onFinish(() => go("today")); onLeave(() => go("today")); onOtherCopy(() => document.body.classList.contains("is-home") && show());
-if (location.search) history.replaceState({ tab }, "", location.pathname); if (tab !== "settings") write("tab", tab);
+if (location.search) { history.replaceState({ tab }, "", location.pathname); if (tab !== "settings" && isDone()) write("tab", tab); }
 if (isDone() && active()) open(); else show();
 
 // a new day, or back from another app: show what's true now
