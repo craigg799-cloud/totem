@@ -318,5 +318,31 @@ add("single_leg", "reverse-lunge", "Reverse lunge", "quads glutes; hamstrings ad
 add("squat", "belt-squat", "Belt squat", "quads glutes; adductors", "belt_squat", 2, "load", { step: 5, start: ["squat", 1], rest: "compound", range: "builds", flags: "knee hip", home: "goblet-squat", easier: "goblet-squat leg-press" },
   ["Belt low on your hips, feet shoulder width.", "Sit down deep and stay upright. Hold the handles lightly.", "Drive up through your whole foot."], "Thighs and glutes, with nothing pressing on your back.");
 
+// ---- arms, shoulders, calves and core
+add("isolation", "pec-deck", "Pec deck", "chest; front_delts", "pec_deck", 1, "load", { step: 2.5, start: ["push", .65], range: "builds", flags: "shoulder", home: "wide-push-up" },
+  ["Set the seat so your hands are level with your chest.", "Keep a small bend in your elbows and squeeze together.", "Open slowly until you feel a stretch, no further."], "The chest, stretched then squeezed.");
+add("isolation", "reverse-pec-deck", "Reverse pec deck", "rear_delts; upper_back traps", "pec_deck", 1, "load", { step: 2.5, start: ["overhead", .55], home: "band-pull-apart wall-angels" },
+  ["Face the pad with your arms straight out in front.", "Sweep your arms out to the sides, elbows soft.", "Pause, then let them come forward slowly."], "The back of your shoulders.");
+add("isolation", "cable-lateral-raise", "Cable lateral raise", "side_delts; traps", "cable", 1, "load", { side: 1, step: 2.5, start: ["overhead", .2], flags: "shoulder", home: "lateral-raise" },
+  ["Stand side-on, with the cable running across your body.", "Raise your arm out to shoulder height, elbow soft.", "Lower slowly and don't let the weight rest."], "The side of your shoulder, the whole way down.");
+add("isolation", "barbell-curl", "Barbell curl", "biceps; forearms", "barbell", 1, "load", { step: 2.5, start: ["pull", .5], flags: "elbow wrist", home: "dumbbell-curl" },
+  ["Hands shoulder width, elbows by your sides.", "Curl up without swinging your hips.", "Lower for about 3 seconds."], "The front of your upper arms.");
+add("isolation", "incline-curl", "Incline dumbbell curl", "biceps; forearms", "dumbbells incline_bench", 2, "load", { hand: 1, step: 1, start: ["pull", .24], range: "builds", flags: "elbow shoulder", home: "dumbbell-curl", easier: "dumbbell-curl" },
+  ["Lie back on a high incline, arms hanging straight down.", "Curl up with your elbows staying behind you.", "Lower until your arms are straight and feel the stretch."], "A long stretch, high in your biceps.");
+add("isolation", "cable-curl", "Cable curl", "biceps; forearms", "cable", 1, "load", { step: 2.5, start: ["pull", .5], flags: "elbow", home: "dumbbell-curl" },
+  ["Stand a step back from the low pulley.", "Curl the bar up with your elbows still.", "Lower slowly. The cable keeps pulling the whole way."], "Your biceps, with no easy part.");
+add("isolation", "wrist-curl", "Wrist curl", "forearms; ", "dumbbells", 1, "load", { hand: 1, step: 1, start: ["pull", .18], flags: "wrist", home: "farmers-carry" },
+  ["Rest your forearms on your thighs, palms up.", "Let the weights roll down towards your fingers.", "Curl your wrists up and pause."], "The inside of your forearms.");
+add("isolation", "standing-calf-machine", "Standing machine calf raise", "calves; ", "calf_machine", 1, "load", { step: 5, start: ["squat", 1], range: "builds", flags: "ankle", home: "single-leg-calf-raise", easier: "calf-raise" },
+  ["Shoulders under the pads, balls of your feet on the block.", "Drop your heels and stretch for 2 seconds.", "Rise as high as you can and squeeze."], "High up in your calves.");
+add("isolation", "hip-abduction", "Hip abduction machine", "glutes; ", "hip_machine", 1, "load", { step: 5, start: ["squat", .6], flags: "hip", home: "banded-side-walk glute-bridge" },
+  ["Sit tall with the pads on the outside of your knees.", "Push your knees apart as far as they go.", "Pause, then let them back slowly."], "The sides of your hips.");
+add("isolation", "hip-adduction", "Hip adduction machine", "adductors; ", "hip_machine", 1, "load", { step: 5, start: ["squat", .6], range: "builds", flags: "hip", home: "goblet-squat cossack-squat", harder: "copenhagen-plank" },
+  ["Start as wide as is comfortable, pads inside your knees.", "Squeeze your knees together and pause.", "Open slowly for about 3 seconds."], "Your inner thighs.");
+add("core", "cable-crunch", "Cable crunch", "abs; obliques hip_flexors", "cable", 2, "load", { step: 2.5, start: ["pull", .6], rest: "assist", home: "hollow-hold dead-bug", easier: "dead-bug", harder: "hanging-knee-raise" },
+  ["Kneel under the cable with the rope by your ears.", "Curl your ribs down towards your hips. Hips stay still.", "Uncurl slowly until you're tall again."], "Your belly shortening, not your arms pulling.");
+add("core", "anti-rotation-press", "Anti-rotation cable press", "abs obliques; glutes front_delts", "cable", 1, "load", { side: 1, step: 2.5, start: ["pull", .25], rest: "assist", home: "side-plank dead-bug", easier: "dead-bug", harder: "suitcase-carry" },
+  ["Stand side-on to the cable, hands at your chest.", "Press straight out. Don't let it turn you.", "Hold for two seconds, then bring it back in."], "The sides of your middle, refusing to twist.");
+
 const byId = new Map(EXERCISES.map((e) => [e.id, e]));
 export const exercise = (id) => byId.get(id) || null;
