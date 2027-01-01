@@ -3,6 +3,7 @@ import { closeSheet, esc, on, sheet } from "../ui.js";
 import { now } from "../state.js";
 import { makeGoal } from "../engine/goal.js";
 import { replan } from "../onboarding.js";
+import { onSupps, suppsSection } from "./supps.js";
 
 const n0 = (x) => x.toLocaleString("en-GB");
 const MODE = { deficit: "Leaning down, slowly", surplus: "Building, with a little extra", recomp: "Building and leaning together", hold: "Holding steady", noNumbers: "Eating well" };
@@ -14,9 +15,10 @@ export function html() {
     <section><h2>Every meal</h2>${plate}</section>
     ${a.rules.notes.map((n) => `<p class="note">${esc(n)}</p>`).join("")}
     ${s.goal && a.choices.length > 1 ? `<div class="pair"><button class="btn" data-act="eat-change">Eat a different way</button><button class="btn plain" data-act="eat-again">Work it out again</button></div>` : ""}
+    ${suppsSection(s)}
     <p class="quiet">Meals, recipes and a shopping list that fills itself are on their way.</p>`;
 }
-let refresh = () => {}; export const onRefresh = (fn) => { refresh = fn; };
+let refresh = () => {}; export const onRefresh = (fn) => { refresh = fn; onSupps(fn); };
 function change() {
   const s = now(), a = makeGoal(s.person, s.goal?.mode), row = (c) => `<button class="pick-row${c.mode === a.mode ? " on" : ""}" data-act="eat-set" data-mode="${c.mode}"><b>${esc(c.label)}${c.ours ? " <em>Our pick</em>" : ""}</b><small>${esc(c.sub)}</small></button>`, more = a.choices.filter((c) => c.more);
   sheet(`<h2>How do you want to eat?</h2>${a.choices.filter((c) => !c.more).map(row).join("")}${more.length ? `<details class="more"><summary>More options</summary>${more.map(row).join("")}</details>` : ""}`, { label: "Ways to eat" });
