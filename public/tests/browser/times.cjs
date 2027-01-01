@@ -1,0 +1,13 @@
+// Today's times: a day laid out round when they're up, train and sleep.
+const { serve, launch, PHONE, check, done } = require("./kit.cjs");
+(async () => {
+  const site = await serve({ "/": "dist" }), b = await launch(), bad = [], c = await b.newContext({ ...PHONE, viewport: { width: 320, height: 700 }, reducedMotion: "reduce" }), p = await c.newPage(); p.setDefaultTimeout(6000); p.on("pageerror", (e) => bad.push(String(e))); p.on("console", (m) => m.type() === "error" && bad.push(m.text()));
+  const rows = () => p.$$eval(".times li", (x) => x.map((e) => e.innerText.replace(/\s+/g, " ").trim())), eat = async () => { await p.click(".tabs [data-tab=today]"); await p.click(".tabs [data-tab=eat]"); };
+  await p.goto(site.url); await p.click("[data-act=ask-skip-all]"); await p.waitForSelector(".tabs button"); await p.click(".tabs [data-tab=eat]"); check("it asks once, and shows nothing until then", !!(await p.$("[data-act=times-set]")) && !(await p.$(".times")));
+  await p.click("[data-act=times-set]"); await p.fill("#up-today", "06:30"); await p.fill("#up-next", "05:15"); await p.click(".sheet label:has([value=evening])"); await p.click("[data-act=times-save]"); await p.waitForSelector(".times"); const r = await rows();
+  check("the whole day, in order", r.length >= 7 && /^07:\d\d Breakfast|Breakfast/.test(r[0]) && /Lights out$/.test(r.at(-1)), r.join(" | ")); check("bed follows tomorrow's start, not today's", /^21:00/.test(r.at(-1)), r.at(-1)); check("training is in there, with what it is", r.some((x) => /Training \w/.test(x)), r.join(" | "));
+  await p.reload(); await p.waitForSelector(".tabs button"); await p.click(".tabs [data-tab=eat]"); check("it's remembered", (await rows()).length === r.length); check("nothing is wider than a small phone", await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await p.evaluate(async () => { const P = await import("/js/profile.js"), D = await import("/js/dates.js"); P.saveProfile({ born: `${+D.today().slice(0, 4) - 16}-01` }); }); await eat(); check("no coffee for anyone under 18", (await rows()).length > 5 && !(await rows()).some((x) => /coffee/i.test(x)));
+  await p.evaluate(async () => { const P = await import("/js/profile.js"), D = await import("/js/dates.js"), L = await import("/js/log.js"); P.saveProfile({ born: `${+D.today().slice(0, 4) - 30}-01` }); const on = D.today(); L.put("dayLogs", { id: on, version: 1, source: { kind: "user" }, on, night: true }); await L.flush(); }); await eat(); check("on a night shift the nights card takes over", !(await p.$(".times")));
+  check("no errors", !bad.length, bad.slice(0, 3).join(" | ")); await b.close(); site.close(); done();
+})().catch((e) => { console.error(String(e).slice(0, 900)); process.exit(1); });

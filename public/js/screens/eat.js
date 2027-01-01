@@ -9,6 +9,7 @@ import { onSupps, suppsSection } from "./supps.js";
 import { recipesSection } from "./recipes.js";
 import { diarySection, onDiary } from "./diary.js";
 import { onMeals, weekSection } from "./meals.js";
+import { onTimes, timesSection } from "./times.js";
 
 const n0 = (x) => x.toLocaleString("en-GB");
 const MODE = { deficit: "Leaning down, slowly", surplus: "Building, with a little extra", recomp: "Building and leaning together", hold: "Holding steady", noNumbers: "Eating well" };
@@ -19,6 +20,7 @@ export function html() {
       : `<section class="card"><p class="kicker">${a.rules.hideNumbers ? "Numbers are hidden" : MODE[a.mode]}</p><p>${a.rules.hideNumbers ? "Your plate does the work instead. You can show numbers again in Settings." : s.person.weight ? "No calorie targets for now. Your plate does the work instead." : "Add your age, height and weight in Settings and we'll work out what to aim for. Until then, your plate does the work."}</p></section>`}
     ${weekSection(s)}
     ${diarySection(s)}
+    ${timesSection(s)}
     ${recipesSection(s)}
     <section><h2>Every meal</h2>${plate}</section>
     ${a.rules.notes.map((n) => `<p class="note">${esc(n)}</p>`).join("")}
@@ -27,7 +29,7 @@ export function html() {
     <section><h2>Kitchen guide</h2>${guideFor(cook(s)).map((k) => `<details class="more"><summary>${k.title}</summary><ul class="dotted">${k.lines.map((l) => `<li>${l}</li>`).join("")}</ul></details>`).join("")}</section>`;
 }
 const cook = (s) => { const e = eater(s); return { ...e, flags: [...e.flags, ...(s.profile.week.pattern === "shifts" ? ["shifts"] : [])] }; };
-let refresh = () => {}; export const onRefresh = (fn) => { refresh = fn; onSupps(fn); onDiary(fn); onMeals(fn); };
+let refresh = () => {}; export const onRefresh = (fn) => { refresh = fn; onSupps(fn); onDiary(fn); onMeals(fn); onTimes(fn); };
 function why() {
   const s = now(), w = whyThisNumber(s.person, s.goal); if (!w) return;
   sheet(`<h2>Why ${n0(w.kcal)}?</h2><ul class="things sum">${w.lines.map(([n, name, words], i) => `<li><span><b>${name}</b><small>${words}</small></span><b>${i ? (n < 0 ? "−" : "+") : ""}${n0(Math.abs(n))}</b></li>`).join("")}<li class="total"><span><b>Your day</b></span><b>${n0(w.kcal)}</b></li></ul>
