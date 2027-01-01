@@ -326,6 +326,8 @@ add({
   "required": ["weekOf", "days"],
   "properties": {
     "weekOf": { "$ref": "totem:record#/$defs/day" },
+    "for": { "type": "object", "description": "The daily numbers it was planned for", "properties": { "kcal": { "type": "number" }, "protein": { "type": "number" } } },
+    "short": { "type": "integer", "minimum": 0, "description": "Grams of protein a day the plan couldn't find" },
     "days": {
       "type": "array", "minItems": 7, "maxItems": 7,
       "items": {

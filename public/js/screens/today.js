@@ -20,6 +20,7 @@ import { dose, join, load } from "./words.js";
 import { lineFor } from "../data/lines.js";
 import { suppsToday } from "./supps.js";
 import { diaryToday } from "./diary.js";
+import { nextMeal, packLine } from "./meals.js";
 import { mobility } from "../data/mobility.js";
 import { restDayPick } from "../engine/mobility.js";
 import { bedLines, nightsCard, onSleep } from "./sleep.js";
@@ -65,7 +66,7 @@ export function html() {
   else body = `${hero(t.name, `${t.items.length} moves, about ${t.minutes} minutes`, `Today's muscles: ${join([...new Set(t.items.flatMap((i) => i.ex.muscles.main))].map((m) => m.replace("_", " ")))}`)}
     ${backCard(t, s)}${easyCard(t)}${readyCard(s, t.deload)}${times(chosen(s))}${chosen(s) ? `<p><b>A short one counts the same.</b> ${d.short === "night" && minutes == null ? "After a night shift, twenty minutes is plenty." : "The biggest moves first, and the rest will keep."}</p>` : ""}<section class="card">${lifts(t, u)}</section>
     ${d.first ? `<section class="first"><h2>Your log is empty. That's the point.</h2><p>${s.person.weight ? "First weights are light guesses." : "First weights are very light guesses, because we don't know your size yet."} Tell us if they're too light, spot on or too heavy, and we'll set the rest.</p></section>` : ""}`;
-  return `${movedCard()}${body.replace("</section>", `</section>${check}${A ? "" : nightsCard(s)}`)}${winsCard(s)}${diaryToday(s)}${suppsToday(s)}${week}<p class="daily">${esc(lineFor(s.day))}</p>${tomorrowCard(s)}${installCard(s)}${backupCard(s)}`;
+  return `${movedCard()}${body.replace("</section>", `</section>${check}${A ? "" : nightsCard(s)}`)}${winsCard(s)}${nextMeal(s)}${diaryToday(s)}${suppsToday(s)}${week}<p class="daily">${esc(lineFor(s.day))}</p>${tomorrowCard(s)}${installCard(s)}${backupCard(s)}`;
 }
 
 // The evening card. It opens by itself from four o'clock, and any time with a tap.
@@ -73,7 +74,7 @@ let ahead = false;
 function tomorrowCard(s) {
   const evening = new Date().getHours() >= 16; if (!evening && !ahead) return `<button class="text-btn left" data-act="today-tomorrow">What's tomorrow?</button>`;
   const day = addDays(s.day, 1), d = dayKind({ ...s, day }), t = buildToday({ plan: s.plan, goal: s.goal, sessions: s.sessions, person: s.person, day, index: d.index, minutes: d.short ? 20 : undefined, readiness7: s.readiness7, skills: hasPlus("skills") }), kit = [...new Set(t.items.flatMap((i) => i.ex.equipment))].map(kitName);
-  return `<section class="card" id="tomorrow"><p class="kicker">Tomorrow, ${shortDay(day)}</p>${d.kind !== "train" ? `<h3>${AWAY[d.why][0]}</h3><p>Nothing to pack. Next up is ${esc(d.next)}.</p>` : `<h3>${esc(t.name)}, about ${t.minutes} minutes</h3><p>${s.person.kit === "gym" ? "Training kit, shoes, water and a towel in the bag tonight." : kit.length ? `Have these handy: ${esc(join(kit).toLowerCase())}.` : "No kit needed. Just a bit of floor."}</p>`}${bedLines(s)}<button class="text-btn left" data-act="breathe" data-id="sleep">Five minutes to switch off before bed</button></section>`;
+  return `<section class="card" id="tomorrow"><p class="kicker">Tomorrow, ${shortDay(day)}</p>${d.kind !== "train" ? `<h3>${AWAY[d.why][0]}</h3><p>Nothing to pack. Next up is ${esc(d.next)}.</p>` : `<h3>${esc(t.name)}, about ${t.minutes} minutes</h3><p>${s.person.kit === "gym" ? "Training kit, shoes, water and a towel in the bag tonight." : kit.length ? `Have these handy: ${esc(join(kit).toLowerCase())}.` : "No kit needed. Just a bit of floor."}</p>`}${packLine(s, day) ? `<p>${esc(packLine(s, day))}</p>` : ""}${bedLines(s)}<button class="text-btn left" data-act="breathe" data-id="sleep">Five minutes to switch off before bed</button></section>`;
 }
 
 export function dock() {

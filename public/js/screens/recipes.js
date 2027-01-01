@@ -39,19 +39,21 @@ function list() {
 }
 
 let page = null;
+// more: version, servings and scale to open with. From a planned meal there's also top and foot, the words and buttons that go round it, and the plate stays the size it was planned.
+export function showRecipe(id, more) { page = null; show(id, more); }
 function show(id, more = {}) {
-  const s = now(), e = eats(s), r = recipe(id); page = page?.id === id ? { ...page, ...more } : { id, version: e.version, servings: r.serves, ...more };
-  const m = perServing(r, page.version, 1, page.servings), a = allergens(r), mine = s.profile.food.allergens.length || terms(s.profile.food.otherAllergy).length, tall = $(".sheet")?.scrollTop || 0;
-  const d = sheet(`<p class="kicker">${esc([...r.styles.map((x) => x.replace(/^./, (c) => c.toUpperCase())), r.overnight ? "the night before" : `${r.minutes} min`].join(", "))}</p><h2>${esc(r.name)}</h2>
+  const s = now(), e = eats(s), r = recipe(id), again = page?.id === id; page = page?.id === id ? { ...page, ...more } : { id, version: e.version, servings: r.serves, scale: 1, ...more };
+  const m = perServing(r, page.version, page.scale, page.servings), a = allergens(r), mine = s.profile.food.allergens.length || terms(s.profile.food.otherAllergy).length, tall = $(".sheet")?.scrollTop || 0;
+  const d = sheet(`<p class="kicker">${esc([...r.styles.map((x) => x.replace(/^./, (c) => c.toUpperCase())), r.overnight ? "the night before" : `${r.minutes} min`].join(", "))}</p><h2>${esc(r.name)}</h2>${page.top || ""}
     ${e.show.kcal ? `<div class="macros">${[["Calories", Math.round(m.kcal / 10) * 10, ""], ["Protein", Math.round(m.protein), " g"], ["Carbs", Math.round(m.carbs), " g"], ["Fat", Math.round(m.fat), " g"]].map(([k, v, u]) => `<div><b>${v}${u}</b><span>${k}</span></div>`).join("")}</div><p class="quiet small">For one plate. Fibre ${Math.round(m.fibre)} g, salt ${m.salt.toFixed(1)} g.</p>
-      <div><div class="chips" role="group" aria-label="Which plate">${VERSIONS.map(([v, n]) => chip("rec-version", v, n, page.version === v)).join("")}</div><p class="quiet small">${SAYS[page.version]}</p></div>` : e.show.protein ? `<p class="lead">${Math.round(m.protein)} g of protein a plate.</p>` : ""}
+      ${page.planned ? "" : `<div><div class="chips" role="group" aria-label="Which plate">${VERSIONS.map(([v, n]) => chip("rec-version", v, n, page.version === v)).join("")}</div><p class="quiet small">${SAYS[page.version]}</p></div>`}` : e.show.protein ? `<p class="lead">${Math.round(m.protein)} g of protein a plate.</p>` : ""}
     <div class="between"><h3>For ${page.servings === 1 ? "one" : plural(page.servings, "plate")}</h3><div class="step-in slim"><button data-act="rec-plates" data-by="-1" aria-label="Fewer plates"${page.servings < 2 ? " disabled" : ""}>−</button><b>${page.servings}</b><button data-act="rec-plates" data-by="1" aria-label="More plates"${page.servings > 11 ? " disabled" : ""}>+</button></div></div>
-    <ul class="things">${cook(r, { version: page.version, servings: page.servings }).map(({ food: f, grams }) => `<li><span>${esc(f.name)}</span><b>${amount(f, grams)}${beside(f, grams) ? ` <small>${beside(f, grams)}</small>` : ""}</b></li>`).join("")}</ul>
+    <ul class="things">${cook(r, { version: page.version, servings: page.servings, scale: page.scale }).map(({ food: f, grams }) => `<li><span>${esc(f.name)}</span><b>${amount(f, grams)}${beside(f, grams) ? ` <small>${beside(f, grams)}</small>` : ""}</b></li>`).join("")}</ul>
     <h3>How to make it</h3><ol class="steps">${r.steps.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>
     <p class="quiet">${[KEEPS[r.keeps], r.freezes && "Freezes well.", r.packs && "Good in a lunchbox."].filter(Boolean).join(" ")}</p>${s.profile.health.flags.includes("pregnant") ? `<p class="note">If you're pregnant: cook meat until there's no pink, use eggs with the British Lion stamp, and wash salad and veg well.</p>` : ""}
     <p class="${mine ? "note" : "quiet small"}">${a.contains.length ? `Contains ${join(a.contains)}.` : "None of the 14 main allergens are in the ingredients."}${a.may.length ? ` May contain ${join(a.may)}.` : ""}${mine ? " Always check the label. Recipes and factories change." : ""}</p>
-    ${e.show.protein || e.show.kcal ? `<button class="btn gold wide" data-act="food-plate" data-id="${r.id}" data-version="${page.version}">I ate this</button>` : ""}<button class="btn plain wide" data-act="rec-list">All recipes</button>`, { label: r.name, kind: "tall" });
-  if (Object.keys(more).length) d.scrollTop = tall;
+    ${page.planned ? page.foot : e.show.protein || e.show.kcal ? `<button class="btn gold wide" data-act="food-plate" data-id="${r.id}" data-version="${page.version}">I ate this</button>` : ""}${page.planned ? "" : '<button class="btn plain wide" data-act="rec-list">All recipes</button>'}`, { label: r.name, kind: "tall" });
+  if (again) d.scrollTop = tall;
 }
 on({
   "rec-list": list, "rec-open": (d) => { page = null; show(d.id); }, "rec-version": (d) => show(page.id, { version: d.v }), "rec-plates": (d) => show(page.id, { servings: page.servings + +d.by }),
