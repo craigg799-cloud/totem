@@ -19,6 +19,8 @@ export function stopFor(x, { person: p, food = {}, ok = [] }) {
 }
 // The list someone sees. Folic acid isn't offered to men, and slimming products never appear for anyone who's had a hard time with food.
 export const listFor = ({ person: p }) => SUPPLEMENTS.filter((x) => !(x.sex && p.sex && p.sex !== x.sex) && !(x.slim && p.flags.includes("foodHistory")) && !(x.stimulant && p.age < 18));
+// The start of how to take it, for a tick on Today: up to the first comma or full stop, but never in the middle of a number like 3.5.
+export const firstBit = (x) => x.take.split(/[.,](?=\s|$)/)[0];
 // "About 150 mg for you"
 export function doseFor(x, kg) { if (!x.perKg || !kg) return ""; const n = Math.min(x.most, Math.max(x.round, Math.round((x.perKg * kg) / x.round) * x.round)); return `${+n.toFixed(1)} ${x.unit}`; }
 

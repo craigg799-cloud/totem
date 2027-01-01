@@ -2,12 +2,19 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { SOURCES, SUPPLEMENTS, supplement, TIERS } from "../js/data/supplements.js";
-import { doseFor, listFor, scheduleFor, SLOTS, stopFor, TRAIN } from "../js/engine/supplements.js";
+import { doseFor, firstBit, listFor, scheduleFor, SLOTS, stopFor, TRAIN } from "../js/engine/supplements.js";
 const p = (o = {}) => ({ age: 30, sex: "male", weight: 80, flags: [], ...o }), stop = (id, o = {}, food = {}, ok = []) => stopFor(supplement(id), { person: p(o), food, ok });
 
 test("sixty, sorted by what they're worth, each with a source, and nothing that isn't a food supplement", () => {
   assert.equal(SUPPLEMENTS.length, 60); assert.equal(new Set(SUPPLEMENTS.map((x) => x.id)).size, 60); assert.deepEqual(Object.keys(TIERS).map((t) => SUPPLEMENTS.filter((x) => x.tier === t).length), [15, 14, 18, 13]);
   for (const x of SUPPLEMENTS) { assert.ok(x.src.every((k) => SOURCES[k]), x.id); assert.ok(["A", "B"].includes(x.tier) ? x.for && x.take : x.why, x.id); assert.ok(!/steroid(?!-like)|sarm|clen|ostarine|trenbolone|growth hormone|peptide/i.test(JSON.stringify(x)), x.id); assert.ok(!/—/.test(JSON.stringify(x)), x.id); }
+});
+test("two places stand behind everything we suggest, or the NHS does", () => {
+  const thin = SUPPLEMENTS.filter((x) => "AB".includes(x.tier) && !(x.src.filter((k) => k !== "house").length > 1 || x.src.includes("nhs"))).map((x) => x.id); assert.deepEqual(thin, ["algae", "theanine"], "these two still need a second source"); assert.ok(!SUPPLEMENTS.some((x) => x.tier === "A" && x.src.includes("house")));
+  assert.deepEqual(SUPPLEMENTS.filter((x) => x.src.every((k) => k === "house")).map((x) => x.id), ["theanine", "mass_gainer", "vitamin_k2", "glucosamine", "greens", "mct", "detox", "shilajit"], "the ones nobody has sourced yet");
+});
+test("a tick on Today never cuts a dose in half", () => {
+  assert.equal(firstBit(supplement("psyllium")), "3.5 g stirred into a big glass of water"); assert.match(firstBit(supplement("bicarb")), /^0\.2 to 0\.3 g for each kilo you weigh$/); for (const x of SUPPLEMENTS.filter((s) => s.take)) assert.ok(/[a-z]/i.test(firstBit(x)) && firstBit(x).length > 2, `${x.id}: ${firstBit(x)}`);
 });
 test("under 18, the only things on offer are vitamin D and B12, and no stimulant is even listed", () => {
   const list = listFor({ person: p({ age: 16 }) }); assert.ok(!list.some((x) => x.stimulant)); assert.deepEqual(list.filter((x) => "AB".includes(x.tier) && !stopFor(x, { person: p({ age: 16 }) }).why).map((x) => x.id), ["vitamin_d", "b12"]);

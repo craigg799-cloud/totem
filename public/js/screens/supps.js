@@ -3,7 +3,7 @@ import { closeSheet, esc, icon, on, onChange, sheet } from "../ui.js";
 import { get, put } from "../log.js";
 import { readJSON, writeJSON } from "../keys.js";
 import { SOURCES, supplement, TIERS } from "../data/supplements.js";
-import { doseFor, listFor, scheduleFor, stopFor, TRAIN } from "../engine/supplements.js";
+import { doseFor, firstBit, listFor, scheduleFor, stopFor, TRAIN } from "../engine/supplements.js";
 import { bedtimes, tomorrowOf, upFor } from "../engine/sleep.js";
 import { dayKind } from "../engine/week.js";
 import { now } from "../state.js";
@@ -12,7 +12,7 @@ let refresh = () => {}; export const onSupps = (fn) => { refresh = fn; };
 const saved = () => ({ take: [], ok: [], when: "", ...readJSON("supps") }), save = (change) => writeJSON("supps", { ...saved(), ...change });
 const ctx = (s) => ({ person: s.person, food: s.profile.food, ok: saved().ok });
 function today(s) { const d = dayKind(s), up = upFor(readJSON("sleep") || {}, s.profile, s.marks, tomorrowOf(s.day)); return scheduleFor({ ...saved(), ...ctx(s), lights: up ? bedtimes(up, { age: s.person.age }).lights : null, training: d.kind === "train" || d.kind === "done", night: !!d.facts?.night }); }
-const dose = (x, s) => (s.rules.hideNumbers ? "" : doseFor(x, s.person.weight)), month = (s) => +s.day.slice(5, 7), short = (x, s) => (x.id === "vitamin_d" && month(s) > 3 && month(s) < 10 ? "Most people can stop until October" : dose(x, s) ? `About ${dose(x, s)} for you` : x.take.split(/[.,]/)[0]);
+const dose = (x, s) => (s.rules.hideNumbers ? "" : doseFor(x, s.person.weight)), month = (s) => +s.day.slice(5, 7), short = (x, s) => (x.id === "vitamin_d" && month(s) > 3 && month(s) < 10 ? "Most people can stop until October" : dose(x, s) ? `About ${dose(x, s)} for you` : firstBit(x));
 
 // A few ticks on Today, only for someone who takes something.
 export function suppsToday(s) {
