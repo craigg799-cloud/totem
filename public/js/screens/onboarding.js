@@ -25,7 +25,7 @@ const DIETS = [["vegetarian", "Vegetarian"], ["vegan", "Vegan"], ["pescatarian",
 const CUISINES = ["British", "Italian", "Indian", "Chinese", "Mexican", "Mediterranean", "Middle Eastern", "Thai", "Japanese"];
 const SHOPS = ["Tesco", "Sainsbury's", "Asda", "Morrisons", "Aldi", "Lidl", "Co-op", "Waitrose", "M&S", "Iceland", "Other"];
 const ROTAS = [["14-7", "2 weeks on, 1 off"], ["2-2", "2 on, 2 off"], ["4-4", "4 on, 4 off"], ["own", "Something else"]];
-export const TICKS = [["heart", "Heart condition, chest pain or fainting"], ["bloodPressure", "High blood pressure"], ["diabetes", "Diabetes"], ["kidney", "Kidney problem"], ["pregnant", "Pregnant, or had a baby in the last six months"], ["breastfeeding", "Breastfeeding"], ["medicines", "Medicines for heart, blood pressure or blood clots"], ["foodHistory", "Food or weight has been a hard subject for me"]];
+export const TICKS = [["heart", "Heart condition, chest pain or fainting"], ["bloodPressure", "High blood pressure"], ["diabetes", "Diabetes"], ["kidney", "Kidney problem"], ["pregnant", "Pregnant, or had a baby in the last six months"], ["breastfeeding", "Breastfeeding"], ["medicines", "Medicines for heart, blood pressure, cholesterol or blood clots"], ["foodHistory", "Food or weight has been a hard subject for me"]];
 export const JOINTS = [["knee", "Knees"], ["lower_back", "Lower back"], ["shoulder", "Shoulders"], ["elbow", "Elbows"], ["wrist", "Wrists"], ["hip", "Hips"], ["ankle", "Ankles"], ["neck", "Neck"]];
 
 // Each screen gives its words, and reads its own fields back when the button is tapped.

@@ -1,5 +1,6 @@
 // What a food is, what's in it, who can eat it and how to write an amount of it. The rows come from data/foods.js.
 import { TABLE } from "../data/foods.js";
+import { SAFETY } from "../safety.js";
 
 const ALLERGEN = { ce: "celery", gl: "gluten", cr: "crustaceans", eg: "eggs", fi: "fish", lu: "lupin", mi: "milk", mo: "molluscs", mu: "mustard", pe: "peanuts", se: "sesame", so: "soya", su: "sulphites", nu: "nuts" };
 const KIND_WORDS = { c: "poultry meat", b: "beef red meat", l: "lamb red meat", g: "game red meat", k: "pork meat", f: "fish", s: "shellfish seafood", d: "dairy", r: "dairy", e: "egg", a: "alcohol" };
@@ -58,10 +59,8 @@ export const neverHit = (f, never) => terms(never).some((t) => named(f, t) && (f
 export const otherHit = (f, other) => terms(other).some((t) => named(f, t));
 export const unknownTerms = (text) => terms(text).filter((t) => !FOODS.some((f) => named(f, t)));
 
-// Foods to leave alone, from the health ticks. Pregnancy follows the NHS list, grapefruit changes how some medicines work, and powders are out for kidney problems and under 18.
-const POWDERS = ["whey", "soya-protein"], DRINK = ["red-wine", "white-wine", "beer"];
-const CARE = { pregnant: ["chicken-liver", "lamb-liver", "blue-cheese", "brie", "goats-cheese", "smoked-salmon", "smoked-trout", "parma-ham", "venison", "tuna-steak", ...DRINK], breastfeeding: DRINK, medicines: ["grapefruit"], kidney: POWDERS, young: [...POWDERS, ...DRINK] };
-export const careHit = (f, flags) => flags.some((x) => CARE[x]?.includes(f.id));
+// Foods to leave alone, from the health ticks. The lists and where they come from are in js/safety.js.
+export const careHit = (f, flags) => flags.some((x) => SAFETY.careFoods[x]?.includes(f.id));
 
 // Can this person have this food? a: their answers from onboarding, with their health ticks as flags.
 export const allowed = (f, a) => !careHit(f, a.flags || []) && !allergyHit(f, a.allergens || []) && !otherHit(f, a.otherAllergy) && dietOk(f, a.diets || []) && !neverHit(f, a.never || []);

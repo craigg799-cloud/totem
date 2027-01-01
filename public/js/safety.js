@@ -14,6 +14,13 @@ export const SAFETY = {
   highWaist: { raised: 0.5, high: 0.6, source: "NICE quality standard QS212: waist divided by height", checkedOn: "2027-01-01", ...DIETITIAN },
   failure: { compoundMinRir: 1, tripleMinRir: 2, cautiousMinRir: 3, source: "House lines: reps always left in hand on heavy lifts", ...COACH },
   youngOld: { under: 18, from: 65, minReps: 5, source: "House line: no sets under five reps", ...COACH },
+  // Foods that never turn up for someone who ticked one of these. Alcohol and powders are house lines.
+  careFoods: { pregnant: ["chicken-liver", "lamb-liver", "blue-cheese", "brie", "goats-cheese", "smoked-salmon", "smoked-trout", "parma-ham", "venison", "tuna-steak", "red-wine", "white-wine", "beer"], breastfeeding: ["red-wine", "white-wine", "beer"], medicines: ["grapefruit"], kidney: ["whey", "soya-protein"], young: ["whey", "soya-protein", "red-wine", "white-wine", "beer"],
+    source: "nhs.uk: foods to avoid in pregnancy, and does grapefruit affect my medicine", checkedOn: "2027-01-01", ...DIETITIAN },
+  // The most meals a planned week has of each. The fish limits are for anyone who is or might become pregnant, and we hold everybody to them.
+  weekMost: { oily: 2, tuna: 3, red: 4, cured: 2, source: "nhs.uk, fish and shellfish: two portions of oily fish a week. Red and processed meat is a house line, from the NHS's 70 g a day", checkedOn: "2027-01-01", ...DIETITIAN },
+  leftovers: { days: 2, riceDays: 1, source: "food.gov.uk: eat leftovers within 48 hours, and cooked rice within 24", checkedOn: "2027-01-01", ...DIETITIAN },
+  salt: { most: 6, highBloodPressure: 5, source: "NHS: no more than 6 g a day. 5 is a house line for anyone with high blood pressure", ...DIETITIAN },
 };
 
 export const HELP = {

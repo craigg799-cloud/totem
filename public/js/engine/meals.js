@@ -2,6 +2,7 @@
 // The same week always comes out the same way, so nothing jumps about when the app is opened again.
 import { food as foodBy, MACROS, none, plus } from "./foods.js";
 import { effort, liking, mix, perServing } from "./recipes.js";
+import { SAFETY } from "../safety.js";
 
 export const SLOTS = [["breakfast", "Breakfast"], ["lunch", "Lunch"], ["dinner", "Dinner"], ["snack", "Snack"]];
 export const LIMITS = { low: 0.8, high: 1.3, step: 0.05, kcal: 0.05, protein: 10 };
@@ -14,7 +15,7 @@ export const mealMacros = (m, find) => plate(find(m.recipeId), m.portioning, m.s
 export const dayTotal = (meals, find) => meals.reduce((sum, m) => plus(sum, mealMacros(m, find)), none());
 
 // How far a day is from the numbers: 0 is spot on. Short protein costs more than spare protein, and going over costs the same as going under. Fibre from 25 to 50 g and salt under 6 g are best.
-function miss(sum, t) { const k = Math.abs(sum.kcal - t.kcal) / t.kcal, p = t.protein - sum.protein; return Math.max(0, k - 0.015) * 40 + (p > 0 ? p / 12 : Math.max(0, -p - 30) / 40) + Math.max(0, 25 - sum.fibre, sum.fibre - 50) / 25 + Math.max(0, sum.salt - (t.salt || 6)) * (t.salt ? 0.5 : 0.3); }
+function miss(sum, t) { const k = Math.abs(sum.kcal - t.kcal) / t.kcal, p = t.protein - sum.protein; return Math.max(0, k - 0.015) * 40 + (p > 0 ? p / 12 : Math.max(0, -p - 30) / 40) + Math.max(0, 25 - sum.fibre, sum.fibre - 50) / 25 + Math.max(0, sum.salt - (t.salt || SAFETY.salt.most)) * (t.salt ? 0.5 : 0.3); }
 
 // Real food first. A shake is handy, but one a day is plenty.
 const powder = (r) => r.ingredients.some((i) => ["whey", "soya-protein"].includes(i.foodId));
@@ -42,9 +43,9 @@ function pickOne(list, weight, roll) { const w = list.map((r) => Math.exp(weight
 // The fresh things a dish needs. Dishes that share them make for a shorter shop and less in the bin.
 const fresh = new Map(), freshIn = (r) => { if (!fresh.has(r.id)) fresh.set(r.id, r.ingredients.filter((i) => ["Fruit and veg", "Meat and fish", "Fridge"].includes(foodBy(i.foodId).aisle) && i.grams >= 20).map((i) => i.foodId)); return fresh.get(r.id); };
 
-// NHS guidance for a week, as how many meals can have it: oily fish, tinned tuna, red meat and processed meat. Past that, something else gets picked.
+// What counts as oily fish, tuna, red meat and processed meat. How often each can turn up in a week is in js/safety.js. Past that, something else gets picked.
 const OILY = ["salmon", "smoked-salmon", "tinned-salmon", "trout", "smoked-trout", "mackerel", "smoked-mackerel", "tinned-mackerel", "mackerel-tomato", "sardines", "tinned-sardines", "sardines-tomato", "kippers"], CURED = ["bacon-medallions", "streaky-bacon", "ham", "parma-ham", "pork-sausage", "turkey-slices"];
-export const CAPS = { oily: 2, tuna: 3, red: 4, cured: 2 };
+const { oily, tuna, red, cured } = SAFETY.weekMost; export const CAPS = { oily, tuna, red, cured };
 const kinds = new Map(), kindsIn = (r) => { if (!kinds.has(r.id)) { const f = r.ingredients.map((i) => foodBy(i.foodId)), is = (fn) => f.some(fn); kinds.set(r.id, [is((x) => OILY.includes(x.id)) && "oily", is((x) => x.id.includes("tuna")) && "tuna", is((x) => /[blkg]/.test(x.kind) && !/stock/.test(x.id) && !CURED.includes(x.id)) && "red", is((x) => CURED.includes(x.id)) && "cured"].filter(Boolean)); } return kinds.get(r.id); };
 
 // days: seven of { on, away, work }. keep: last plan's meals to leave alone, as { "2027-01-04 dinner": meal }. Gives back days ready to save, and how well they landed.

@@ -7,13 +7,14 @@ import { dayTotal, planWeek, resize, rounded, swaps } from "./engine/meals.js";
 import { RECIPES, recipe, suits } from "./engine/recipes.js";
 import { hasPlus } from "./plus.js";
 import { eater } from "./state.js";
+import { SAFETY } from "./safety.js";
 
 export const cookingFor = () => Math.min(8, Math.max(1, readJSON("meals")?.people || 1));
 export const setCookingFor = (n) => writeJSON("meals", { ...readJSON("meals"), people: Math.min(8, Math.max(1, n)) });
 const pool = (s) => RECIPES.filter((r) => suits(r, eater(s)) && (r.tier === "free" || hasPlus("recipes")));
 const fine = (s, m) => { const r = recipe(m.recipeId); return !!r && suits(r, eater(s)); };
 // The plan sizes plates for everyone with a target, whether or not they see the number. No target means standard plates.
-export const aimOf = (s) => (s.goal?.targets && s.goal.mode !== "noNumbers" ? { kcal: s.goal.targets.kcal, protein: s.goal.targets.protein, ...(s.profile.health.flags.includes("bloodPressure") ? { salt: 5 } : {}) } : null);
+export const aimOf = (s) => (s.goal?.targets && s.goal.mode !== "noNumbers" ? { kcal: s.goal.targets.kcal, protein: s.goal.targets.protein, ...(s.profile.health.flags.includes("bloodPressure") ? { salt: SAFETY.salt.highBloodPressure } : {}) } : null);
 export const versionOf = (s) => ({ deficit: "lean", surplus: "build" })[s.goal?.mode] || "healthy";
 
 export const planFor = (monday) => get("mealPlans", monday);

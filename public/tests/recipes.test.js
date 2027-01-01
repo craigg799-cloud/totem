@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { allergensIn, allergyHit, dietOk, food, macrosOf } from "../js/engine/foods.js";
+import { SAFETY } from "../js/safety.js";
 import { allergens, cook, cost, ideas, KIT, mealAt, perServing, recipe, RECIPES, STYLES, suits } from "../js/engine/recipes.js";
 
 const DIETS = ["vegetarian", "vegan", "pescatarian", "halal", "kosher", "gluten_free", "dairy_free"], ALLERGENS = ["celery", "gluten", "crustaceans", "eggs", "fish", "lupin", "milk", "molluscs", "mustard", "peanuts", "sesame", "soya", "sulphites", "nuts"];
@@ -50,8 +51,8 @@ test("the free ones leave everyone something to eat", () => {
 test("food safety is in the steps", () => {
   const says = (r, re) => re.test(r.steps.join(" "));
   for (const r of RECIPES) {
-    const ids = r.ingredients.map((i) => i.foodId); assert.ok(r.keeps <= 2, `${r.id}: leftovers are good for two days`);
-    if (ids.some((i) => /^(basmati|white-rice|brown-rice|wild-rice)$/.test(i)) && r.keeps) assert.ok(says(r, /fresh rice|rice fresh/) || (r.keeps === 1 && says(r, /within an hour/)), `${r.id}: cooked rice goes off fast`);
+    const ids = r.ingredients.map((i) => i.foodId); assert.ok(r.keeps <= SAFETY.leftovers.days, `${r.id}: leftovers are good for two days`);
+    if (ids.some((i) => /^(basmati|white-rice|brown-rice|wild-rice)$/.test(i)) && r.keeps) assert.ok(says(r, /fresh rice|rice fresh/) || (r.keeps <= SAFETY.leftovers.riceDays && says(r, /within an hour/)), `${r.id}: cooked rice goes off fast`);
     if (ids.some((i) => /^(chicken-(breast|thigh|thigh-skin|drumstick|whole|wings|liver)|turkey-(breast|mince|mince-lean)|duck|pork-|lamb-mince|beef-mince|pork-sausage)/.test(i))) assert.ok(says(r, /no pink|juices|[Bb]rown|falls apart|steaming hot/), `${r.id}: how do you know the meat's done?`);
   }
 });

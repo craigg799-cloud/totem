@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { FOODS, AISLES, allergensIn, allergyHit, allowed, amount, beside, dietOk, food, macrosOf, mixOk, neverHit, otherHit, unknownTerms } from "../js/engine/foods.js";
+import { SAFETY } from "../js/safety.js";
 import { TABLE, SOURCE } from "../js/data/foods.js";
 
 const ids = (fn) => FOODS.filter(fn).map((f) => f.id), near = (x, lo, hi, what) => assert.ok(x >= lo && x <= hi, `${what}: ${x} isn't between ${lo} and ${hi}`);
@@ -75,4 +76,8 @@ test("over three hundred foods, and words that don't catch the wrong ones", () =
   assert.ok(out("spicy").includes("chilli") && out("spicy").includes("hot-sauce")); assert.ok(!dietOk(food("honey"), ["vegan"]) && dietOk(food("honey"), ["vegetarian"])); assert.ok(!dietOk(food("red-wine"), ["halal"]) && !dietOk(food("gelatine"), ["vegetarian"]) && !dietOk(food("worcestershire"), ["vegetarian"]));
   assert.ok(dietOk(food("tamari"), ["gluten_free"]) && !dietOk(food("soy-sauce"), ["gluten_free"])); assert.ok(allergyHit(food("ketchup"), ["celery"]) && allergyHit(food("vinegar-wine"), ["sulphites"]));
   assert.equal(amount(food("olive-oil"), 13.5), "1 tbsp"); assert.equal(amount(food("paprika"), 2.3), "1 tsp"); assert.equal(amount(food("salt"), 1), "a pinch"); assert.equal(amount(food("chickpeas"), 240), "1 × 400 g tin");
+});
+
+test("every food on a health list is a real one, and every list says where it came from", () => {
+  const { source, checkedOn, reviewer, checkedBy, ...lists } = SAFETY.careFoods; assert.ok(source && checkedOn && reviewer === "dietitian" && checkedBy === ""); for (const [flag, list] of Object.entries(lists)) for (const id of list) assert.ok(food(id), `${flag}: ${id}`);
 });

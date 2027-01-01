@@ -42,7 +42,7 @@ export function rulesFor(p) {
   if (has("kidney")) notes.push("There's no protein target for you here. Ask your kidney team what's right for you.");
   if (has("pregnant")) notes.push("This isn't the time for a calorie gap. Talk to your midwife or GP about exercise. Your plan stays gentle until you're ready.");
   if (has("breastfeeding")) notes.push("This isn't the time for a calorie gap. Eat well, and talk to your health visitor about exercise.");
-  if (has("medicines")) notes.push("You take medicine for your heart, blood pressure or blood clots. Check with your GP or pharmacist before you take any supplement.");
+  if (has("medicines")) notes.push("You take medicine for your heart, blood pressure, cholesterol or blood clots. Check with your GP or pharmacist before you take any supplement.");
   return {
     gentle: (heart && !p.cleared) || has("pregnant"),
     breatheOut: bp || heart,
