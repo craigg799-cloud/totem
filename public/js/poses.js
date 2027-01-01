@@ -1,0 +1,15 @@
+// Six poses to practise in the mirror. Same format as the two standing poses in the shared figure file: 1 = 10 cm, y is up, z is forwards.
+const LEGS = { legL: { at: [1.5, -7.4577, .9], knee: [.42, 0, 1], foot: [0, 32, 0] }, legR: { at: [-1.35, -7.4577, -.2], knee: [-.42, 0, 1], foot: [0, -28, 0] } };
+const BACK = { legL: { at: [1.3, -7.4577, .1], knee: [.35, 0, 1], foot: [0, 24, 0] }, legR: { at: [-1.25, -6.95, -2.2], knee: [-.25, 0, 1], foot: [34, -14, 0], toe: 30 } };
+export const POSES = [
+  { id: "front", name: "Front, standing tall", say: ["Feet turned out, thighs switched on.", "Chest up, shoulders wide and down.", "Arms hang away from your sides, lats open."], turn: 0,
+    pose: { hips: [0, -.06, 0], pelvis: [-2, 0, 0], spine: [-4, 0, 0], head: [2, 0, 0], armL: { dir: [.62, -1, .02], fore: [.16, -1, .42], clav: .08, sho: .1 }, armR: { dir: [-.62, -1, .02], fore: [-.16, -1, .42], clav: .08, sho: .1 }, ...LEGS } },
+  { id: "front-biceps", name: "Front double biceps", say: ["Elbows level with your shoulders.", "Turn your fists towards your head and squeeze.", "Ribs up, belly tight, one leg a little forward."], turn: 0, pose: "proud" },
+  { id: "side-chest", name: "Side chest", say: ["Stand side on, near heel up, thigh pushed in.", "Hands together low in front, near arm bent.", "Lift your chest and roll it towards the mirror."], turn: 62,
+    pose: { hips: [0, -.1, 0], pelvis: [-2, 0, 0], spine: [-8, -14, 0], head: [2, -44, 0], armL: { at: [.55, 1.15, 2.35], elbow: [.7, -.7, -1], bar: [1, 0, 0], clav: .1, sho: .14 }, armR: { at: [-.35, 1.0, 2.5], elbow: [-1, -.5, -.2], bar: [1, 0, 0], clav: .16, sho: .2 }, legL: { at: [1.1, -7.0, .5], knee: [.1, 0, 1], foot: [30, 8, 0], toe: 26 }, legR: { at: [-1.15, -7.4577, -.5], knee: [-.15, 0, 1], foot: [0, -10, 0] } } },
+  { id: "back-biceps", name: "Back double biceps", say: ["Back to the mirror, one foot behind on its toes.", "Elbows up and level, fists turned in.", "Lean back slightly and squeeze your upper back."], turn: 180, pose: "proud", legs: BACK },
+  { id: "back-spread", name: "Back spread", say: ["Thumbs on your waist, elbows wide.", "Push your elbows forward and your lats open like a fan.", "One calf up, weight on the front leg."], turn: 180,
+    pose: { hips: [0, -.1, 0], pelvis: [0, 0, 0], spine: [2, 0, 0], head: [6, 0, 0], armL: { at: [1.45, 1.05, .55], elbow: [1, .1, .35], bar: [0, -1, .2], clav: .16, sho: .2 }, armR: { at: [-1.45, 1.05, .55], elbow: [-1, .1, .35], bar: [0, -1, .2], clav: .16, sho: .2 }, ...BACK } },
+  { id: "abs-thigh", name: "Abs and thigh", say: ["Hands behind your head, elbows wide.", "Breathe right out and pull your ribs down.", "One leg forward on its heel line, thigh hard."], turn: -6,
+    pose: { hips: [0, -.1, 0], pelvis: [-6, 0, 0], spine: [9, 0, 0], head: [4, 0, 0], armL: { dir: [.75, 1, .05], fore: [-.9, .15, -.55], clav: .1, sho: .3, shrug: 6 }, armR: { dir: [-.75, 1, .05], fore: [.9, .15, -.55], clav: .1, sho: .3, shrug: 6 }, legL: { at: [1.35, -7.2, 2.1], knee: [.2, 0, 1], foot: [14, 14, 0], toe: 12 }, legR: { at: [-1.2, -7.4577, -.5], knee: [-.3, 0, 1], foot: [0, -22, 0] } } },
+];

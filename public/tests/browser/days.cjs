@@ -1,0 +1,14 @@
+// The next seven days: mark a day and everything after it moves, and nothing that's been done changes.
+const { serve, launch, PHONE, check, done } = require("./kit.cjs");
+(async () => {
+  const site = await serve({ "/": "dist" }), b = await launch(), bad = [], c = await b.newContext({ ...PHONE, viewport: { width: 360, height: 740 } }), p = await c.newPage(); p.setDefaultTimeout(6000); p.on("pageerror", (e) => bad.push(e.message));
+  await p.goto(site.url); await p.click("[data-act=ask-skip-all]"); await p.waitForSelector(".tabs button"); await p.click(".tabs [data-tab=train]"); const rows = () => p.$$eval(".day-row b", (x) => x.map((y) => y.textContent)), was = await rows();
+  check("seven days, starting today with a session", was.length === 7 && was[0] === "Foundations A" && was[1] === "Rest", was.join(", "));
+  await p.click(".day-row:nth-child(1)"); await p.click("[data-act=day-set][data-v=busy]"); const then = await rows(); check("can't train today: the same session moves to the next free day", then[0] === "Rest" && then[1] === "Foundations A", then.join(", "));
+  await p.click(".tabs [data-tab=today]"); const say = await p.textContent(".hero .lead"); check("and Today says so without a telling off", /Nothing's lost/.test(say), say.trim()); check("but you still can", /Train anyway/.test(await p.textContent("#dock")));
+  await p.click(".tabs [data-tab=train]"); await p.click(".day-row:nth-child(1)"); await p.click("[data-act=day-set][data-v=normal]"); check("a normal day puts it all back", (await rows()).join() === was.join()); check("and leaves nothing behind", await p.evaluate(async () => { const { all } = await import("/js/log.js"); return all("dayLogs").length === 0; }));
+  await p.click(".day-row:nth-child(2)"); await p.click("[data-act=day-away][data-v=ill]"); await p.click("[data-act=day-away-set][data-n='3']"); const ill = await rows(); check("three days ill, and the plan waits", ill.slice(1, 4).every((x) => x === "Ill") && ill[4] === "Foundations B", ill.join(", "));
+  await p.evaluate(async () => { const L = await import("/js/log.js"), D = await import("/js/dates.js"), day = D.addDays(D.today(), -40); for (const [i, k] of [[0, "a"], [2, "b"]]) { const on = D.addDays(day, i); L.put("sessions", { id: on, version: 1, source: { kind: "user" }, on, programmeId: "foundations", sessionKey: k, title: "Foundations", sets: [{ exerciseId: "goblet-squat", kind: "work", kg: 16, reps: 8, feel: "spot", rir: 2, clean: true }] }); } await L.flush(); });
+  await p.click(".tabs [data-tab=today]"); const back = await p.textContent("#main"); check("five weeks away: glad you're back, and an easy start", /Good to have you back/.test(back) && /Return Ramp A/.test(back) && !/missed/i.test(back));
+  check("no errors", !bad.length, bad.slice(0, 3).join(" | ")); await b.close(); site.close(); done();
+})().catch((e) => { console.error(String(e).slice(0, 700)); process.exit(1); });

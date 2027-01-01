@@ -1,0 +1,122 @@
+#!/usr/bin/env python3
+"""Build the public app into dist/, ready for any static host (Cloudflare Pages, Netlify and so on).
+
+    python3 tools/build_public.py             build and check
+    python3 tools/build_public.py --serve     build, then serve it at http://localhost:8770
+    python3 tools/build_public.py --launch    also refuse to build while any health content has nobody's name on it
+
+Only files from public/ and the shared files named here are copied. Nothing of the owner's own app goes in, and the checks at the end
+stop the build if a file mentions the owner's saved data or repeats a line from the owner's plan."""
+import hashlib, json, re, shutil, sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+SRC, OUT = ROOT / "public", ROOT / "dist"
+SHARED = {"js/figure3d.js": "shared/figure3d.js", "js/muscles.js": "shared/muscles.js",
+          "fonts/archivo.woff2": "fonts/archivo.woff2", "fonts/anton.woff2": "fonts/anton.woff2", "fonts/OFL.txt": "fonts/archivo-OFL.txt", "fonts/anton-OFL.txt": "fonts/anton-OFL.txt",
+          "icons/icon-192.png": "icons/icon-192.png", "icons/icon-512.png": "icons/icon-512.png", "icons/icon-maskable-512.png": "icons/icon-maskable-512.png",
+          **{f"body/{f}": f"body/{f}" for f in ("body.json", "mesh.bin", "surface.webp", "muscles.webp", "hands.bin", "build-woman.bin", "build-bigger.bin", "build-start.bin")}}
+SKIP = ("tests/", "README.md", "package.json")
+OWN_DATA = re.compile(r"""["'`]totem[.-]|plan\.json|["'/](?:me|plan|schedule)\.js["']""")     # the owner's keys, caches and files
+LINKS = ("www.w3.org", "beateatingdisorders.org.uk", "doi.org", "creativecommons.org")           # addresses that may appear in the files. The page itself can't connect to anything but its own host
+
+
+def settings():
+    text = (SRC / "js/settings.js").read_text("utf-8")
+    try:
+        return json.loads(text[text.index("export const SETTINGS =") + 23:].strip().rstrip(";"))
+    except ValueError as e:
+        sys.exit(f"public/js/settings.js isn't plain JSON after the equals sign: {e}")
+
+
+def build():
+    s = settings()
+    name, address = s["name"], s["address"].strip()
+    if address and not re.fullmatch(r"https://[a-z0-9.-]+/", address):
+        sys.exit('address in public/js/settings.js should look like "https://totem-app.pages.dev/", with the slash at the end.')
+    fill = {"%NAME%": name, "%CANONICAL%": f'<link rel="canonical" href="{address}">\n<meta property="og:url" content="{address}">' if address else "",
+            "%CACHE_PREFIX%": re.search(r'CACHE_PREFIX = "(.+?)"', (SRC / "js/keys.js").read_text("utf-8")).group(1)}
+    shutil.rmtree(OUT, ignore_errors=True)
+    for f in sorted(p for p in SRC.rglob("*") if p.is_file()):
+        rel = f.relative_to(SRC).as_posix()
+        if rel.startswith(SKIP):
+            continue
+        to = OUT / rel
+        to.parent.mkdir(parents=True, exist_ok=True)
+        if f.suffix in (".html", ".webmanifest") or rel == "sw.js":
+            text = f.read_text("utf-8")
+            for k, v in fill.items():
+                text = text.replace(k, v)
+            to.write_text(text, "utf-8")
+        else:
+            shutil.copyfile(f, to)
+    for a, b in SHARED.items():
+        (OUT / b).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(ROOT / a, OUT / b)
+    files = sorted(p.relative_to(OUT).as_posix() for p in OUT.rglob("*") if p.is_file() and p.name not in ("sw.js", "_headers") and not p.name.endswith("OFL.txt"))
+    digest = hashlib.sha1()
+    for f in files:
+        digest.update(f.encode() + (OUT / f).read_bytes())
+    sw = (OUT / "sw.js").read_text("utf-8").replace("%VERSION%", digest.hexdigest()[:10]).replace("/*FILES*/", ", ".join(json.dumps(f) for f in ["./"] + files))
+    (OUT / "sw.js").write_text(sw, "utf-8")
+    return files
+
+
+def own_lines():
+    """Every sentence in the owner's plan (meals, packing, sessions, tips). The sayings are general, so they're left out."""
+    plan, out = ROOT / "data/plan.json", set()
+    def walk(v):
+        if isinstance(v, str) and len(v) >= 24: out.add(v)
+        elif isinstance(v, dict): [walk(x) for k, x in v.items() if k != "quotes"]
+        elif isinstance(v, list): [walk(x) for x in v]
+    if plan.exists():
+        walk(json.loads(plan.read_text("utf-8")))
+    return out
+
+
+def check(files):
+    bad, own = [], own_lines()
+    for f in files + ["sw.js"]:
+        if not f.endswith((".js", ".css", ".html", ".webmanifest", ".json")):
+            continue
+        text = (OUT / f).read_text("utf-8")
+        for m in sorted(set(OWN_DATA.findall(text))):
+            bad.append(f"{f}: mentions the owner's saved data or files ({m})")
+        for line in own:
+            if line in text:
+                bad.append(f'{f}: repeats a line from the owner\'s plan: "{line[:50]}"')
+        for m in re.findall(r"%[A-Z_]{4,}%", text):
+            bad.append(f"{f}: {m} wasn't filled in")
+        if f.endswith(".js"):
+            for m in re.findall(r"""(?:from|import)\s*\(?\s*["'](\.[^"']+)["']""", text):
+                if not (OUT / f).parent.joinpath(m).resolve().is_file():
+                    bad.append(f"{f}: imports {m}, which isn't in the build")
+        if f.startswith("js/data/recipes/"):           # the app adds recipes up from their ingredients, so a typed number could only ever be wrong
+            for m in re.findall(r"(?i)(\d+ ?(?:kcal|calories)\b|(?<![-\w])(?:kcal|calories|protein|carbs)\b ?[:=]? ?\d+|\d+ ?g (?:of )?(?:protein|carbs|fat)\b)", text):
+                bad.append(f'{f}: has a typed nutrition number, "{m}"')
+        for host in re.findall(r"https?://([\w.-]+)", re.sub(r"(?m)^\s*//.*$", "", text)):
+            if host not in LINKS and host not in settings()["address"]:
+                bad.append(f"{f}: has an outside address, {host}")
+    return bad
+
+
+def unsigned():
+    return [(f.relative_to(ROOT).as_posix(), n) for f in sorted((SRC / "js").rglob("*.js")) if (n := len(re.findall(r'checkedBy: ""', f.read_text("utf-8"))))]
+
+
+if __name__ == "__main__":
+    files = build()
+    problems = check(files)
+    if problems:
+        sys.exit("Stopped. Fix these first:\n  " + "\n  ".join(problems))
+    size = sum((OUT / f).stat().st_size for f in files)
+    print(f"dist/ is ready: {len(files)} files, {size / 1024:.0f} KB")
+    waiting = unsigned()
+    for f, n in waiting:
+        print(f"  waiting for a professional's name: {f} ({n})")
+    if waiting and "--launch" in sys.argv:
+        sys.exit("Not ready to launch: the health content above hasn't been signed off.")
+    if "--serve" in sys.argv:
+        import functools, http.server
+        print("http://localhost:8770  (Ctrl+C to stop)")
+        http.server.ThreadingHTTPServer(("", 8770), functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(OUT))).serve_forever()
