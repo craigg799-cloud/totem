@@ -12,6 +12,7 @@ import { makeGoal } from "./engine/goal.js";
 import { score } from "./engine/readiness.js";
 import { checkCare } from "./care.js";
 import { hasPlus } from "./plus.js";
+import { programme } from "./data/programmes.js";
 import { now } from "./state.js";
 
 export const due = (s = now()) => isDue({ week: s.profile.week, startedOn: readJSON("start")?.on || s.plan.startedOn, sessions: s.sessions, checkIns: all("checkIns"), day: s.day });
@@ -28,6 +29,7 @@ export function gather(on, s = now()) {
   const goal = s.goal, counts = goal?.targets && !s.rules.hideNumbers, state = counts && goal.mode !== "noNumbers" ? weightState({ goal, person: s.person, measurements, checkIns, day: on, liftsDown: down }) : null, check = state ? energyCheck(state) : null, tape = measurements.filter((m) => m.tapeCm?.waist).at(-1), fresh = goal ? makeGoal(s.person) : null;
   return { on, ...w, done, planned, away, lifts: weekLifts(s.sessions, w.from, w.to), liftsDown: down, readiness: taps.length >= 2 ? Math.round(taps.reduce((a, b) => a + b, 0) / taps.length) : null, state, check, avg: averages(measurements, on, 6), streak: weeksKept({ sessions: s.sessions, marks: s.marks, checkIns, plan: s.plan, day: on }),
     thin: done * 2 < planned && away < 3, tapeDue: s.rules.bodyRatings && !s.rules.hideNumbers && !!s.person.sex && (!tape || daysBetween(tape.on, on) >= 28),
+    blockDone: !s.back && s.plan.programmeId !== "gentle" && daysBetween(s.plan.startedOn, on) + 1 >= programme(s.plan.programmeId).weeks * 7 && programme(s.plan.programmeId),
     pause: goal?.mode === "deficit" && state?.weeks >= BREAK_AFTER, resume: !!goal?.pause && daysBetween(goal.pause.on, on) >= 13, moved: !!(fresh && goal?.suggested && fresh.suggested !== goal.suggested && goal.mode === goal.suggested && (state?.weeks || 0) >= 4) };
 }
 

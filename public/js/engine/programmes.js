@@ -30,6 +30,11 @@ export function pickProgramme(p, mode) {
   if (mode === "deficit" && pick === "high-volume") pick = "volume";
   return pick;
 }
+// Under-18s and over-65s stay on full-body and upper/lower plans at any level, and anyone told to go gently stays on Gentle.
+const STEADY = ["foundations", "home-base", "upper-lower", "shift-saver", "bar-and-floor", "classic", "return-ramp", "gentle"];
+export const allowed = (id, p) => (rulesFor(p).gentle ? id === "gentle" : !(p.age < SAFETY.youngOld.under || p.age >= SAFETY.youngOld.from) || STEADY.includes(id));
+// Whether their kit and joints leave enough of a programme standing to be worth running.
+export const runs = (id, p) => programme(id).sessions.every((s) => fill(s, p).items.length >= (id === "gentle" ? 2 : 3));
 // The same person on the free plan. Every lift still moves up, with the same progression rules.
 export function freeVersion(id, p) { const g = programme(id); if (g.tier === "free") return id; return p.kit === "home" ? "home-base" : p.days >= 4 ? "upper-lower" : "foundations"; }
 export const choosePlan = (p, mode, plus) => { const best = pickProgramme(p, mode); return { id: plus ? best : freeVersion(best, p), best }; };

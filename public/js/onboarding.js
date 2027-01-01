@@ -7,8 +7,9 @@ import { addDays, ageFrom, today } from "./dates.js";
 import { SAFETY } from "./safety.js";
 import { personOf } from "./engine/person.js";
 import { goalRecord, makeGoal } from "./engine/goal.js";
-import { choosePlan } from "./engine/programmes.js";
+import { allowed, choosePlan } from "./engine/programmes.js";
 import { hasPlus } from "./plus.js";
+import { programme } from "./data/programmes.js";
 
 export const STEPS = ["welcome", "goal", "about", "size", "tape", "training", "week", "food", "health", "result"];
 export const QUESTIONS = STEPS.filter((s) => s !== "welcome" && s !== "result");
@@ -29,10 +30,10 @@ export const perWeek = (p) => (p.level === "Beginner" ? Math.min(4, p.days) : p.
 // Works out the goal and the plan, and saves them. What's been logged is never touched, and the same programme keeps its place in the queue.
 // A programme someone picked themselves stays, unless a health tick says to go gently.
 export function replan(pick) {
-  const { person, answer: first, plan } = workOut(pick), on = today(), old = getPlan(), was = getGoal(), id = old?.picked && plan.best !== "gentle" ? old.programmeId : plan.id, same = was?.mode === first.mode && was.targets, learned = (same && was.learnedKcal) || 0;
+  const { person, answer: first, plan } = workOut(pick), on = today(), old = getPlan(), was = getGoal(), id = old?.picked && allowed(old.programmeId, person) ? old.programmeId : plan.id, same = was?.mode === first.mode && was.targets, learned = (same && was.learnedKcal) || 0;
   const answer = learned ? makeGoal(person, pick ?? undefined, learned) : first;                // what the weekly checks have learned still counts
   saveGoal({ ...goalRecord(answer, person.goal, same ? was.startedOn : on, person.weight), learnedKcal: learned, ...(same && was.pause ? { pause: was.pause } : {}) });
-  savePlan({ programmeId: id, best: plan.best, startedOn: old?.programmeId === id ? old.startedOn : on, perWeek: perWeek(person), ...(old?.picked && id === old.programmeId ? { picked: true } : {}) });
+  savePlan({ programmeId: id, best: plan.best, startedOn: old?.programmeId === id ? old.startedOn : on, perWeek: old?.picked && id === old.programmeId ? Math.max(programme(id).days[0], Math.min(programme(id).days.at(-1), perWeek(person))) : perWeek(person), ...(old?.picked && id === old.programmeId ? { picked: true } : {}) });
 }
 // Their own choice of how to eat, if they made one, so changing an answer doesn't quietly undo it.
 export const ownPick = () => { const g = getGoal(); return g && g.suggested && g.mode !== g.suggested ? g.mode : undefined; };

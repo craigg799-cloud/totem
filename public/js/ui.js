@@ -16,7 +16,7 @@ export function sheet(html, { label = "", kind = "", onClose } = {}) {
   d.innerHTML = `<div class="sheet-in"><button class="x" data-act="close-sheet" aria-label="Close">${icon("x")}</button>${html}</div>`;
   d.addEventListener("click", (e) => { if (e.target === d) d.close(); }); document.body.append(d); d.showModal(); d.scrollTop = 0; return d;
 }
-export function closeSheet() { const d = open; open = null; d?.close(); }
+export function closeSheet() { const d = open; open = null; if (d) { d.close(); d.remove(); } }
 export const sheetOpen = () => !!open;
 on({ "close-sheet": () => closeSheet() });
 

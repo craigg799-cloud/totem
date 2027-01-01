@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { INSPIRED } from "../js/data/inspired.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { PROGRAMMES, programme } from "../js/data/programmes.js";
@@ -5,7 +7,7 @@ import { exercise } from "../js/data/exercises.js";
 import { kitOf } from "../js/data/equipment.js";
 import { usable } from "../js/library.js";
 import { problems } from "../js/schema.js";
-import { choosePlan, fill, minutesOf, pickProgramme, restFor, short } from "../js/engine/programmes.js";
+import { choosePlan, fill, minutesOf, pickProgramme, restFor, short, allowed, runs } from "../js/engine/programmes.js";
 import { firstLoad, roundDown, stepDown, stepUp, typedMaxes } from "../js/engine/loads.js";
 
 const person = (o = {}) => ({ sex: "male", age: 30, height: 180, weight: 80, days: 3, minutes: 40, kit: "gym", goal: "health", level: "Beginner", flags: [], sore: [], daysOff: 0, sessions: 3, job: "sitting", ...o });
@@ -70,4 +72,15 @@ test("first weights are light, and only weights that exist", () => {
 
 test("rest follows the table in the blueprint", () => {
   const squat = exercise("barbell-squat"), curl = exercise("dumbbell-curl"); assert.deepEqual([restFor(squat, 5, "big"), restFor(squat, 5, "strong"), restFor(squat, 10, "lean"), restFor(curl, 12, "big"), restFor(exercise("one-arm-row"), 10, "lean")], [180, 240, 120, 75, 90]);
+});
+
+test("the people who inspired a programme are named on its own page and nowhere else", () => {
+  const root = new URL("../", import.meta.url), walk = (dir) => readdirSync(new URL(dir, root), { withFileTypes: true }).flatMap((f) => (f.isDirectory() ? walk(`${dir}${f.name}/`) : [dir + f.name])), names = /Schwarzenegger|Arnold|Reg Park|Columbu|Zane|Sergio|Oliva|Reeves|Poliquin/i;
+  const files = [...walk("js/"), "index.html", "app.css", "manifest.webmanifest", "README.md", "sw.js"]; assert.deepEqual(files.filter((f) => names.test(readFileSync(new URL(f, root), "utf8"))), ["js/data/inspired.js"]);
+  for (const [id, i] of Object.entries(INSPIRED)) { assert.ok(programme(id)); assert.ok(!names.test(programme(id).name + programme(id).about)); assert.ok(!/["“]/.test(i.idea + i.ours), "our words, no quotes"); }
+});
+test("health ticks and age decide what can be picked, and everyone has something free to run", () => {
+  const base = { sex: "female", age: 30, height: 165, weight: 65, days: 3, minutes: 40, goal: "health", level: "Beginner", flags: [], sore: [], daysOff: 0, units: "metric" };
+  assert.deepEqual(PROGRAMMES.filter((g) => allowed(g.id, { ...base, flags: ["pregnant"] })).map((g) => g.id), ["gentle"]); for (const age of [16, 70]) for (const id of ["power", "high-volume", "undulating", "proportion"]) assert.equal(allowed(id, { ...base, age }), false);
+  for (const kit of ["gym", "home", "bar", "none"]) { const free = PROGRAMMES.filter((g) => g.tier === "free" && !["gentle", "return-ramp"].includes(g.id) && runs(g.id, { ...base, kit })); assert.ok(free.length >= 2, `${kit}: ${free.map((g) => g.id)}`); }
 });
