@@ -7,6 +7,7 @@
 // The role says what changes between portionings: s starch, v vegetables or fruit, o added fat or sugar. No role means it stays the same, like the protein.
 // Nobody has cooked these yet. The public launch waits until somebody has, with the times and portions checked.
 import starters from "../data/recipes/starters.js";
+import british from "../data/recipes/british.js";
 import { allowed, food, macrosOf, mixOk, none, plus, allergensIn } from "./foods.js";
 
 export const COOKED = { reviewer: "someone who has cooked every one", checkedBy: "" };
@@ -23,7 +24,7 @@ export function parse(text, tier) {
       keeps: +(t.find((x) => x.startsWith("keeps")) || "").slice(6) || 0, freezes: t.includes("freezes"), packs: t.includes("packs"), cold: t.includes("cold"), overnight: t.includes("overnight"), kit: t.filter((x) => KIT.includes(x)) };
   });
 }
-export const RECIPES = [...parse(starters, "free")];
+export const RECIPES = [...parse(starters, "free"), ...[british].flatMap((t) => parse(t, "plus"))];
 const BY = new Map(RECIPES.map((r) => [r.id, r]));
 export const recipe = (id) => BY.get(id);
 
