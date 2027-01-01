@@ -78,5 +78,7 @@ export function amount(f, g) {
   if (u.one === "tin") { const size = f.packs.find((p) => p.g === u.g)?.label || "tin"; return half === 1 ? `1 × ${size}` : half < 1 ? `½ × ${size}` : `${count(half)} × ${size}s`; }
   const many = u.g < 5 ? Math.max(1, Math.round(n)) : half; return `${u.g < 5 ? many : count(many)} ${many > 1 ? u.many : u.one}`;
 }
+// "2 eggs", not "Eggs, 2 eggs".
+export const called = (f, words) => (f.unit?.one && words.match(/[a-z]/i) && wordsOf(f.name).every((w) => wordsOf(words).includes(w)) ? words : `${f.name}, ${words}`);
 // The weight to show beside a count, where being roughly right isn't enough: "2 breasts" wants "(320 g)".
 export const beside = (f, g) => (f.unit?.one && !["tin", "slice", "egg", "rasher"].includes(f.unit.one) && f.unit.g >= 40 && !/ g$|kg$/.test(amount(f, g)) ? grams(g) : "");

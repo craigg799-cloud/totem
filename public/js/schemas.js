@@ -215,6 +215,17 @@ add({
   "properties": {
     "on": { "$ref": "totem:record#/$defs/day" },
     "eaten": { "$ref": "totem:record#/$defs/macros" },
+    "food": {
+      "type": "array", "maxItems": 60, "description": "What was eaten, in order. eaten is always the total of these",
+      "items": {
+        "type": "object", "required": ["name", "kcal", "protein", "fat", "carbs"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1, "maxLength": 90 }, "foodId": { "type": "string" }, "recipeId": { "type": "string" }, "grams": { "$ref": "totem:record#/$defs/amount" },
+          "slot": { "type": "string" }, "kcal": { "$ref": "totem:record#/$defs/amount" }, "protein": { "$ref": "totem:record#/$defs/amount" }, "fat": { "$ref": "totem:record#/$defs/amount" },
+          "carbs": { "$ref": "totem:record#/$defs/amount" }, "fibre": { "$ref": "totem:record#/$defs/amount" }, "salt": { "$ref": "totem:record#/$defs/amount" }
+        }
+      }
+    },
     "complete": { "type": "boolean", "description": "The user said the food log is finished for the day" },
     "steps": { "type": "integer", "minimum": 0 },
     "habits": { "type": "object", "additionalProperties": { "type": "boolean" } },

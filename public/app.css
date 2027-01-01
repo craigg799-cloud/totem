@@ -200,6 +200,10 @@ main > .weekline.weekline.weekline { display: grid; gap: 12px; grid-template-col
 .big { font: 400 3rem/1 Anton, Archivo, sans-serif; } .big small { font: 500 1rem Archivo, sans-serif; color: var(--ink-2); }
 .macros { display: grid; grid-template-columns: repeat(auto-fit, minmax(3.7rem, 1fr)); gap: 8px; } .macros div { display: flex; flex-direction: column; } .macros b { font-size: 1.35rem; font-variant-numeric: tabular-nums; } .macros span { color: var(--ink-2); }
 .plate { margin: 0; padding: 0; list-style: none; } .plate li { display: flex; flex-direction: column; padding: 11px 0; border-top: 1px solid var(--line); } .plate span { color: var(--ink-2); }
+.eatbar { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; align-items: baseline; } .eatbar b { font-size: 1.15rem; font-variant-numeric: tabular-nums; } .eatbar small { font-size: .95rem; font-weight: 500; color: var(--ink-2); }
+.eatbar > i { grid-column: 1 / -1; display: block; height: 12px; border-radius: 6px; background: var(--card-2); overflow: hidden; } .eatbar > i > i { display: block; height: 100%; border-radius: 6px; background: var(--accent); }
+.eaten { margin: 0; padding: 0; list-style: none; } .eaten li { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 60px; border-top: 1px solid var(--line); } .eaten span { display: flex; flex-direction: column; min-width: 0; } .eaten small { color: var(--ink-2); font-size: .95rem; } .eaten .icon-btn { margin-right: -12px; color: var(--ink-2); }
+.center-text { text-align: center; min-height: 1.5em; }
 .things { margin: 0; padding: 0; list-style: none; } .things li { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 14px; padding: 9px 0; border-top: 1px solid var(--line); } .things b { text-align: right; font-variant-numeric: tabular-nums; } .things small { font-weight: 500; color: var(--ink-2); }
 .step-in.slim { width: auto; flex: none; } .step-in.slim b { min-width: 2ch; text-align: center; font-size: 1.25rem; }
 .adder { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; } .adder .btn { min-height: 56px; }
