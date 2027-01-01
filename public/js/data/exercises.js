@@ -1,6 +1,10 @@
 // The exercise library. Ids match the animations in the shared figure file, so an exercise moves as soon as its animation exists.
 // Words are our own. checkedBy waits for the physio or coach, one name for the whole list.
 export const SOURCE = { kind: "content", ref: "TOTEM exercise library", checkedOn: "2027-01-01", reviewer: "physio or coach", checkedBy: "" };
+// How many reps, or seconds for a hold or a carry, suit a move that isn't loaded. Everything else takes its reps from the programme.
+const DOSE = {
+  "chin-up": [3, 8], "neutral-grip-pull-up": [3, 8], "pull-up": [3, 8], "wide-grip-pull-up": [3, 8], "weighted-dip": [4, 10], "pike-push-up": [4, 10], "nordic-curl": [3, 6], "push-up": [5, 15], "wide-push-up": [5, 12], "diamond-push-up": [4, 12], "decline-push-up": [5, 12], "inverted-row": [5, 12], "chair-dip": [6, 12], "sissy-squat": [5, 12], "cossack-squat": [5, 10], "atg-split-squat": [6, 12], "step-up": [8, 12], "bodyweight-squat": [10, 20], "counter-push-up": [8, 15], "glute-bridge": [10, 15], "band-row": [10, 15], "band-pull-apart": [12, 20], "banded-side-walk": [10, 15], "single-leg-calf-raise": [8, 15], "tibialis-raise": [12, 20], "dead-bug": [6, 10], "bird-dog": [6, 10], "hanging-knee-raise": [5, 12], "wall-angels": [8, 10], "shoulder-dislocate": [8, 10], "cat-cow": [8, 10], "leg-swing": [10, 15], "wall-sit": [20, 45], "farmers-carry": [30, 45], "suitcase-carry": [20, 40], "heel-walk": [20, 40], "plank": [20, 45], "side-plank": [15, 40], "hollow-hold": [10, 30], "copenhagen-plank": [10, 25], "dead-hang": [15, 40], "couch-stretch": [30, 45], "hamstring-stretch": [20, 30], "pec-doorway-stretch": [20, 30], "backwards-walk": [60, 180], "easy-walk": [600, 1200],
+};
 const split = (s) => (s ? s.split(" ") : []);
 export const EXERCISES = [];
 // stars: 1 and 2 Beginner, 3 Intermediate, 4 Advanced, 5 Elite. start: [kind of lift, how its best usually compares with the main lift of that kind, 0 if the first go is bodyweight only].
@@ -10,7 +14,7 @@ function add(pattern, id, name, muscles, equipment, stars, type, o, cues, feel) 
   EXERCISES.push({
     id, version: 1, source: SOURCE, name, pattern, muscles: { main: split(main), helpers: split(helpers) }, equipment: split(equipment), stars, type, ...(o.hand ? { perHand: true } : {}), ...(o.side ? { perSide: true } : {}), ...(o.bag ? { bag: true } : {}),
     ...(o.step ? { stepKg: o.step } : {}), ...(line ? { start: { line, rel, ...(from === 0 ? { bodyweight: true } : {}) } } : {}), restClass: o.rest || "isolation", cues, feel, range: o.range || "neutral", needsRange: split(o.needs), flags: split(o.flags),
-    swaps: { home: split(o.home), easier: split(o.easier), harder: split(o.harder) },
+    swaps: { home: split(o.home), easier: split(o.easier), harder: split(o.harder) }, ...(DOSE[id] ? { dose: DOSE[id] } : {}),
   });
 }
 
@@ -142,9 +146,9 @@ add("pull", "wide-grip-pull-up", "Wide-grip pull-up", "lats upper_back; biceps f
 add("isolation", "band-pull-apart", "Band pull-apart", "rear_delts upper_back; traps side_delts", "light_band", 1, "reps", { rest: "pump", range: "holds", home: "wall-angels" },
   ["Arms straight out at shoulder height.", "Pull the band apart until your arms make a T.", "Ribs down. Come back slowly."], "Between your shoulder blades.");
 // ---- traps and carries
-add("isolation", "barbell-shrug", "Barbell shrug", "traps; forearms upper_back", "barbell", 2, "load", { step: 2.5, start: ["hinge", 1.3], flags: "neck", home: "dumbbell-shrug", easier: "dumbbell-shrug" },
+add("isolation", "barbell-shrug", "Barbell shrug", "traps; forearms upper_back", "barbell", 2, "load", { step: 2.5, start: ["hinge", .8], flags: "neck", home: "dumbbell-shrug", easier: "dumbbell-shrug" },
   ["Stand tall, arms long and loose.", "Lift your shoulders straight up and hold for a second.", "Lower for 2 to 3 seconds. Don't roll them."], "From your neck out to your shoulders.");
-add("isolation", "dumbbell-shrug", "Dumbbell shrug", "traps; forearms upper_back", "dumbbells", 1, "load", { hand: 1, step: 2, start: ["hinge", .42], flags: "neck", harder: "barbell-shrug farmers-carry" },
+add("isolation", "dumbbell-shrug", "Dumbbell shrug", "traps; forearms upper_back", "dumbbells", 1, "load", { hand: 1, step: 2, start: ["hinge", .3], flags: "neck", harder: "barbell-shrug farmers-carry" },
   ["Weights by your sides, chest tall.", "Shrug straight up, hold for a second, elbows straight.", "Lower slowly to a full stretch."], "Either side of your neck.");
 add("carry", "farmers-carry", "Farmer's carry", "traps forearms; upper_back abs obliques glutes calves", "dumbbells", 1, "time", { hand: 1, step: 2, start: ["hinge", .42], rest: "assist", flags: "neck", bag: 1, harder: "suitcase-carry" },
   ["Stand tall with a heavy weight in each hand.", "Short, quick steps. Keep the weights still.", "Put them down before your grip gives way."], "Grip, traps and your whole trunk.");

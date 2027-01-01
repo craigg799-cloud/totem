@@ -369,6 +369,7 @@ add({
     "perSide": { "type": "boolean" },
     "bag": { "type": "boolean", "description": "A loaded backpack can stand in for the dumbbell" },
     "start": { "type": "object", "description": "rel: how its best usually compares with the main lift of its kind. The first weight comes from it", "required": ["line", "rel"], "properties": { "line": { "enum": ["squat", "hinge", "push", "overhead", "pull"] }, "rel": { "type": "number", "minimum": 0, "maximum": 2 }, "bodyweight": { "type": "boolean" } } },
+    "dose": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "integer" }, "description": "Reps or seconds, for a move that isn't loaded" },
     "restClass": { "enum": ["heavy", "compound", "assist", "isolation", "pump", "skill"] },
     "cues": { "type": "array", "minItems": 3, "maxItems": 4, "items": { "type": "string", "maxLength": 110 } },
     "feel": { "type": "string" },
@@ -392,5 +393,47 @@ add({
     "group": { "enum": ["free_weights", "benches", "bodyweight", "machines", "bands_mobility", "household", "cardio", "measuring"] },
     "loads": { "type": ["object", "null"], "properties": { "minKg": { "type": "number" }, "maxKg": { "type": "number" }, "stepKg": { "type": "number" } } },
     "insteadOf": { "$ref": "totem:record#/$defs/ids" }
+  }
+});
+
+add({
+  "$id": "totem:programme",
+  "allOf": [{ "$ref": "totem:record" }],
+  "required": ["name", "style", "stars", "days", "tier", "weeks", "sessions"],
+  "properties": {
+    "name": { "type": "string" },
+    "style": { "enum": ["linear", "double", "top_set", "undulating", "volume", "skills", "express", "gentle"] },
+    "inspiredBy": { "type": "string" },
+    "principle": { "type": "string" },
+    "stars": { "$ref": "totem:record#/$defs/stars" },
+    "days": { "type": "array", "items": { "type": "integer", "minimum": 1, "maximum": 6 } },
+    "goals": { "type": "array", "items": { "$ref": "totem:record#/$defs/goal" } },
+    "tier": { "$ref": "totem:record#/$defs/tier" },
+    "weeks": { "type": "integer", "minimum": 1, "maximum": 16 },
+    "sessions": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object", "required": ["key", "name", "slots"],
+        "properties": {
+          "key": { "type": "string" }, "name": { "type": "string" },
+          "slots": {
+            "type": "array", "minItems": 1,
+            "items": {
+              "type": "object", "required": ["moves", "sets", "lo", "hi", "minRir"],
+              "properties": {
+                "moves": { "$ref": "totem:record#/$defs/ids", "description": "Best first. The first one the person can do is used" },
+                "sets": { "type": "integer", "minimum": 1, "maximum": 6 }, "lo": { "type": "integer" }, "hi": { "type": "integer" }, "minRir": { "type": "integer", "minimum": 0, "maximum": 4 },
+                "secs": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "integer" } },
+                "more": { "type": "boolean", "description": "Only when there's time" },
+                "back": { "type": "object", "required": ["sets", "lo", "hi", "share"], "properties": { "sets": { "type": "integer" }, "lo": { "type": "integer" }, "hi": { "type": "integer" }, "share": { "type": "number", "description": "Share of the top set's weight" } } },
+                "then": { "type": "object", "required": ["moves", "sets", "lo", "hi"], "description": "What the slot becomes after stageAfter sessions" },
+                "focus": { "type": "string" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "stageAfter": { "type": "integer" }, "climb": { "type": "boolean", "description": "Sets go up a little each week" }, "about": { "type": "string" }
   }
 });

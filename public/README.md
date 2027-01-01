@@ -45,6 +45,7 @@ Phones keep saved data per address, so people on the old one have to bring their
 - `js/profile.js`: the profile and goal. `js/schemas.js` says what a record must look like, `js/schema.js` checks it
 - `js/log.js`: sessions, weigh-ins, taps and check-ins, in IndexedDB. Each save goes through a small queue first, so a crash can't lose it
 - `js/engine/`: the engine, in small files with no screens in them. `person.js` puts what's saved into one "person", `numbers.js` does body-fat, category and food targets, `goal.js` decides how to eat and holds every safety stop, `strength.js` has the strength lines
+- `js/data/programmes.js`: the sixteen programmes, as shapes. `js/engine/programmes.js` picks one and fills it with exercises that suit the person, `js/engine/loads.js` works out first weights and the steps between them
 - `js/data/exercises.js` and `js/data/equipment.js`: the exercise library and the kit list. `js/library.js` picks what someone can do with their kit, level and sore spots, and finds swaps
 - `js/lifts.js`: animations for exercises only the public app has. The rest come from the shared `js/figure3d.js`
 - `js/onboarding.js`: the questions in order and what saving each one does. `js/screens/onboarding.js` has the screens
