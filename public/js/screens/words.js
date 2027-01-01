@@ -1,6 +1,12 @@
 // Small phrases more than one screen needs: weights, sets and reps, the way a person would say them.
 import { weight } from "../units.js";
 import { clock } from "../timer.js";
+import { addIcons, icon, plural } from "../ui.js";
+import { starLevel } from "../library.js";
+
+addIcons({ star: '<path d="M12 4l2.4 5 5.6.7-4.1 3.8 1.1 5.5L12 16.3 7 19l1.100-5.500L4 9.700l5.600-.700z" fill="currentColor"/>' });
+export const stars = (n) => `<span class="stars" role="img" aria-label="${plural(n, "star")}, ${starLevel(n)}">${icon("star", 14).repeat(n)}</span>`;
+
 
 const range = (lo, hi) => (lo === hi ? `${hi}` : `${lo} to ${hi}`);
 export const secs = (n) => (n >= 120 ? `${Math.round(n / 60)} min` : `${n} s`);

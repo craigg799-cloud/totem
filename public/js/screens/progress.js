@@ -1,4 +1,4 @@
-// Progress: what's been done. Levels, strength lines and trends join it in later jobs.
+// Progress: the Totem, levels, bests, weight and every past session.
 import { closeSheet, esc, on, plural, sheet, toast } from "../ui.js";
 import { drop, get } from "../log.js";
 import { exercise } from "../data/exercises.js";
@@ -7,6 +7,7 @@ import { now } from "../state.js";
 import { bestOf } from "../engine/records.js";
 import { isCompound } from "../engine/programmes.js";
 import { bestLine } from "./session.js";
+import { totemSection } from "./totem.js";
 import { weekLine } from "./wins.js";
 import { drawWeight, weightSection } from "./weight.js";
 import { feelWord, setLine } from "./words.js";
@@ -19,7 +20,7 @@ function bestsSection(s) {
 let more = false;
 export function html() {
   const s = now(), all = [...s.sessions].reverse(); if (!all.length) return `<h1>Progress</h1><p class="lead">Two sessions from now, this page gets interesting.</p>${weightSection(s)}`;
-  return `<h1>Progress</h1>${weekLine(s)}
+  return `<h1>Progress</h1>${totemSection(s)}${weekLine(s)}
     ${bestsSection(s)}${weightSection(s)}
     <section><h2>Sessions</h2><p class="quiet">${plural(all.length, "session")}, ${plural(all.reduce((n, x) => n + x.sets.length, 0), "set")}</p>${(more ? all : all.slice(0, 12)).map((x) => `<button class="line-row" data-act="past-open" data-id="${esc(x.id)}"><span><b>${esc(x.title || "Session")}</b><small>${shortDay(x.on)}${x.express ? ", short version" : ""}</small></span><span class="quiet">${plural(x.sets.length, "set")}</span></button>`).join("")}${all.length > 12 && !more ? `<button class="btn plain wide" data-act="past-more">Show them all</button>` : ""}</section>`;
 }

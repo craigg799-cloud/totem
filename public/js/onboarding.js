@@ -1,7 +1,8 @@
 // The questions, in order, and what saving each one does. The screens are in screens/onboarding.js.
 // Every answer is saved as it's given, so closing the app halfway loses nothing.
 import { readJSON, writeJSON } from "./keys.js";
-import { all, get, put } from "./log.js";
+import { all, changes, get, put } from "./log.js";
+import { higher, standing } from "./engine/levels.js";
 import { getGoal, getPlan, getProfile, saveGoal, savePlan, saveProfile } from "./profile.js";
 import { addDays, ageFrom, today } from "./dates.js";
 import { SAFETY } from "./safety.js";
@@ -23,8 +24,14 @@ export const before = (step) => STEPS[STEPS.indexOf(step) - 1] || null;
 
 // Everything the answers add up to. pick is set when someone chose their own way of eating.
 export function workOut(pick) {
-  const goal = getGoal()?.goal || "health", p = personOf(getProfile(), goal, latestBody()), answer = makeGoal(p, pick ?? undefined);
+  const goal = getGoal()?.goal || "health", p = shownLevel(personOf(getProfile(), goal, latestBody())), answer = makeGoal(p, pick ?? undefined);
   return { person: p, answer, plan: choosePlan(p, answer.mode, hasPlus("programmes")) };
+}
+// The level they told us, or a higher one the log has shown since.
+let seen = { key: "", level: "Beginner" };
+export function shownLevel(p) {
+  const key = [changes(), p.weight, p.sex, p.age].join(); if (seen.key !== key) { const list = all("measurements").filter((m) => m.weightKg); seen = { key, level: standing(all("sessions"), p, { weightOn: (day) => (list.findLast((m) => m.on <= day) || list[0])?.weightKg }).level }; }
+  p.level = higher(p.level, seen.level); return p;
 }
 export const perWeek = (p) => (p.level === "Beginner" ? Math.min(4, p.days) : p.days);                 // beginners never get more than four lifting days
 // Works out the goal and the plan, and saves them. What's been logged is never touched, and the same programme keeps its place in the queue.

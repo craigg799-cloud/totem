@@ -1,5 +1,5 @@
 // Training: one move at a time, three buttons to log a set, rest, and a word at the end. The session is saved after every tap, so closing the app loses nothing.
-import { $, closeSheet, esc, icon, on, onChange, plural, sheet, toast } from "../ui.js";
+import { $, addIcons, closeSheet, esc, icon, on, onChange, plural, sheet, toast } from "../ui.js";
 import { read as saved, readJSON, remove, writeJSON } from "../keys.js";
 import { all, keepForGood, put } from "../log.js";
 import { MUSCLES } from "../../shared/muscles.js";
@@ -16,7 +16,10 @@ import { buildOf, now } from "../state.js";
 import { hasMove, figure, move, paint, whenReady } from "../figure.js";
 import { buzz, chime, clock, left, ring, setRing, stayAwake } from "../timer.js";
 import { kgToLb, lbToKg, num, typed } from "../units.js";
+import { totemArt } from "../totem.js";
+import { earned } from "./totem.js";
 import { dose, feelWord, load, secs, setLine } from "./words.js";
+addIcons({ flag: '<path d="M6 21V4M6 5h11l-2.500 4L17 13H6"/>' });
 
 let A = readJSON("active") || null, goHome = () => {}, mover = null, drawn = "", held = null;
 const save = () => (A ? writeJSON("active", A) : remove("active")), item = () => A.items[A.at], exOf = (it) => exercise(it.id);
@@ -144,8 +147,9 @@ function summary(record, first, done, bests) {
   const s = now(), u = s.profile.units, week = inWeek(s.sessions, s.day).length, per = s.plan?.perWeek || 3;
   document.body.className = "is-summary"; $("#top").hidden = true; $("#base").hidden = true; document.querySelectorAll(".toast").forEach((t) => t.remove());
   const next = done.map((x) => { const ex = exercise(x.id), t = nextFor({ ...x, ex }, s.person, s.sessions, { programmeId: record.programmeId, key: record.sessionKey }); return `<li><b>${esc(ex.name)}</b><span>${esc([load(ex, t.kg, u), ex.type === "time" ? secs(t.reps) : ""].filter(Boolean).join(", ") || `${t.reps} reps`)}</span><small class="quiet">${esc(t.why)}</small></li>`; }).join("");
+  const won = earned(s, record.id), badge = won.block || won.level ? `<div class="won">${won.block ? totemArt(won.block.n, 0, { fresh: true, height: 250 }) : ""}<div><p class="kicker">${won.block ? "Your Totem's grown" : "New level"}</p><h2>${won.block ? won.block.now.name : won.level}</h2>${won.level ? `<p><b>You're ${won.level} now.</b> Three patterns, two clean days each. Nobody gave you that.</p>` : `<p>${won.block.next ? `Next: ${won.block.next.name}.` : "All twelve."} This one's yours for good.</p>`}</div></div>` : "";
   $("#main").innerHTML = `<section class="counts"><p class="kicker">${esc(record.title)}</p><h1 tabindex="-1">${first ? "First one done." : "That counts."}</h1><p class="lead">${plural(record.sets.length, "set")} in ${plural(record.minutes, "minute")}. ${week >= per ? "That's your week kept." : `${week} of ${per} this week.`}</p>${weekDots(week, per)}
-    ${first ? "<p>You turned up, and you've got numbers to build on. That's the hardest one out of the way.</p>" : ""}${bests.length ? `<h2>${bests.length > 1 ? "New bests" : "New best"}</h2><ul class="bests">${bests.map((b) => `<li>${icon("star", 20)}<b>${esc(b.ex.name)}</b><span>${bestLine(b.now, b.ex, u)}</span></li>`).join("")}</ul>` : ""}<h2>Next time</h2><ul class="next">${next}</ul></section><div class="ask-foot"><button class="btn gold wide" data-act="live-close">Done</button></div>`;
+    ${first ? "<p>You turned up, and you've got numbers to build on. That's the hardest one out of the way.</p>" : ""}${badge}${won.milestones.length ? `<ul class="bests">${won.milestones.map((m) => `<li>${icon("flag", 20)}<b>${esc(m.name)}</b><span>Milestone</span></li>`).join("")}</ul>` : ""}${bests.length ? `<h2>${bests.length > 1 ? "New bests" : "New best"}</h2><ul class="bests">${bests.map((b) => `<li>${icon("star", 20)}<b>${esc(b.ex.name)}</b><span>${bestLine(b.now, b.ex, u)}</span></li>`).join("")}</ul>` : ""}<h2>Next time</h2><ul class="next">${next}</ul></section><div class="ask-foot"><button class="btn gold wide" data-act="live-close">Done</button></div>`;
   $("h1").focus({ preventScroll: true }); scrollTo(0, 0);
 }
 export const weekDots = (done, per) => `<div class="week" role="img" aria-label="${done} of ${per} sessions this week">${Array.from({ length: Math.max(per, done) }, (_, i) => `<i class="${i < done ? "on" : ""}">${i < done ? icon("tick", 18) : ""}</i>`).join("")}</div>`;

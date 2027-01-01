@@ -9,8 +9,7 @@ import { hasPlus } from "../plus.js";
 import { now } from "../state.js";
 import { STARS, starLevel } from "../library.js";
 import { canSee, tag } from "./plus.js";
-import { stars } from "./train.js";
-import { dose, join } from "./words.js";
+import { dose, join, stars } from "./words.js";
 
 let refresh = () => {}; export const onPlan = (fn) => { refresh = fn; };
 const open = (g) => g.tier === "free" || hasPlus("programmes"), HIDDEN = ["return-ramp"];      // the Return Ramp starts by itself after time away

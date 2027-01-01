@@ -30,7 +30,7 @@ async function loadAll() {
   const fresh = {};
   if (db) { const tx = db.transaction(NAMES, "readonly"), lists = await Promise.all(NAMES.map((n) => wait(tx.objectStore(n).getAll()))); NAMES.forEach((n, i) => { fresh[n] = lists[i]; }); }
   for (const n of NAMES) { memory[n].clear(); for (const r of fresh[n] || []) memory[n].set(r.id, r); }
-  for (const q of queue) q.record ? memory[q.store].set(q.id, q.record) : memory[q.store].delete(q.id);
+  edits++; for (const q of queue) q.record ? memory[q.store].set(q.id, q.record) : memory[q.store].delete(q.id);
 }
 
 // Opens the database, finishes anything left over from last time and reads it all into memory.
@@ -62,7 +62,8 @@ export function flush() {
   return flushing;
 }
 
-function change(store, id, record) { queue.push({ store, id, record }); const kept = saveQueue(); flush(); return kept || !!db; }
+let edits = 0; export const changes = () => edits;                             // goes up whenever anything in the log changes, so slow sums can be kept
+function change(store, id, record) { edits++; queue.push({ store, id, record }); const kept = saveQueue(); flush(); return kept || !!db; }
 
 export function put(store, record) {
   known(store); const bad = problems(STORES[store], record); if (bad.length) return { ok: false, problems: bad };
@@ -92,7 +93,7 @@ export async function replaceLog(lists = {}) {
   });
   queue = db ? [] : NAMES.flatMap((n) => next[n].map((r) => ({ store: n, id: r.id, record: r })));
   if (!saveQueue()) throw new Error("no room");
-  for (const n of NAMES) memory[n] = new Map(next[n].map((r) => [r.id, r]));
+  edits++; for (const n of NAMES) memory[n] = new Map(next[n].map((r) => [r.id, r]));
   write("stamp", String(Date.now()));
 }
 export const wipeLog = () => replaceLog({});
