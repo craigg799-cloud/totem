@@ -3,7 +3,7 @@
 export const SOURCE = { kind: "content", ref: "TOTEM exercise library", checkedOn: "2027-01-01", reviewer: "physio or coach", checkedBy: "" };
 // How many reps, or seconds for a hold or a carry, suit a move that isn't loaded. Everything else takes its reps from the programme.
 const DOSE = {
-  "chin-up": [3, 8], "neutral-grip-pull-up": [3, 8], "pull-up": [3, 8], "wide-grip-pull-up": [3, 8], "weighted-dip": [4, 10], "pike-push-up": [4, 10], "nordic-curl": [3, 6], "push-up": [5, 15], "wide-push-up": [5, 12], "diamond-push-up": [4, 12], "decline-push-up": [5, 12], "inverted-row": [5, 12], "chair-dip": [6, 12], "sissy-squat": [5, 12], "cossack-squat": [5, 10], "atg-split-squat": [6, 12], "step-up": [8, 12], "bodyweight-squat": [10, 20], "counter-push-up": [8, 15], "glute-bridge": [10, 15], "band-row": [10, 15], "band-pull-apart": [12, 20], "banded-side-walk": [10, 15], "single-leg-calf-raise": [8, 15], "tibialis-raise": [12, 20], "dead-bug": [6, 10], "bird-dog": [6, 10], "hanging-knee-raise": [5, 12], "wall-angels": [8, 10], "shoulder-dislocate": [8, 10], "cat-cow": [8, 10], "leg-swing": [10, 15], "wall-sit": [20, 45], "farmers-carry": [30, 45], "suitcase-carry": [20, 40], "heel-walk": [20, 40], "plank": [20, 45], "side-plank": [15, 40], "hollow-hold": [10, 30], "copenhagen-plank": [10, 25], "dead-hang": [15, 40], "couch-stretch": [30, 45], "hamstring-stretch": [20, 30], "pec-doorway-stretch": [20, 30], "backwards-walk": [60, 180], "easy-walk": [600, 1200], "assisted-pull-up": [5, 12],
+  "chin-up": [3, 8], "neutral-grip-pull-up": [3, 8], "pull-up": [3, 8], "wide-grip-pull-up": [3, 8], "weighted-dip": [4, 10], "pike-push-up": [4, 10], "nordic-curl": [3, 6], "push-up": [5, 15], "wide-push-up": [5, 12], "diamond-push-up": [4, 12], "decline-push-up": [5, 12], "inverted-row": [5, 12], "chair-dip": [6, 12], "sissy-squat": [5, 12], "cossack-squat": [5, 10], "atg-split-squat": [6, 12], "step-up": [8, 12], "bodyweight-squat": [10, 20], "counter-push-up": [8, 15], "glute-bridge": [10, 15], "band-row": [10, 15], "band-pull-apart": [12, 20], "banded-side-walk": [10, 15], "single-leg-calf-raise": [8, 15], "tibialis-raise": [12, 20], "dead-bug": [6, 10], "bird-dog": [6, 10], "hanging-knee-raise": [5, 12], "wall-angels": [8, 10], "shoulder-dislocate": [8, 10], "cat-cow": [8, 10], "leg-swing": [10, 15], "wall-sit": [20, 45], "farmers-carry": [30, 45], "suitcase-carry": [20, 40], "heel-walk": [20, 40], "plank": [20, 45], "side-plank": [15, 40], "hollow-hold": [10, 30], "copenhagen-plank": [10, 25], "dead-hang": [15, 40], "couch-stretch": [30, 45], "hamstring-stretch": [20, 30], "pec-doorway-stretch": [20, 30], "backwards-walk": [60, 180], "easy-walk": [600, 1200], "assisted-pull-up": [5, 12], "archer-push-up": [3, 8], "leaning-push-up": [4, 10], "ring-dip": [3, 8], "hanging-leg-raise": [4, 12],
 };
 const split = (s) => (s ? s.split(" ") : []);
 export const EXERCISES = [];
@@ -215,8 +215,8 @@ add("mobility", "hamstring-stretch", "Seated hamstring stretch", "hamstrings; ca
 add("mobility", "pec-doorway-stretch", "Doorway chest stretch", "chest; front_delts biceps", "doorway", 1, "time", { side: 1, rest: "pump", range: "builds" },
   ["Arm out to the side, hand on the door frame.", "Step through and turn your chest away.", "Ribs down. Hold, then swap."], "Across your chest and the front of your shoulder.");
 
-// ---- steps on the skill trees. None of these has a moving figure yet, so they show the muscles instead
-const skill = (pattern, id, name, muscles, kit, stars, type, o, cues, feel) => add(pattern, id, name, muscles, kit, stars, type, { rest: "skill", still: 1, ...o }, cues, feel);
+// ---- steps on the skill trees
+const skill = (pattern, id, name, muscles, kit, stars, type, o, cues, feel) => add(pattern, id, name, muscles, kit, stars, type, { rest: "skill", ...o }, cues, feel);
 skill("overhead", "raised-pike-push-up", "Pike push-up, feet raised", "front_delts triceps; side_delts traps upper_back", "chair", 3, "reps", { flags: "shoulder wrist neck", easier: "pike-push-up", harder: "wall-hspu-lowering" },
   ["Feet on a chair or a step, hips high over your hands.", "Lower the top of your head towards the floor, elbows angled back.", "Push the floor away until your arms are straight."], "The fronts of your shoulders and your triceps.");
 skill("overhead", "wall-handstand", "Wall handstand hold", "front_delts traps; triceps side_delts abs", "wall", 3, "time", { flags: "shoulder wrist neck", easier: "raised-pike-push-up", harder: "wall-hspu-lowering" },
@@ -343,6 +343,16 @@ add("core", "cable-crunch", "Cable crunch", "abs; obliques hip_flexors", "cable"
   ["Kneel under the cable with the rope by your ears.", "Curl your ribs down towards your hips. Hips stay still.", "Uncurl slowly until you're tall again."], "Your belly shortening, not your arms pulling.");
 add("core", "anti-rotation-press", "Anti-rotation cable press", "abs obliques; glutes front_delts", "cable", 1, "load", { side: 1, step: 2.5, start: ["pull", .25], rest: "assist", home: "side-plank dead-bug", easier: "dead-bug", harder: "suitcase-carry" },
   ["Stand side-on to the cable, hands at your chest.", "Press straight out. Don't let it turn you.", "Hold for two seconds, then bring it back in."], "The sides of your middle, refusing to twist.");
+
+// ---- bodyweight strength
+add("push", "archer-push-up", "Archer push-up", "chest triceps; front_delts abs", "", 4, "reps", { side: 1, rest: "compound", flags: "wrist shoulder", easier: "diamond-push-up decline-push-up" },
+  ["Hands wide, fingers turned out a little.", "Lower towards one hand. The other arm stays straight.", "Push back to the middle. Do all of one side first."], "One side of your chest doing nearly all of it.");
+add("push", "leaning-push-up", "Leaning push-up", "front_delts chest; triceps abs", "", 4, "reps", { rest: "compound", flags: "wrist shoulder", easier: "decline-push-up pike-push-up" },
+  ["Hands by your waist, fingers turned out.", "Lean forward until your shoulders are past your hands.", "Lower and push, keeping the lean the whole time."], "The front of your shoulders.");
+add("push", "ring-dip", "Ring dip", "chest triceps; front_delts abs", "rings", 4, "reps", { rest: "compound", range: "builds", needs: "shoulder", flags: "shoulder elbow wrist", home: "chair-dip diamond-push-up", easier: "weighted-dip chair-dip" },
+  ["Arms straight, rings close to you. Be still first.", "Lower until your shoulders are level with your elbows.", "Push up and turn the rings out at the top."], "Chest and triceps, and everything else keeping you still.");
+add("core", "hanging-leg-raise", "Hanging leg raise", "abs hip_flexors; forearms lats", "pull_up_bar", 3, "reps", { rest: "assist", home: "hollow-hold", easier: "hanging-knee-raise hollow-hold", harder: "tuck-l-sit" },
+  ["Hang with your shoulders pulled down a little.", "Lift straight legs to hip height or higher. No swinging.", "Lower for 3 seconds."], "Low in your belly and the front of your hips.");
 
 const byId = new Map(EXERCISES.map((e) => [e.id, e]));
 export const exercise = (id) => byId.get(id) || null;

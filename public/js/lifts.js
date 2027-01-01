@@ -4,9 +4,10 @@ import { toolbox } from "./lifts/tools.js";
 import barbell from "./lifts/barbell.js";
 import machines from "./lifts/machines.js";
 import arms from "./lifts/arms.js";
+import skills from "./lifts/skills.js";
 
 // One file for each kind of move, in the order they were added. A later one can use what an earlier one made.
-const PACKS = [barbell, machines, arms];
+const PACKS = [barbell, machines, arms, skills];
 
 export function addLifts({ LIFTS, Kit }) {
   const GY = -8.18, IRON = [.028, .03, .033, .3], STEEL = [.30, .32, .34, .7], WOOD = [.11, .065, .035, .3], PAD = [.05, .052, .058, .3], BAND = [.05, .15, .40, .3];
