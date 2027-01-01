@@ -58,3 +58,11 @@ test("the list in tools/ and the shipped file match", { skip: !existsSync(new UR
   const typed = readFileSync(new URL("../../tools/foods.txt", import.meta.url), "utf8").split("\n").filter((l) => /^[a-z0-9-]+\|/.test(l)).map((l) => l.split("|").slice(0, 2).join("|"));
   assert.deepEqual(TABLE.split("\n").filter((l) => /^[a-z0-9-]+\|/.test(l)).map((l) => l.split("|").slice(0, 2).join("|")), typed, "run tools/make_foods.py");
 });
+
+test("the cupboard basics are in, and gluten is where people expect it", () => {
+  for (const g of ["Rice, pasta and grains", "Bread and wraps", "Potatoes", "Vegetables", "Fruit"]) assert.ok(FOODS.filter((f) => f.group === g).length >= 3, g);
+  for (const id of ["pasta", "couscous", "oats", "bread-white", "pearl-barley", "gnocchi"]) assert.ok(!dietOk(food(id), ["gluten_free"]), id);
+  for (const id of ["basmati", "potato", "rice-noodles", "banana", "broccoli"]) assert.ok(dietOk(food(id), ["gluten_free", "vegan", "halal", "kosher"]) && !allergyHit(food(id), ["gluten", "celery", "nuts", "milk"]), id);
+  assert.ok(allergyHit(food("celery"), ["celery"]) && allergyHit(food("celeriac"), ["celery"])); assert.ok(!neverHit(food("butternut"), ["nuts", "butter"]));
+  assert.equal(amount(food("onion"), 75), "½ onion"); assert.equal(amount(food("potato"), 350), "2 potatoes"); assert.equal(amount(food("garlic"), 8), "2 cloves"); assert.equal(amount(food("tinned-tomatoes"), 200), "½ × 400 g tin"); assert.equal(amount(food("peas"), 90), "6 tbsp");
+});

@@ -151,3 +151,171 @@ edamame|Edamame beans, podded|G750100|p|so||1||500|soya beans
 
 [Frozen > Fish and seafood]
 pollock|Frozen white fish fillets|T213100|f|fi|cr,mo|1|110 fillet/fillets|520|pollock
+
+[Tins, pasta and rice > Rice, pasta and grains]
+basmati|Basmati rice|C_000001|p|||1||500,1000|
+white-rice|Long-grain white rice|C352000|p|||1||500,1000|
+brown-rice|Brown rice|C351000|p|||1||500,1000|wholegrain
+wild-rice|Mixed basmati and wild rice|C354100|p|||2||500|
+pasta|Dried pasta|E401000|p|gl|so,mu|1||500,1000|spaghetti penne noodles
+pasta-wholewheat|Wholewheat pasta|E510000|p|gl|so,mu|1||500|spaghetti penne wholemeal
+egg-noodles|Dried egg noodles|E432000|e|gl,eg|so,mu|1|63 nest/nests|250|noodles
+fresh-egg-pasta|Fresh egg pasta|E438000|e|gl,eg|so,mu,mi|1||300,500|tagliatelle
+rice-noodles|Dried rice noodles|C559000|p|||1|50 nest/nests|250|noodles
+glass-noodles|Glass noodles|H030400|p|||2|50 nest/nests|200|noodles vermicelli
+couscous|Couscous|C119200|p|gl|so,mu|1||500,1000|
+bulgur|Bulgur wheat|C119100|p|gl|so,mu|1||500|
+quinoa|Quinoa|C118000|p||gl|2||300,500|
+pearl-barley|Pearl barley|C148000|p|gl||1||500|
+polenta|Polenta|C346000|p||gl,so|1||500|cornmeal
+buckwheat|Buckwheat|C322000|p||gl|2||500|
+gnocchi|Gnocchi|K270000|p|gl,su|eg,mi,so|1||500|
+
+[Breakfast and baking > Cereals and flour]
+oats|Porridge oats|C133000|p|gl||1|tbsp 8|500,1000|oatmeal
+oat-bran|Oat bran|C138000|p|gl||1|tbsp 7|500|
+muesli|No-added-sugar muesli|C512300|p|gl,nu|mi,pe,se,so|1||500,750|
+granola|Granola|C514200|h|gl,nu|mi,pe,se,so|2||400,500|
+cornflakes|Cornflakes|C515400|p|gl||1||500|
+bran-flakes|Bran flakes|us:17310|p|gl|nu,mi|1||500,750|
+shredded-wheat|Shredded wheat|us:17333|p|gl|nu,mi|1||500|
+flour|Plain flour|C214100|p|gl||1|tbsp 9|500,1500|
+flour-wholemeal|Wholemeal flour|C211000|p|gl||1|tbsp 9|1000,1500|
+gram-flour|Gram flour|H720400|p||gl|1|tbsp 8|1000|chickpea flour
+cornflour|Cornflour|C446000|p||gl|1|tbsp 8|250,500|
+
+[Bread > Bread and wraps]
+bread-wholemeal|Wholemeal bread|B111200|p|gl,so|mi,se,eg,nu|1|40 slice/slices|800=800 g loaf|toast
+bread-white|White bread|B314000|p|gl,so|mi,se,eg,nu|1|40 slice/slices|800=800 g loaf|toast
+bread-seeded|Seeded bread|B314200|p|gl,so,se|mi,eg,nu|1|42 slice/slices|800=800 g loaf|toast
+bread-rye|Rye bread|B221000|p|gl|so,se,mi,nu|2|45 slice/slices|500|toast
+bread-gf|Gluten-free bread|B8A8000|e|eg|so,mi,mu|3|32 slice/slices|500=500 g loaf|toast
+roll|Crusty roll|B511000|p|gl|so,mi,se|1|60 roll/rolls|240=4 rolls|bread
+baguette|Baguette|B781200|p|gl|so,mi,se|1|250 baguette/baguettes|250=1 baguette|bread
+bagel|Bagels|us:18466|p|gl|se,so,mi,eg|1|85 bagel/bagels|425=5 bagels|bread
+pitta|Wholemeal pitta|us:18332|p|gl|so,se,mi|1|60 pitta/pittas|360=6 pittas|bread
+wrap|Tortilla wraps|B783012|p|gl|so,mi,se|1|62 wrap/wraps|496=8 wraps|bread tortillas
+naan|Plain naan|us:15443|d|gl,mi|eg,se,so|1|110 naan/naans|220=2 naans|bread
+muffin|English muffins|us:16343|d|gl,mi|so,eg,se|1|65 muffin/muffins|260=4 muffins|bread
+
+[Snacks, nuts and drinks > Crackers and crisps]
+rice-cakes|Plain rice cakes|C532700|p||se,so|1|8 rice cake/rice cakes|130|
+crispbread|Rye crispbread|B6A2000|p|gl|se,mi|1|10 crispbread/crispbreads|275|ryvita crackers
+tortilla-chips|Tortilla chips|C546000|p||mi,so,gl|1||200|nachos crisps
+popcorn|Plain popping corn|C533000|p|||1||500|
+
+[Fruit and veg > Potatoes]
+potato|Potatoes|K120100|p|||1|175 potato/potatoes|1000,2000|
+new-potato|New potatoes|K120100|p|||1|45 new potato/new potatoes|750,1000|baby potatoes
+sweet-potato|Sweet potatoes|K420100|p|||1|200 sweet potato/sweet potatoes|750,1000|
+
+[Frozen > Potatoes]
+oven-chips|Oven chips|K130200|p||gl|1||900,1500|fries
+
+[Fruit and veg > Vegetables]
+broccoli|Broccoli|G312100|p|||1|330 head/heads|330=1 head|
+tenderstem|Long-stem broccoli|G312100|p|||2|18 stem/stems|200|tenderstem
+cauliflower|Cauliflower|G311100|p|||1|600 cauliflower/cauliflowers|600=1 cauliflower|
+carrot|Carrots|G620100|p|||1|80 carrot/carrots|500,1000|
+green-beans|Green beans|G710100|p|||1||220,400|
+spinach|Spinach|G211100|p|||1||200,400|
+kale|Kale|G322100|p|||1||200|
+cabbage|White cabbage|G342100|p|||1|700 cabbage/cabbages|700=1 cabbage|
+savoy|Savoy cabbage|G343100|p|||1|600 cabbage/cabbages|600=1 cabbage|
+sweetheart-cabbage|Sweetheart cabbage|G344100|p|||1|500 cabbage/cabbages|500=1 cabbage|pointed cabbage
+red-cabbage|Red cabbage|G341100|p|||1|800 red cabbage/red cabbages|800=1 red cabbage|
+sprouts|Brussels sprouts|G332100|p|||1|18 sprout/sprouts|500|
+pak-choi|Pak choi|G324100|p|||1|110 pak choi/pak choi|230|bok choy
+cos-lettuce|Romaine lettuce|G107100|p|||1|250 lettuce/lettuces|250=1 lettuce|salad
+little-gem|Little gem lettuce|G107100|p|||1|90 little gem/little gems|180=2 little gems|salad
+salad-leaves|Mixed salad leaves|G108100|p|||1||120,200|lettuce
+rocket|Rocket|G130100|p|||1||60,100|salad leaves
+cucumber|Cucumber|G520100|p|||1|350 cucumber/cucumbers|350=1 cucumber|salad
+tomato|Tomatoes|G561100|p|||1|85 tomato/tomatoes|510=6 tomatoes|salad
+cherry-tomato|Cherry tomatoes|G561100|p|||1|15 cherry tomato/cherry tomatoes|250,500|salad tomatoes
+pepper|Peppers|G543100|p|||1|150 pepper/peppers|450=3 peppers|capsicum
+onion|Onions|G480100|p|||1|150 onion/onions|1000|
+red-onion|Red onions|G480100|p|||1|130 red onion/red onions|390=3 red onions|onion
+shallot|Shallots|G485100|p|||1|25 shallot/shallots|400|onion
+spring-onion|Spring onions|G482100|p|||1|15 spring onion/spring onions|100=1 bunch|onion
+leek|Leeks|G470100|p|||1|150 leek/leeks|450=3 leeks|
+garlic|Garlic|G490100|p|||1|4 clove/cloves|40=1 bulb|
+ginger|Fresh ginger|R211200|p|||1|tbsp 8|100=1 piece|
+chilli|Red chillies|G554100|p|||1|12 chilli/chillies|60|chilli chili spicy
+mushroom|Mushrooms|K701100|p|||1|18 mushroom/mushrooms|250,400|
+shiitake|Shiitake mushrooms|K724100|p|||2|15 mushroom/mushrooms|125|mushroom
+courgette|Courgettes|G582100|p|||1|200 courgette/courgettes|600=3 courgettes|
+aubergine|Aubergines|G510100|p|||1|300 aubergine/aubergines|300=1 aubergine|
+celery|Celery|G220100|p|ce||1|40 stick/sticks|350=1 head|
+celeriac|Celeriac|G660100|p|ce||1|600 celeriac/celeriacs|600=1 celeriac|
+fennel|Fennel|G430100|p|||1|230 bulb/bulbs|230=1 bulb|
+asparagus|Asparagus|G450100|p|||3|20 spear/spears|230|
+beetroot|Cooked beetroot|G613132|p|||1|60 beetroot/beetroots|250|
+parsnip|Parsnips|G640100|p|||1|110 parsnip/parsnips|500|
+swede|Swede|G611100|p|||1|600 swede/swedes|600=1 swede|neeps
+butternut|Butternut squash|us:13075|p|||1|800 squash/squashes|800=1 squash|pumpkin
+mangetout|Mangetout|G761100|p|||2||160|sugar snap peas
+beansprouts|Beansprouts|H650100|p|||1||300|
+stir-fry-veg|Stir-fry veg mix|G994100|p|||1||320,600|
+radish|Radishes|G691100|p|||1|10 radish/radishes|200|salad
+coriander|Fresh coriander|G_000001|p|||1|tbsp 4|30,80|herbs cilantro
+parsley|Fresh parsley|G250100|p|||1|tbsp 4|30,80|herbs
+mint|Fresh mint|G_000003|p|||1|tbsp 4|30|herbs
+basil|Fresh basil|G061000|p|||1|tbsp 4|30|herbs
+dill|Fresh dill|G_000002|p|||1|tbsp 4|20|herbs
+chives|Fresh chives|G081100|p|||1|tbsp 4|20|herbs
+
+[Frozen > Vegetables]
+peas|Frozen peas|G760200|p|||1|tbsp 15|800=800 g bag|garden peas
+spinach-frozen|Frozen spinach|G211200|p|||1||900=900 g bag|
+broccoli-frozen|Frozen broccoli|G312200|p|||1||900=900 g bag|
+green-beans-frozen|Frozen green beans|G710200|p|||1||800=800 g bag|
+mixed-veg|Frozen mixed veg|G992200|p|||1||1000=1 kg bag|peas carrots
+
+[Tins, pasta and rice > Vegetables]
+tinned-tomatoes|Tinned chopped tomatoes|G568900|p|||1|400 tin/tins|400=400 g tin,1600=4 tins|
+passata|Passata|R161200|p|||1|500 carton/cartons|500|tomatoes
+sweetcorn|Tinned sweetcorn in water|G570232|p|||1|160 tin/tins|160=200 g tin|corn
+roasted-peppers|Roasted peppers from a jar|G543802|p|||2|60 pepper/peppers|350|
+sundried-tomatoes|Sun-dried tomatoes in oil|G567702|p||su|2|8 piece/pieces|160|
+sauerkraut|Sauerkraut|G345902|p|||1|tbsp 20|500|
+
+[Fruit and veg > Fruit]
+apple|Apples|F110100|p|||1|130 apple/apples|780=6 apples|
+banana|Bananas|F503100|p|||1|110 banana/bananas|550=5 bananas|
+orange|Oranges|F603100|p|||1|140 orange/oranges|700=5 oranges|
+satsuma|Satsumas|F608100|p|||1|65 satsuma/satsumas|390=6 satsumas|easy peelers clementines
+pear|Pears|F130100|p|||1|140 pear/pears|560=4 pears|
+strawberry|Strawberries|F301100|p|||2|15 strawberry/strawberries|400|berries
+raspberry|Raspberries|F302100|p|||3||150,225|berries
+blueberry|Blueberries|F304100|p|||2||150,300|berries
+blackberry|Blackberries|F303100|p|||2||150|berries
+grapes|Grapes|F310100|p|||2|5 grape/grapes|400|
+kiwi|Kiwis|F514100|p|||1|65 kiwi/kiwis|390=6 kiwis|
+mango|Mangoes|F516100|p|||2|200 mango/mangoes|200=1 mango|
+pineapple|Pineapple|F501100|p|||2|500 pineapple/pineapples|500=1 pineapple|
+melon|Melon|F533100|p|||2|700 melon/melons|700=1 melon|
+watermelon|Watermelon|F535100|p|||2||1000|melon
+peach|Peaches|F203100|p|||2|110 peach/peaches|440=4 peaches|nectarines
+plum|Plums|F220100|p|||1|55 plum/plums|400|
+cherries|Cherries|F211100|p|||3|7 cherry/cherries|300|
+grapefruit|Grapefruit|F604100|p|||1|160 grapefruit/grapefruits|160=1 grapefruit|
+lemon|Lemons|F601100|p|||1|60 lemon/lemons|60=1 lemon,240=4 lemons|
+lime|Limes|F602100|p|||1|45 lime/limes|45=1 lime,180=4 limes|
+pomegranate|Pomegranate seeds|F506100|p|||2|tbsp 12|120|
+avocado|Avocados|F502100|p|||2|140 avocado/avocados|140=1 avocado,280=2 avocados|
+
+[Frozen > Fruit]
+berries-frozen|Frozen mixed berries|F302100|p|||1|tbsp 15|500=500 g bag,1000=1 kg bag|raspberries blueberries
+mango-frozen|Frozen mango|F516100|p|||1||500=500 g bag|
+
+[Breakfast and baking > Fruit]
+raisins|Raisins|F840100|p||nu,pe,se|1|tbsp 12|500|sultanas dried fruit
+dates|Dates|F504400|p||nu,pe,se|2|8 date/dates|250,500|dried fruit
+apricots|Dried apricots|F201400|p|su|nu,pe|2|8 apricot/apricots|250,500|dried fruit
+prunes|Prunes|F220400|p||nu,pe|1|9 prune/prunes|250|dried fruit
+cranberries|Dried cranberries|F414400|p||nu,pe,se|2|tbsp 10|150|dried fruit
+
+[Tins, pasta and rice > Fruit]
+pineapple-tinned|Tinned pineapple in juice|F501100|p|||1|260 tin/tins|260=432 g tin|
+peaches-tinned|Tinned peaches in juice|F203100|p|||1|250 tin/tins|250=415 g tin|
