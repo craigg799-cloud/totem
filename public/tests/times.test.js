@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { nameOrBlank } from "./helpers.js";
 import { bedtimes, keepUp, mins, upFor } from "../js/engine/sleep.js";
 import { TRAIN } from "../js/engine/supplements.js";
 import { dayTimes, GAPS, SOURCE } from "../js/engine/times.js";
@@ -11,7 +12,7 @@ test("an ordinary day off and an ordinary training day", () => {
 });
 
 test("on any shift: in order, nothing heavy just before training, and a clear hour and a half before bed", () => {
-  assert.equal(SOURCE.checkedBy, ""); let n = 0;
+  assert.ok(nameOrBlank(SOURCE)); let n = 0;
   for (let u = 180; u <= 840; u += 30) for (const train of [null, ...Object.values(TRAIN).map(([, t]) => t)]) for (const minutes of [20, 45, 90]) for (const age of [16, 34, 70]) for (const shift of [0, -120, 120]) {
     const clock = (m) => `${String(Math.floor(((m + 1440) % 1440) / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`, up = clock(u), l = lay(up, { train, minutes, age, next: clock(u + shift) }), at = (id) => l.find((x) => x.id === id)?.n, why = `${up} ${train} ${minutes} ${age} ${shift}: ${say(l).join(", ")}`; n++;
     assert.ok(l.every((x, i) => !i || x.n >= l[i - 1].n), why); assert.ok(l.every((x) => x.n >= u && x.n <= at("lights")), why); assert.ok(at("lights") - at("dinner") >= GAPS.bed, why); assert.ok(at("lunch") - at("breakfast") >= GAPS.apart && at("dinner") - at("lunch") >= GAPS.apart, why); if (at("coffee")) assert.ok(at("lights") - at("coffee") >= 540, why);

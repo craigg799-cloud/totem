@@ -8,6 +8,8 @@ export function phone(start = {}) {
   };
   return m;
 }
+// A professional's name and the day they signed, or a blank while the words still wait for one. tools/sign_off.py writes both.
+export const nameOrBlank = (s) => s.checkedBy === "" || (s.checkedBy.trim().split(/\s+/).length > 1 && /^\d{4}-\d\d-\d\d$/.test(s.checkedOn));
 // The real figure off the disk, with its pictures left out, for measuring bodies without a browser.
 export async function realFigure() {
   globalThis.Image ||= class { decode() {} width = 1024; height = 4096; }; globalThis.document ||= { createElement: () => ({ getContext: () => ({ drawImage() {}, getImageData: () => ({ data: new Uint8Array(1024 * 4096 * 4) }) }) }) };

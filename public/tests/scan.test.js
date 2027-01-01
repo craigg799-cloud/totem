@@ -1,6 +1,7 @@
 // The scanner's sums, on bodies made of points. No camera, no model and no pictures.
 import test from "node:test";
 import assert from "node:assert/strict";
+import { nameOrBlank } from "./helpers.js";
 import { band, mayHelp, MEASURES, moved, postureScore, problem, record, scanScore, settle, SOURCE, squats, take, upright } from "../js/engine/scan.js";
 import { exercise } from "../js/data/exercises.js";
 import { problems } from "../js/schema.js";
@@ -37,7 +38,7 @@ test("small leans are level, and a wobble is never called a change", () => {
 });
 
 test("the posture score is half camera, half tests, or whichever there is", () => {
-  const scan = { measures: Object.fromEntries([["shoulderTiltDeg", 2], ["hipTiltDeg", 6], ["headForwardDeg", 22], ["kneeGapRatio", 1]].map(([k, value]) => [k, { value, spread: 1, trust: "fair" }])) }; assert.equal(scanScore(scan), 78); assert.equal(postureScore(scan, [2, 2, 2, 2]), 72); assert.equal(postureScore(null, [3, 3, 3, 3]), 100); assert.equal(postureScore(scan, []), 78); assert.equal(postureScore(null, [1]), null); assert.equal(SOURCE.checkedBy, ""); for (const m of Object.values(MEASURES)) assert.ok(!/bad|wrong|poor|deform|scolio|kypho/i.test(m.name));
+  const scan = { measures: Object.fromEntries([["shoulderTiltDeg", 2], ["hipTiltDeg", 6], ["headForwardDeg", 22], ["kneeGapRatio", 1]].map(([k, value]) => [k, { value, spread: 1, trust: "fair" }])) }; assert.equal(scanScore(scan), 78); assert.equal(postureScore(scan, [2, 2, 2, 2]), 72); assert.equal(postureScore(null, [3, 3, 3, 3]), 100); assert.equal(postureScore(scan, []), 78); assert.equal(postureScore(null, [1]), null); assert.ok(nameOrBlank(SOURCE)); for (const m of Object.values(MEASURES)) assert.ok(!/bad|wrong|poor|deform|scolio|kypho/i.test(m.name));
 });
 
 test("moves that may help: three at most, the furthest off first, and only ones they can do", () => {

@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { nameOrBlank } from "./helpers.js";
 import { PEOPLE } from "./people.js";
 import { goalRecord, makeGoal } from "../js/engine/goal.js";
 import { whyThisNumber } from "../js/engine/why.js";
@@ -26,7 +27,7 @@ test("the kitchen guide fits the person", () => {
 });
 
 test("every section has something to say to everyone who sees it, and no food is called good or bad", () => {
-  assert.equal(SOURCE.checkedBy, ""); const diets = [[], ["vegan"], ["vegetarian"], ["pescatarian"], ["gluten_free", "dairy_free"]], flags = [[], ["pregnant"], ["kidney"], ["heart"], ["young"], ["diabetes", "shifts"], ["foodHistory"]], allergens = [[], ["fish", "eggs", "milk", "soya"]];
+  assert.ok(nameOrBlank(SOURCE)); const diets = [[], ["vegan"], ["vegetarian"], ["pescatarian"], ["gluten_free", "dairy_free"]], flags = [[], ["pregnant"], ["kidney"], ["heart"], ["young"], ["diabetes", "shifts"], ["foodHistory"]], allergens = [[], ["fish", "eggs", "milk", "soya"]];
   for (const d of diets) for (const f of flags) for (const x of allergens) { const g = guideFor({ diets: d, flags: f, allergens: x }); assert.ok(g.every((k) => k.lines.length >= 2) && ["training", "leftovers"].every((id) => g.some((k) => k.id === id)), [...d, ...f, ...x].join()); }
   for (const k of KITCHEN) for (const [l] of k.lines) { assert.ok(l.length <= 130, l); assert.ok(!/\b(good|bad|junk|clean|cheat|guilt|treat yourself|naughty|sin)\b/i.test(l), l); }
 });

@@ -30,7 +30,11 @@ Phones keep saved data per address, so people on the old one have to bring their
 
 ## Before launch
 
-`python3 tools/build_public.py --launch` refuses to build while any health content has an empty `checkedBy`. Put the dietitian's or the coach's name there once they've read it.
+`python3 tools/build_public.py --launch` refuses to build while any health content has an empty `checkedBy`. To get it filled:
+
+1. `node tools/review_pages.mjs ~/Desktop/for-review` makes pages to print or save as PDFs: one each for the dietitian or pharmacist, the physio or coach, and the GP, nurse or pharmacist. There's also a list of allergens to check against labels, the recipes to cook, and a page for testers. They're made from the app's own files, so they always match it.
+2. Make the changes they ask for, and run the tests.
+3. `python3 tools/sign_off.py coach "Their Name, registration number"` puts their name and the date in. With nothing after it, it lists what's still waiting.
 
 ## Rules
 

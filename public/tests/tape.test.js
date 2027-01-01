@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { nameOrBlank } from "./helpers.js";
 import { PEOPLE } from "./people.js";
 import { change, gap, history, PARTS, sides } from "../js/engine/tape.js";
 import { along, LINES, mixed, nameFor, parts, rating, SOURCE, WEIGHTS } from "../js/engine/build.js";
@@ -36,5 +37,5 @@ test("the worked example in the blueprint: 77, Advanced", () => {
 test("it asks for what's missing, and some people never see one", () => {
   assert.deepEqual(rating({ person: marcus, tape: { waist: 83 }, moves: {} }).missing, ["your shoulders and waist", "both arms and both thighs", "the movement checks"]);
   for (const o of [{ age: 16 }, { hideNumbers: true }, { flags: ["pregnant"] }, { flags: ["breastfeeding"] }, { flags: ["foodHistory"] }]) assert.equal(rating({ person: { ...marcus, ...o }, tape, moves }), null, JSON.stringify(o));
-  assert.equal(SETTINGS.rating, false, "off until the scanner has passed its test"); assert.equal(SOURCE.checkedBy, "");
+  assert.equal(SETTINGS.rating, false, "off until the scanner has passed its test"); assert.ok(nameOrBlank(SOURCE));
 });

@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { nameOrBlank } from "./helpers.js";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -9,7 +10,7 @@ import { grown, proof } from "../js/engine/proof.js";
 import { PEOPLE } from "./people.js";
 
 test("the words are short, true and kind, and promise nobody a body", () => {
-  assert.equal(SOURCE.checkedBy, ""); assert.equal(CHEER.length, STOPS.length); for (const l of [...INVITE, ...CHEER, SLOW, ...DOUBTS, ROOM, ...Object.values(GETS).flat()]) { assert.ok(l.length <= 130, l); assert.ok(!/\b(ugly|lazy|excuse|failure|shame|guilt|ideal|perfect body|beach|flab|skinny|transform|guarantee|promise|cure|deserve|no pain)\b/i.test(l), l); }
+  assert.ok(nameOrBlank(SOURCE)); assert.equal(CHEER.length, STOPS.length); for (const l of [...INVITE, ...CHEER, SLOW, ...DOUBTS, ROOM, ...Object.values(GETS).flat()]) { assert.ok(l.length <= 130, l); assert.ok(!/\b(ugly|lazy|excuse|failure|shame|guilt|ideal|perfect body|beach|flab|skinny|transform|guarantee|promise|cure|deserve|no pain)\b/i.test(l), l); }
 });
 
 test("muscle that comes slowly still comes, and every other limit stays where it was", () => {
