@@ -1,5 +1,5 @@
 // Fourteen follow-along mobility sessions. Every move runs on a timer, so the phone can sit on the floor.
-// A move is either in the exercise library (and then it has its moving figure) or in MOVES here. flags: joints that should leave it out. floor: lying on your back, left out in pregnancy.
+// A move is either in the exercise library or in MOVES here. Both have a moving figure: the ones for MOVES are in js/lifts/mobility.js. flags: joints that should leave it out. floor: lying on your back, left out in pregnancy.
 export const SOURCE = { kind: "content", ref: "TOTEM mobility", checkedOn: "2027-01-01", reviewer: "physio or coach", checkedBy: "" };
 const move = (name, lit, cues, o = {}) => ({ name, lit: lit.split(" "), cues, side: false, flags: [], ...o });
 export const MOVES = {

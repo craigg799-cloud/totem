@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { addLifts } from "../js/lifts.js";
 import { EXERCISES, exercise } from "../js/data/exercises.js";
 import { EQUIPMENT, KITS, kitOf } from "../js/data/equipment.js";
+import { MOVES } from "../js/data/mobility.js";
+import { mirrored } from "../js/lifts/mirror.js";
 import { problems } from "../js/schema.js";
 import { canDo, find, hasKit, swapsFor, usable } from "../js/library.js";
 
@@ -26,9 +28,15 @@ test("cues are short and never push anyone to failure", () => {
 
 test("every animation has an exercise, and every exercise an animation once the gym batch is merged", async () => {
   const mod = await import("../../js/figure3d.js"), before = Object.keys(mod.LIFTS), added = addLifts(mod);
-  assert.deepEqual([...before, ...added].filter((id) => !exercise(id)), []);
+  assert.deepEqual([...before, ...added].filter((id) => !exercise(id) && !MOVES[id]), []); assert.deepEqual(Object.keys(MOVES).filter((id) => !mod.LIFTS[id]), [], "every stretch moves too");
   const gymBatch = ["hack-squat", "seated-calf-raise", "flat-barbell-bench", "incline-barbell-bench", "cable-flye", "deadlift", "t-bar-row", "rear-delt-flye", "preacher-curl", "skull-crusher", "rope-pushdown"];   // these arrive with the owner's open gym request
   assert.deepEqual(EXERCISES.filter((e) => !e.still).map((e) => e.id).filter((id) => !mod.LIFTS[id] && !gymBatch.includes(id)), []); assert.deepEqual(EXERCISES.filter((e) => e.still && mod.LIFTS[e.id]).map((e) => e.id), [], "take still off once one moves");
+});
+
+test("the other side is a true mirror, and flipping twice gets you back", async () => {
+  const { LIFTS } = await import("../../js/figure3d.js"); addLifts({ LIFTS, Kit: (await import("../../js/figure3d.js")).Kit }); const a = LIFTS["ankle-circles"], b = mirrored(a);
+  assert.deepEqual(b.keys[0].legR.at, [-a.keys[0].legL.at[0], a.keys[0].legL.at[1], a.keys[0].legL.at[2]]); assert.equal(b.keys[0].legL.at[0], -a.keys[0].legR.at[0]); assert.equal(b.cam.turn, -a.cam.turn); assert.equal(b.keys[0].pelvis[2], -a.keys[0].pelvis[2]);
+  for (const id of ["lunge-turn", "open-book", "one-arm-row", "pec-doorway-stretch"]) assert.deepEqual(JSON.parse(JSON.stringify(mirrored(mirrored(LIFTS[id])).keys)), JSON.parse(JSON.stringify(LIFTS[id].keys)), id);
 });
 
 test("kit, level and sore joints all narrow what a plan can use", () => {

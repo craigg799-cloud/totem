@@ -6,7 +6,7 @@ export const GAP = 6, SWAP = 4, LEAD = 5;             // seconds to get into the
 // One move as the player needs it, or null when it doesn't suit them.
 function moveFor(id, p) {
   const m = MOVES[id]; if (m) return m.flags.some((f) => (p.sore || []).includes(f)) || (m.floor && p.flags?.includes("pregnant")) ? null : { id, name: m.name, cues: m.cues, side: m.side, lit: m.lit };
-  const ex = exercise(id); return ex && usable(ex, p) ? { id, name: ex.name, cues: ex.cues, side: ex.perSide, lit: ex.muscles.main, figure: true } : null;
+  const ex = exercise(id); return ex && usable(ex, p) ? { id, name: ex.name, cues: ex.cues, side: ex.perSide, lit: ex.muscles.main } : null;
 }
 const pick = (names, p) => names.split("|").map((id) => moveFor(id, p)).find(Boolean) || null;
 const nameOf = (names) => { const id = names.split("|")[0]; return MOVES[id]?.name || exercise(id)?.name; };

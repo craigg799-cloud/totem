@@ -1,6 +1,6 @@
 // The bronze figure. It loads the first time a screen wants it, and every screen still works if it can't.
 import { $ } from "./ui.js";
-let mod = null, loading = null, state = "no";                    // no, loading, ready, failed
+let mod = null, loading = null, flipped = null, state = "no";                    // no, loading, ready, failed
 export const figureState = () => state;
 export const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -9,7 +9,7 @@ export function loadFigure() {
     state = "loading";
     try {
       if (!globalThis.WebGL2RenderingContext || !globalThis.DecompressionStream || (navigator.deviceMemory && navigator.deviceMemory <= 1)) throw new Error("This phone can't draw it");
-      const [shared, more] = await Promise.all([import("../shared/figure3d.js"), import("./lifts.js")]); mod = shared; more.addLifts(mod); await mod.Body3D.start(await mod.fetchBody("body/")); mod.Body3D.scheme = "era";
+      const [shared, more, { mirrored }] = await Promise.all([import("../shared/figure3d.js"), import("./lifts.js"), import("./lifts/mirror.js")]); mod = shared; more.addLifts(mod); flipped = (id) => { const k = `${id} the other way`; mod.LIFTS[k] ||= mirrored(mod.LIFTS[id]); return k; }; await mod.Body3D.start(await mod.fetchBody("body/")); mod.Body3D.scheme = "era";
       // phones drop a 3D canvas now and then while the app is in the background, so build it again when the app is back
       mod.Body3D.S.cv.addEventListener("webglcontextlost", (e) => { e.preventDefault(); state = "no"; loading = null; mod.Body3D.ok = false; const back = () => { if (document.hidden) return; document.removeEventListener("visibilitychange", back); setTimeout(() => document.dispatchEvent(new Event("figure")), 150); }; document.addEventListener("visibilitychange", back); back(); });
       state = "ready";
@@ -58,8 +58,9 @@ export function spin(cv, o, tap, draw = paint) {
 
 // The figure doing an exercise at the pace to do it. Drag to turn it. It stops while it's off screen, and holds still for anyone who prefers that.
 export const hasMove = (id) => state !== "failed" && (!mod || !!mod.LIFTS[id]);
-export function move(cv, id, { build = "", light = {}, on = () => true } = {}) {
-  if (state !== "ready" || !mod.LIFTS[id]) return null;
+// side: "L" or "R", for moves done one side at a time.
+export function move(cv, id, { build = "", light = {}, side = "", on = () => true } = {}) {
+  if (state !== "ready" || !mod.LIFTS[id]) return null; if (side && side !== (mod.LIFTS[id].side || "L")) id = flipped(id);
   const seen = () => { const r = cv.getBoundingClientRect(); return !document.hidden && r.bottom > 0 && r.top < innerHeight; };
   const m = new mod.Mover(cv, id, { drag: true, light, fig: () => ({ build }), on: () => state === "ready" && on() && seen() }); m.draw(performance.now()); return m;
 }
