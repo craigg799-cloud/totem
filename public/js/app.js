@@ -7,6 +7,7 @@ import { isDone } from "./onboarding.js";
 import { afterRestore } from "./screens/backup.js";
 import { onFinish, showStep } from "./screens/onboarding.js";
 import { active, onLeave, open, reloadActive } from "./screens/session.js";
+import { onDone } from "./screens/checkin.js";
 import * as today from "./screens/today.js";
 import * as train from "./screens/train.js";
 import * as eat from "./screens/eat.js";
@@ -37,13 +38,13 @@ const fresh = () => { show(); scrollTo(0, 0); };
 // Today is home. The phone's back button goes there from any other tab, and out of the app from Today.
 function go(to, { back = false } = {}) { const was = tab; tab = known(to) || "today"; if (tab !== "settings") write("tab", tab); if (!back) tab === "today" || was !== "today" ? history.replaceState({ tab }, "") : history.pushState({ tab }, ""); closeSheet(); fresh(); }
 on({ go: (d) => go(d.tab), "go-back": () => go(known(read("tab")) || "today") });
-addEventListener("popstate", (e) => { if (isDone() && !document.querySelector(".ask, .welcome, .result")) go(e.state?.tab || "today", { back: true }); });
+addEventListener("popstate", (e) => { if (isDone() && !document.querySelector(".ask, .welcome, .result, .check")) go(e.state?.tab || "today", { back: true }); });
 
 settings.applyLook();
 const { where } = await openLog();                          // finishes any write that was cut short last time
 if (where === "queue") setTimeout(() => toast("This browser is short on storage. Save a backup after you train."), 800);
 for (const s of Object.values(SCREENS)) s.onRefresh?.(show);
-afterRestore(() => { reloadActive(); settings.applyLook(); fresh(); }); onFinish(() => go("today")); onLeave(() => go("today")); onOtherCopy(() => document.body.classList.contains("is-home") && show());
+afterRestore(() => { reloadActive(); settings.applyLook(); fresh(); }); onFinish(() => go("today")); onLeave(() => go("today")); onDone(() => go("today")); onOtherCopy(() => document.body.classList.contains("is-home") && show());
 if (location.search) { history.replaceState({ tab }, "", location.pathname); if (tab !== "settings" && isDone()) write("tab", tab); }
 if (isDone() && active()) open(); else show();
 

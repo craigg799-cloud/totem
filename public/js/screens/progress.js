@@ -3,16 +3,15 @@ import { closeSheet, esc, on, plural, sheet, toast } from "../ui.js";
 import { drop, get } from "../log.js";
 import { exercise } from "../data/exercises.js";
 import { shortDay } from "../dates.js";
-import { inWeek } from "../engine/today.js";
 import { now } from "../state.js";
-import { weekDots } from "./session.js";
+import { weekLine } from "./wins.js";
 import { drawWeight, weightSection } from "./weight.js";
 import { feelWord, setLine } from "./words.js";
 
 let more = false;
 export function html() {
-  const s = now(), all = [...s.sessions].reverse(), week = inWeek(s.sessions, s.day).length; if (!all.length) return `<h1>Progress</h1><p class="lead">Two sessions from now, this page gets interesting.</p>${weightSection(s)}`;
-  return `<h1>Progress</h1><section class="card"><div class="between"><div><h3>This week</h3><p class="quiet">${week} of ${plural(s.plan.perWeek, "session")}</p></div>${weekDots(week, s.plan.perWeek)}</div></section>
+  const s = now(), all = [...s.sessions].reverse(); if (!all.length) return `<h1>Progress</h1><p class="lead">Two sessions from now, this page gets interesting.</p>${weightSection(s)}`;
+  return `<h1>Progress</h1>${weekLine(s)}
     ${weightSection(s)}
     <section><h2>Sessions</h2><p class="quiet">${plural(all.length, "session")}, ${plural(all.reduce((n, x) => n + x.sets.length, 0), "set")}</p>${(more ? all : all.slice(0, 12)).map((x) => `<button class="line-row" data-act="past-open" data-id="${esc(x.id)}"><span><b>${esc(x.title || "Session")}</b><small>${shortDay(x.on)}${x.express ? ", short version" : ""}</small></span><span class="quiet">${plural(x.sets.length, "set")}</span></button>`).join("")}${all.length > 12 && !more ? `<button class="btn plain wide" data-act="past-more">Show them all</button>` : ""}</section>`;
 }

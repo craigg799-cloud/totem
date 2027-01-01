@@ -13,7 +13,7 @@ export function checkCare({ off = [], check } = {}) {
   writeJSON("flags", list);
   for (const f of show) {
     if (FLAGS[f].food === "maintenance" && s.goal?.mode === "deficit") { replan("hold"); break; }
-    if (FLAGS[f].food === "up200" && s.goal?.targets && !check) saveGoal(afterCheck(s.goal, s.person, 200).goal);      // the weekly check adds its own
+    if (FLAGS[f].food === "up200" && s.goal?.targets && !check?.red) saveGoal(afterCheck(s.goal, s.person, 200).goal);      // a weekly check that spotted it adds its own
   }
   return { list, show };
 }

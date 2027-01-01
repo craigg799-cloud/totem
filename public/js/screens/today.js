@@ -11,8 +11,10 @@ import { exercise } from "../data/exercises.js";
 import { daysSinceBackup } from "../backup.js";
 import { arrive, figure, paint, spin, whenReady } from "../figure.js";
 import { movedCard } from "./backup.js";
-import { active, begin, open, weekDots } from "./session.js";
+import { active, begin, open } from "./session.js";
+import { due } from "../checkin.js";
 import { onTaps, readyCard, stopCard } from "./ready.js";
+import { onWins, weekLine, winsCard } from "./wins.js";
 import { dose, join, load } from "./words.js";
 
 addIcons({ swap: '<path d="M4 8h13l-3-3M20 16H7l3 3"/>' });
@@ -47,7 +49,7 @@ function backupCard(s) {
 export function html() {
   const s = now(), A = active(), d = dayKind(s), t = offer(s), u = s.profile.units, per = s.plan.perWeek, date = `<p class="quiet">${shortDay(s.day)}</p>`;
   const hero = (title, meta, label) => `<section class="hero"><div>${date}<h1 style="--long:${Math.max(...title.split(/[\s/]+/).map((w) => w.length))}">${esc(title)}</h1><p class="lead">${meta}</p></div>${figure("hero", label)}</section>`;
-  const week = `<section class="between"><div><h3>This week</h3><p class="quiet">${d.week >= per ? "Kept. Nice work." : `${d.week} of ${plural(per, "session")}`}</p></div>${weekDots(d.week, per)}</section>`;
+  const week = weekLine(s), review = A ? null : due(s), check = review ? `<section class="card check-card"><p class="kicker">Weekly check-in</p><h3>Look back, then set up the next one</h3><button class="btn wide" data-act="ci-open" data-day="${review}">Start, about 90 seconds</button></section>` : "";
   let body;
   if (s.ready?.stop && !A) return `${hero("Not today", "Get checked first. Training can wait.", "Your figure, at rest")}${stopCard()}${week}`;
   if (A) body = `${hero(A.name, "Still open. Pick up where you left off.", `${A.name}, in progress`)}<section class="card"><p><b>${plural(A.items.reduce((n, x) => n + x.log.length, 0), "set")} done</b>, ${plural(A.items.filter((x) => x.log.length < x.sets).length, "move")} to go.</p></section>`;
@@ -56,7 +58,7 @@ export function html() {
   else body = `${hero(t.name, `${t.items.length} moves, about ${t.minutes} minutes`, `Today's muscles: ${join([...new Set(t.items.flatMap((i) => i.ex.muscles.main))].map((m) => m.replace("_", " ")))}`)}
     ${backCard(t, s)}${easyCard(t)}${readyCard(s, t.deload)}${times(chosen(s))}${chosen(s) ? `<p><b>A short one counts the same.</b> ${d.short === "night" && minutes == null ? "After a night shift, twenty minutes is plenty." : "The biggest moves first, and the rest will keep."}</p>` : ""}<section class="card">${lifts(t, u)}</section>
     ${d.first ? `<section class="first"><h2>Your log is empty. That's the point.</h2><p>${s.person.weight ? "First weights are light guesses." : "First weights are very light guesses, because we don't know your size yet."} Tell us if they're too light, spot on or too heavy, and we'll set the rest.</p></section>` : ""}`;
-  return `${movedCard()}${body}${week}${tomorrowCard(s)}${installCard(s)}${backupCard(s)}`;
+  return `${movedCard()}${body.replace("</section>", `</section>${check}`)}${winsCard(s)}${week}${tomorrowCard(s)}${installCard(s)}${backupCard(s)}`;
 }
 
 // The evening card. It opens by itself from four o'clock, and any time with a tap.
@@ -87,4 +89,4 @@ on({
   "today-start": () => { const t = offer(); minutes = null; begin(t); }, "today-open": open, "today-minutes": (d) => { minutes = chosen(now()) === +d.m ? 0 : +d.m; refresh(); },
   "today-install": async () => { const e = install; install = null; await e?.prompt(); refresh(); }, "today-no-install": () => { writeJSON("install", { no: true }); refresh(); }, "today-tomorrow": () => { ahead = true; refresh(); $("#tomorrow")?.scrollIntoView({ block: "center" }); }, "today-later": () => { writeJSON("nudge", { on: now().day }); refresh(); },
 });
-document.addEventListener("backed-up", () => refresh()); onTaps(() => refresh());
+document.addEventListener("backed-up", () => refresh()); onTaps(() => refresh()); onWins(() => refresh());
