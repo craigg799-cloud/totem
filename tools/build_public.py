@@ -32,8 +32,9 @@ def settings():
 def build():
     s = settings()
     name, address = s["name"], s["address"].strip()
-    if address and not re.fullmatch(r"https://[a-z0-9.-]+/", address):
-        sys.exit('address in public/js/settings.js should look like "https://totem-app.pages.dev/", with the slash at the end.')
+    if address and not re.fullmatch(r"https://[a-z0-9.-]+/?", address):
+        sys.exit('address in public/js/settings.js should look like "https://totem-app.pages.dev", with nothing after the name.')
+    address = address and address.rstrip("/") + "/"
     fill = {"%NAME%": name, "%CANONICAL%": f'<link rel="canonical" href="{address}">\n<meta property="og:url" content="{address}">' if address else "",
             "%CACHE_PREFIX%": re.search(r'CACHE_PREFIX = "(.+?)"', (SRC / "js/keys.js").read_text("utf-8")).group(1)}
     shutil.rmtree(OUT, ignore_errors=True)
