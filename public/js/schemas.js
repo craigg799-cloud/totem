@@ -349,3 +349,48 @@ add({
     "pricesCheckedOn": { "$ref": "totem:record#/$defs/day" }
   }
 });
+
+add({
+  "$id": "totem:exercise",
+  "allOf": [{ "$ref": "totem:record" }],
+  "required": ["name", "pattern", "muscles", "equipment", "stars", "type", "cues", "range", "flags", "swaps"],
+  "properties": {
+    "name": { "type": "string" },
+    "pattern": { "enum": ["squat", "hinge", "push", "overhead", "pull", "carry", "single_leg", "isolation", "core", "mobility"] },
+    "muscles": {
+      "type": "object", "required": ["main", "helpers"],
+      "properties": { "main": { "type": "array", "minItems": 1, "items": { "$ref": "totem:record#/$defs/muscle" } }, "helpers": { "type": "array", "items": { "$ref": "totem:record#/$defs/muscle" } } }
+    },
+    "equipment": { "$ref": "totem:record#/$defs/ids" },
+    "stars": { "$ref": "totem:record#/$defs/stars" },
+    "type": { "enum": ["load", "reps", "time"] },
+    "perHand": { "type": "boolean" },
+    "stepKg": { "type": "number" },
+    "perSide": { "type": "boolean" },
+    "bag": { "type": "boolean", "description": "A loaded backpack can stand in for the dumbbell" },
+    "start": { "type": "object", "description": "rel: how its best usually compares with the main lift of its kind. The first weight comes from it", "required": ["line", "rel"], "properties": { "line": { "enum": ["squat", "hinge", "push", "overhead", "pull"] }, "rel": { "type": "number", "minimum": 0, "maximum": 2 }, "bodyweight": { "type": "boolean" } } },
+    "restClass": { "enum": ["heavy", "compound", "assist", "isolation", "pump", "skill"] },
+    "cues": { "type": "array", "minItems": 3, "maxItems": 4, "items": { "type": "string", "maxLength": 110 } },
+    "feel": { "type": "string" },
+    "range": { "enum": ["builds", "holds", "neutral"] },
+    "needsRange": { "type": "array", "items": { "enum": ["squat", "ankle", "shoulder", "hip_hinge", "rotation"] } },
+    "flags": { "type": "array", "items": { "$ref": "totem:record#/$defs/joint" } },
+    "swaps": {
+      "type": "object",
+      "properties": { "home": { "$ref": "totem:record#/$defs/ids" }, "easier": { "$ref": "totem:record#/$defs/ids" }, "harder": { "$ref": "totem:record#/$defs/ids" }, "kind": { "type": "object", "additionalProperties": { "$ref": "totem:record#/$defs/ids" } } }
+    },
+    "lift": { "type": "string", "description": "Key of its animation in LIFTS" }
+  }
+});
+
+add({
+  "$id": "totem:equipment",
+  "allOf": [{ "$ref": "totem:record" }],
+  "required": ["name", "group"],
+  "properties": {
+    "name": { "type": "string" },
+    "group": { "enum": ["free_weights", "benches", "bodyweight", "machines", "bands_mobility", "household", "cardio", "measuring"] },
+    "loads": { "type": ["object", "null"], "properties": { "minKg": { "type": "number" }, "maxKg": { "type": "number" }, "stepKg": { "type": "number" } } },
+    "insteadOf": { "$ref": "totem:record#/$defs/ids" }
+  }
+});
