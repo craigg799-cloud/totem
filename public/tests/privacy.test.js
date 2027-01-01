@@ -16,6 +16,10 @@ test("the camera is touched in one file, without sound, and nothing anywhere can
 test("the scan's record has room for numbers and nothing else", () => {
   const schema = text("js/schemas.js").split('"$id": "totem:scan"')[1].split("add({")[0]; assert.match(schema, /"additionalProperties": false/); const kinds = [...schema.split('"$defs"')[1].matchAll(/"(value|spread|trust)": \{ ([^}]*)\}/g)].map((m) => [m[1], m[2].trim()]); assert.deepEqual(kinds.map(([k]) => k).sort(), ["spread", "trust", "value"]); for (const [k, v] of kinds) assert.match(v, k === "trust" ? /"enum"/ : /"type": "number"/);
 });
+test("the privacy page says what the app says", () => {
+  const page = readFileSync(new URL("privacy.html", root), "utf8"), said = text("js/screens/settings.js").match(/PRIVACY = \[([^]*?)\];/)[1], lines = [...said.matchAll(/"([^"]+)"/g)].map((m) => m[1]); assert.ok(lines.length >= 8);
+  for (const l of lines) assert.ok(/camera/.test(l) ? page.includes(l.slice(0, l.indexOf(".") + 1)) : page.includes(l), l); assert.match(page, /default-src 'none'/); assert.ok(!/<script|script-src/.test(page), "no code on it at all");
+});
 test("nothing is ever sent: no beacons, no sockets, no posts", () => {
   assert.deepEqual(using(/sendBeacon|XMLHttpRequest|WebSocket|EventSource|method:\s*["']POST|RTCPeerConnection/), []);
   const fetches = code.flatMap(([f, text]) => [...text.matchAll(/fetch\(([^)]{0,60})/g)].map((m) => [f, m[1]])).filter(([f]) => f !== "sw.js");

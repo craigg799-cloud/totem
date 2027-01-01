@@ -30,7 +30,7 @@ Phones keep saved data per address, so people on the old one have to bring their
 
 ## Before launch
 
-`python3 tools/build_public.py --launch` refuses to build while any health content has an empty `checkedBy`. To get it filled:
+`python3 tools/build_public.py --launch` lists everything that's left to do and stops until there's nothing on the list. Most of it is getting the health content read. Until that's done, the first screen and Settings say it's a test version, and that goes by itself once the last name is in. To get the names:
 
 1. `node tools/review_pages.mjs ~/Desktop/for-review` makes pages to print or save as PDFs: one each for the dietitian or pharmacist, the physio or coach, and the GP, nurse or pharmacist. There's also a list of allergens to check against labels, the recipes to cook, and a page for testers. They're made from the app's own files, so they always match it.
 2. Make the changes they ask for, and run the tests.
@@ -45,7 +45,8 @@ Phones keep saved data per address, so people on the old one have to bring their
 
 ## What's where
 
-- `js/settings.js`: address, name, Plus switches
+- `js/settings.js`: address, name, Plus switches. `js/stage.js`: whether it still calls itself a test version, which the build decides
+- `privacy.html`: the privacy page, which has no code on it. Its words have to match the ones in `js/screens/settings.js`, and a test checks. Have someone who knows data protection read it before the app stores see it
 - `js/profile.js`: the profile and goal. `js/schemas.js` says what a record must look like, `js/schema.js` checks it
 - `js/log.js`: sessions, weigh-ins, taps and check-ins, in IndexedDB. Each save goes through a small queue first, so a crash can't lose it. If a phone is slow to open the database, the app starts anyway and the log arrives when it does
 - `js/engine/`: the engine, in small files with no screens in them. `person.js` puts what's saved into one "person", `numbers.js` does body-fat, category and food targets, `goal.js` decides how to eat and holds every safety stop, `strength.js` has the strength lines

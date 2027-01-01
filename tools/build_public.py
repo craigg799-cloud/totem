@@ -3,12 +3,14 @@
 
     python3 tools/build_public.py             build and check
     python3 tools/build_public.py --serve     build, then serve it at http://localhost:8770
-    python3 tools/build_public.py --launch    also refuse to build while any health content has nobody's name on it
+    python3 tools/build_public.py --launch    also list what's left to do before launch, and stop if there's anything
 
 Only files from public/ and the shared files named here are copied. Nothing of the owner's own app goes in, and the checks at the end
 stop the build if a file mentions the owner's saved data or repeats a line from the owner's plan."""
-import hashlib, json, re, shutil, sys
+import datetime, hashlib, json, re, shutil, sys
 from pathlib import Path
+
+from sign_off import marks
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC, OUT = ROOT / "public", ROOT / "dist"
@@ -53,7 +55,7 @@ def build():
     address = address and address.rstrip("/") + "/"
     prefix, pack = re.search(r'CACHE_PREFIX = "(.+?)"', (SRC / "js/keys.js").read_text("utf-8")).group(1), scan_pack()
     fill = {"%NAME%": name, "%CANONICAL%": f'<link rel="canonical" href="{address}">\n<meta property="og:url" content="{address}">' if address else "",
-            "%CACHE_PREFIX%": prefix, "%SCAN%": f"{prefix}scan-{pack['v']}" if pack else ""}
+            "%CACHE_PREFIX%": prefix, "%SCAN%": f"{prefix}scan-{pack['v']}" if pack else "", "%CONTACT%": f'<p>Questions about any of this: <a href="mailto:{s["contact"]}">{s["contact"]}</a>.</p>' if s["contact"] else ""}
     shutil.rmtree(OUT, ignore_errors=True)
     for f in sorted(p for p in SRC.rglob("*") if p.is_file()):
         rel = f.relative_to(SRC).as_posix()
@@ -72,6 +74,9 @@ def build():
         shutil.copytree(SRC / "scan", OUT / "scan", ignore=shutil.ignore_patterns("README.md", "files.json"))
         src = (OUT / "js/scan/pack.js").read_text("utf-8")
         (OUT / "js/scan/pack.js").write_text(src.replace("PACK = null", "PACK = " + json.dumps(pack)), "utf-8")
+    if not unread():                                   # everyone has signed, so it stops calling itself a test version
+        src = (OUT / "js/stage.js").read_text("utf-8")
+        (OUT / "js/stage.js").write_text(src.replace("TEST = true", "TEST = false"), "utf-8")
     for a, b in SHARED.items():
         (OUT / b).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(ROOT / a, OUT / b)
@@ -122,8 +127,34 @@ def check(files):
     return bad
 
 
-def unsigned():
-    return [(f.relative_to(ROOT).as_posix(), n) for f in sorted((SRC / "js").rglob("*.js")) if (n := len(re.findall(r'checkedBy: ""', f.read_text("utf-8"))))]
+def unread():
+    """Who still has health content to read, and how many files: {"coach": 14, ...}."""
+    left = {}
+    for _, page, name in marks():
+        if not name:
+            left[page] = left.get(page, 0) + 1
+    return left
+
+
+def before_launch(pack):
+    """Everything that's left to do before the public can have it, each with how to do it."""
+    s, todo = settings(), []
+    if left := unread():
+        todo.append("Not read and signed yet: " + ", ".join(left) + '. Make the pages for them with: node tools/review_pages.mjs <folder>. Then, for each one: python3 tools/sign_off.py coach "Their Name"')
+    year = (datetime.date.today() - datetime.timedelta(days=365)).isoformat()
+    if old := sorted({f.relative_to(ROOT).as_posix() for f in (SRC / "js").rglob("*.js") if any(d < year for d in re.findall(r'checkedOn: "([\d-]+)"', f.read_text("utf-8")))}):
+        todo.append("Checked over a year ago, so read again: " + ", ".join(old))
+    if not s["contact"]:
+        todo.append("No email address for feedback. Put one in contact, in public/js/settings.js. The privacy page shows it too.")
+    if not s["address"]:
+        todo.append("No address. Put it in public/js/settings.js.")
+    if "noindex" in (SRC / "_headers").read_text("utf-8"):
+        todo.append("Search engines are still told to stay away. Take the X-Robots-Tag line out of public/_headers.")
+    if s["beta"]["scanner"] and not pack:
+        todo.append("The posture scan is missing Google's model. Run python3 tools/get_scan_model.py, or set scanner to false in public/js/settings.js to launch without it.")
+    if locked := [k for k, on in s["plus"].items() if on]:
+        todo.append("These Plus features are locked, and there's no way to buy them yet: " + ", ".join(locked) + ". Set them to false in public/js/settings.js.")
+    return todo
 
 
 if __name__ == "__main__":
@@ -137,11 +168,12 @@ if __name__ == "__main__":
         print(f"  posture scan: in this build. Its {sum(x[1] for x in pack['files']) / 1e6:.0f} MB downloads only when someone opens it")
     else:
         print("  posture scan: left out, because Google's model isn't in public/scan/ yet. Add it with: python3 tools/get_scan_model.py")
-    waiting = unsigned()
-    for f, n in waiting:
-        print(f"  waiting for a professional's name: {f} ({n})")
-    if waiting and "--launch" in sys.argv:
-        sys.exit("Not ready to launch: the health content above hasn't been signed off.")
+    if left := unread():
+        print("  test version: still to be read and signed: " + ", ".join(f"{page} ({n})" for page, n in left.items()))
+    if "--launch" in sys.argv:
+        if todo := before_launch(pack):
+            sys.exit("Not ready to launch:\n  - " + "\n  - ".join(todo))
+        print("Ready to launch.")
     if "--serve" in sys.argv:
         import functools, http.server
         print("http://localhost:8770  (Ctrl+C to stop)")

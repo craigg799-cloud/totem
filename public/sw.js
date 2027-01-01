@@ -13,6 +13,6 @@ self.addEventListener("fetch", (e) => {
   const req = e.request, url = new URL(req.url);
   if (req.method !== "GET" || url.origin !== location.origin) return;
   if (SCAN && url.pathname.startsWith(new URL("scan/", self.registration.scope).pathname)) return e.respondWith(caches.open(SCAN).then((c) => c.match(req, { ignoreSearch: true })).then((hit) => hit || fetch(req)));
-  const page = req.mode === "navigate";
+  const page = req.mode === "navigate" && !url.pathname.endsWith("/privacy.html");          // the privacy page is a page of its own. Every other address opens the app
   e.respondWith(caches.open(CACHE).then((c) => c.match(page ? new URL("./", self.registration.scope) : req, { ignoreSearch: true })).then((hit) => hit || fetch(req)));
 });
