@@ -23,11 +23,11 @@ add("squat", "goblet-squat", "Heels-raised goblet squat", "quads; glutes adducto
   ["Heels on a plank or two small plates, weight held at your chest.", "Sit down between your knees as deep as you control.", "Pause for a second, then stand tall."], "The front of your thighs, most of all at the bottom.");
 add("squat", "barbell-squat", "Barbell squat", "quads glutes; adductors hamstrings lower_back abs", "barbell rack", 2, "load", { step: 2.5, start: ["squat", 1], rest: "heavy", range: "builds", needs: "squat ankle", flags: "knee lower_back hip ankle", home: "goblet-squat", easier: "goblet-squat box-squat" },
   ["Safety bars set just below your lowest point. Big breath, brace.", "Sit down with your heels flat and knees over your toes.", "Hips go just below your knees, then drive up."], "Thighs and glutes, with your trunk braced hard.");
-add("squat", "box-squat", "Box squat", "quads glutes; hamstrings abs", "box", 1, "load", { step: 2, start: ["squat", .45], rest: "compound", flags: "hip", home: "wall-sit", harder: "goblet-squat" },
+add("squat", "box-squat", "Box squat", "quads glutes; hamstrings abs", "box", 1, "load", { step: 2, start: ["squat", .45], rest: "compound", home: "wall-sit", harder: "goblet-squat" },
   ["Pick a box high enough that nothing hurts.", "Sit back, touch it softly, stay tight. Don't drop onto it.", "Push the floor away and stand tall."], "Thighs and glutes, with your knees quiet.");
-add("squat", "bodyweight-squat", "Bodyweight squat", "quads glutes; hamstrings adductors abs", "", 1, "reps", { rest: "compound", range: "builds", flags: "knee", easier: "wall-sit", harder: "goblet-squat" },
+add("squat", "bodyweight-squat", "Bodyweight squat", "quads glutes; hamstrings adductors abs", "", 1, "reps", { rest: "compound", range: "builds", flags: "knee hip", easier: "wall-sit", harder: "goblet-squat" },
   ["Feet about shoulder width, arms out in front.", "Sit down as deep as you can with your heels flat.", "Stand tall. Knees follow your toes the whole way."], "Thighs and glutes, heels heavy on the floor.");
-add("squat", "leg-press", "Deep leg press", "quads glutes; adductors hamstrings", "leg_press", 1, "load", { step: 5, start: ["squat", 1.8], rest: "compound", home: "rfess split-squat", harder: "hack-squat" },
+add("squat", "leg-press", "Deep leg press", "quads glutes; adductors hamstrings", "leg_press", 1, "load", { step: 5, start: ["squat", 1.8], rest: "compound", home: "rfess split-squat", harder: "hack-squat", flags: "knee" },
   ["Feet in the middle of the plate, lower back flat on the pad.", "Lower as deep as your back stays flat.", "Press without slamming your knees straight."], "Thighs and glutes, with your lower back quiet.");
 add("squat", "hack-squat", "Hack squat", "quads; glutes adductors", "hack_squat", 2, "load", { step: 5, start: ["squat", 1.1], rest: "compound", flags: "knee", home: "goblet-squat", easier: "leg-press" },
   ["Back and hips flat on the pad, feet shoulder width.", "Lower for 3 seconds, as deep as your hips stay on the pad.", "Drive through the whole foot. Stop just short of locked."], "The whole front of the thigh, most at the bottom.");
@@ -45,7 +45,7 @@ add("single_leg", "atg-split-squat", "Full-range split squat", "quads glutes; hi
   ["Long stride, front heel down the whole time.", "Let the front knee travel far over your toes.", "Lower until your hamstring covers your calf, then stand."], "A stretch at the front of the back hip.");
 add("single_leg", "walking-lunge", "Walking lunge", "quads glutes; hamstrings adductors calves", "dumbbells", 2, "load", { side: 1, hand: 1, step: 2, start: ["squat", .2], rest: "compound", range: "builds", flags: "knee hip", bag: 1, easier: "split-squat", harder: "rfess" },
   ["Long stride, front foot flat, chest tall.", "Lower until the back knee kisses the floor.", "Drive through the front leg and step through."], "The front thigh and glute.");
-add("single_leg", "step-up", "Step-up", "quads glutes; hamstrings calves", "step", 1, "reps", { side: 1, rest: "assist", flags: "", easier: "", harder: "split-squat" },
+add("single_leg", "step-up", "Step-up", "quads glutes; hamstrings calves", "step", 1, "reps", { side: 1, rest: "assist", flags: "knee", easier: "", harder: "split-squat" },
   ["Whole foot on the step.", "Push through the top leg until you stand tall.", "Lower slowly. Don't spring off the bottom foot."], "The top leg, front and back.");
 add("isolation", "leg-extension", "Leg extension", "quads; ", "leg_extension", 1, "load", { step: 2.5, start: ["squat", .7], flags: "knee", home: "sissy-squat wall-sit" },
   ["Line your knee up with the machine's hinge.", "Straighten fully and hold for a second.", "Lower slowly to a full bend."], "The front of the thighs, burning at the top.");
@@ -60,7 +60,7 @@ add("hinge", "rack-pull", "Rack pull", "traps lower_back glutes; upper_back lats
   ["Bar just above your knees, hips back, back flat.", "Push the floor away until you stand tall.", "Don't lean back at the top. Lower it to the pins."], "The muscles along your spine holding you straight.");
 add("hinge", "hip-thrust", "Hip thrust", "glutes; hamstrings quads abs", "barbell bench", 2, "load", { step: 2.5, start: ["hinge", 1.05], rest: "compound", home: "glute-bridge", easier: "glute-bridge" },
   ["Shoulder blades on the bench, a pad between bar and hips.", "Drive up until your body is level from knees to shoulders.", "Chin tucked, squeeze for a second, lower slowly."], "Glutes, hard at the top. Not your lower back.");
-add("hinge", "single-leg-rdl", "Single-leg Romanian deadlift", "hamstrings glutes; lower_back adductors abs", "dumbbells", 2, "load", { side: 1, step: 2, start: ["hinge", .25], rest: "assist", range: "builds", flags: "", bag: 1, easier: "db-rdl glute-bridge" },
+add("hinge", "single-leg-rdl", "Single-leg Romanian deadlift", "hamstrings glutes; lower_back adductors abs", "dumbbells", 2, "load", { side: 1, step: 2, start: ["hinge", .25], rest: "assist", range: "builds", flags: "lower_back", bag: 1, easier: "db-rdl glute-bridge" },
   ["Stand on one leg with the knee soft.", "Reach your hips back and keep them level.", "Stand tall and squeeze. Touch a wall if you wobble."], "The standing leg, from hip to knee.");
 add("hinge", "glute-bridge", "Glute bridge", "glutes; hamstrings lower_back abs", "", 1, "reps", { rest: "assist", easier: "", harder: "hip-thrust single-leg-rdl" },
   ["Lie down, feet flat and close, arms by your sides.", "Push through your heels until knees, hips and shoulders line up.", "Squeeze for a second. Ribs stay down."], "Glutes, not your lower back.");
@@ -106,7 +106,7 @@ add("overhead", "barbell-press", "Standing barbell press", "front_delts side_del
   ["Bar on your upper chest, hands just outside your shoulders.", "Brace, press up and move your head through at the top.", "Lower to your collarbones. No knee dip."], "Shoulders, and your whole trunk holding you still.");
 add("overhead", "pike-push-up", "Pike push-up", "front_delts; triceps side_delts chest upper_back", "", 3, "reps", { rest: "compound", flags: "shoulder wrist neck", easier: "decline-push-up push-up", harder: "raised-pike-push-up" },
   ["Hands shoulder width, hips high, legs as straight as you can.", "Lower the top of your head to just in front of your hands.", "Press the floor away and straighten your arms."], "The front of your shoulders.");
-add("isolation", "lateral-raise", "Lateral raise", "side_delts; traps", "dumbbells", 1, "load", { hand: 1, step: 1, start: ["overhead", .28], flags: "", bag: 0, rest: "isolation" },
+add("isolation", "lateral-raise", "Lateral raise", "side_delts; traps", "dumbbells", 1, "load", { hand: 1, step: 1, start: ["overhead", .28], flags: "shoulder", bag: 0, rest: "isolation" },
   ["Slight bend in your elbows, and lead with them.", "Raise to shoulder height, no higher.", "Lower slowly. No swinging."], "The outside of your shoulders.");
 add("isolation", "rear-delt-flye", "Rear-delt fly", "rear_delts; upper_back traps", "dumbbells incline_bench", 1, "load", { hand: 1, step: 1, start: ["overhead", .22], home: "band-pull-apart wall-angels" },
   ["Chest on the bench, arms hanging, elbows soft.", "Sweep your arms out until level with your shoulders.", "Lower slowly. Go lighter if you have to swing."], "The back of your shoulders, not your neck.");

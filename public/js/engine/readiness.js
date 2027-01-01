@@ -20,5 +20,7 @@ export function dayFrom(log, day) {
   const r = log.find((x) => x.on === day); if (!r) return null; const points = score(r), b = band(points, usualOf(log, day)), easy = ["lighten", "swap"].includes(b);
   return { record: r, score: points, band: b, ease: easy && !r.asPlanned, pain: r.pain || [], stop: !!r.chest };
 }
+// Joints that were sore in the last four weeks and aren't today, with the last day they were. Lifts that load them come back lighter.
+export function healed(log, day, sore = []) { const out = {}; for (const r of log) if (r.on >= addDays(day, -28) && r.on < day) for (const j of r.pain || []) if (!sore.includes(j)) out[j] = r.on; return out; }
 // A lighter day: one set fewer on each lift, 5% off the weight and three reps left in hand.
 export const LIGHTER = { drop: 1, load: 0.95, minRir: 3, why: "Lighter today. Same lift, and it still counts." };

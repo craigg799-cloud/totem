@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { band, dayFrom, score, usualOf, weekAverage } from "../js/engine/readiness.js";
+import { band, dayFrom, healed, score, usualOf, weekAverage } from "../js/engine/readiness.js";
+import { PROGRAMMES } from "../js/data/programmes.js";
 import { buildToday } from "../js/engine/today.js";
 import { nextFor } from "../js/engine/progress.js";
 import { rulesFor } from "../js/engine/goal.js";
@@ -35,4 +36,19 @@ test("a lighter day is the same lifts: one set fewer, 5% off and three reps in h
 test("a sore knee today takes every lift that loads it out of today", () => {
   for (const joint of ["knee", "lower_back", "shoulder", "elbow", "wrist", "hip", "ankle", "neck"]) for (const kit of ["gym", "home", "bar", "none"]) { const q = { ...p, kit, sore: [joint] }; for (const index of [0, 1]) for (const it of buildToday({ plan, goal: null, sessions: [], person: q, day, index }).items) assert.ok(!it.ex.flags.includes(joint), `${it.id} with a sore ${joint}`); }
   assert.ok(rulesFor(p));
+});
+
+test("whatever the programme, a sore joint leaves a session worth doing, with nothing in it that loads the joint", () => {
+  for (const g of PROGRAMMES) for (const joint of ["knee", "lower_back", "shoulder", "elbow", "wrist", "hip", "ankle", "neck"]) for (const level of ["Beginner", "Advanced"]) for (const kit of ["gym", "home", "none"]) g.sessions.forEach((_, index) => {
+    const t = buildToday({ plan: { programmeId: g.id, startedOn: day, perWeek: g.days[0] }, goal: null, sessions: [], person: { ...p, kit, level, minutes: 60, sore: [joint] }, day, index }); assert.ok(t.items.length >= 2, `${g.id} ${index} ${joint} ${kit}: ${t.items.map((x) => x.id)}`); for (const it of t.items) assert.ok(!it.ex.flags.includes(joint), `${it.id} with a sore ${joint}`);
+  });
+});
+test("the swaps are the ones a coach would reach for first", () => {
+  const at = (joint, index) => buildToday({ plan: { programmeId: "upper-lower", startedOn: day, perWeek: 4 }, goal: null, sessions: [], person: { ...p, sex: "male", weight: 82, level: "Intermediate", days: 4, minutes: 60, sore: [joint] }, day, index }).items.map((x) => x.id);
+  assert.equal(at("knee", 1)[0], "box-squat"); assert.ok(at("lower_back", 0).includes("cable-row")); assert.equal(at("ankle", 1)[0], "goblet-squat"); assert.ok(at("ankle", 1).includes("seated-calf-raise")); assert.equal(at("shoulder", 0)[0], "db-bench"); assert.equal(at("wrist", 0)[0], "db-bench");
+});
+test("a lift comes back lighter once its joint has settled, and only the once", () => {
+  const sets = [8, 8, 8].map((reps) => ({ exerciseId: "goblet-squat", kind: "work", kg: 20, reps, feel: "spot", rir: 2, clean: true, fullRange: true })), did = (on) => ({ id: on, on, programmeId: "foundations", sessionKey: "a", sets }), log = [did("2027-01-04"), did("2027-01-08"), did("2027-01-11")], taps = [{ on: "2027-01-13", ...tap(3, 3, 3, 3), pain: ["knee"] }];
+  assert.deepEqual(healed(taps, day), { knee: "2027-01-13" }); assert.deepEqual(healed(taps, day, ["knee"]), {}); assert.deepEqual(healed(taps, "2027-03-01"), {}); const it = { ...buildToday({ plan, goal: null, sessions: [], person: p, day, index: 0 }).items[0], lo: 8, hi: 12 }, go = (s, h) => nextFor(it, { ...p, healed: h }, s, { programmeId: "foundations", key: "a", day });
+  assert.equal(go(log, {}).kg, 20); const back = go(log, healed(taps, day)); assert.equal(back.kg, 18); assert.match(back.why, /knee was sore/); assert.equal(go([...log, did("2027-01-18")], healed(taps, day)).kg, 20);
 });

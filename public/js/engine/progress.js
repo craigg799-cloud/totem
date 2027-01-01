@@ -9,6 +9,7 @@ import { daysBetween } from "../dates.js";
 export const workSets = (session, id) => session.sets.filter((s) => s.exerciseId === id && !["warmup", "backoff"].includes(s.kind));
 export const past = (id, sessions) => sessions.map((s) => ({ on: s.on, session: s, sets: workSets(s, id) })).filter((x) => x.sets.length);      // oldest first
 export const eased = (s) => !!(s.deload || s.roughDay);                      // lighter on purpose, so it says nothing about strength
+const SORE = { knee: "knee", lower_back: "back", shoulder: "shoulder", elbow: "elbow", wrist: "wrist", hip: "hip", ankle: "ankle", neck: "neck" };
 export const CALIBRATION = 2;                                                 // goes at a lift before its weight counts as found
 
 // What the three buttons mean, in reps left in hand. Anyone told to keep three or more in hand gets buttons that say so.
@@ -84,6 +85,7 @@ export function nextFor(item, p, sessions, where) {
   const since = where?.day ? daysBetween(last.on, where.day) : 0, lighter = (share) => roundDown(ex, st.kg * share, p.units);
   if (loaded && since >= 84) return { ...out({ kg: lighter(0.8), reps: item.lo, why: "It's been a while, so this is a lighter guess." }), goes: 0 };
   if (loaded && since >= 28) return out({ kg: lighter(0.9), reps: item.lo, why: "You haven't done this one for a month, so it starts a little lighter." });
+  if (loaded && !ex.start.bodyweight && ex.flags.some((f) => p.healed?.[f] >= last.on)) return out({ kg: lighter(0.9), reps: item.lo, why: `First one back since your ${SORE[ex.flags.find((f) => p.healed?.[f] >= last.on)]} was sore, so a touch lighter.` });
   return out(loaded ? { ...st, kg: roundDown(ex, st.kg, p.units) } : st);
 }
 

@@ -4,19 +4,21 @@ import { read as saved, readJSON, remove, writeJSON } from "../keys.js";
 import { all, keepForGood, put } from "../log.js";
 import { MUSCLES } from "../../shared/muscles.js";
 import { exercise } from "../data/exercises.js";
-import { swapsFor } from "../library.js";
+import { loadsJoint, swapsFor } from "../library.js";
 import { afterSet, backOff, easeOff, feelFrom, feels, nextFor } from "../engine/progress.js";
 import { loosen, rampsFor } from "../engine/ramp.js";
 import { attempt, bestOf, newBests } from "../engine/records.js";
 import { LIGHTER } from "../engine/readiness.js";
 import { dose as doseFor, isCompound } from "../engine/programmes.js";
 import { inWeek } from "../engine/today.js";
-import { stepDown, stepUp } from "../engine/loads.js";
+import { barIsFine, stepDown, stepUp } from "../engine/loads.js";
 import { buildOf, now } from "../state.js";
 import { hasMove, figure, move, paint, whenReady } from "../figure.js";
 import { buzz, chime, clock, left, ring, setRing, stayAwake } from "../timer.js";
 import { kgToLb, lbToKg, num, typed } from "../units.js";
 import { totemArt } from "../totem.js";
+import { JOINTS } from "./onboarding.js";
+import { addPain, stopToday } from "./ready.js";
 import { earned } from "./totem.js";
 import { dose, feelWord, load, secs, setLine } from "./words.js";
 addIcons({ flag: '<path d="M6 21V4M6 5h11l-2.500 4L17 13H6"/>' });
@@ -50,7 +52,7 @@ function render() {
     $("#main").innerHTML = `<div class="dots" role="img" aria-label="Move ${A.at + 1} of ${n}">${A.items.map((x, i) => `<i class="${x.log.length >= total(x) ? "on" : i === A.at ? "now" : ""}"></i>`).join("")}</div>
       ${figure("live-figure", `${ex.name}. ${ex.cues.join(" ")}`, "live")}<h1 tabindex="-1">${esc(ex.name)}</h1><div id="live-card"></div>
       <section class="how"><h3>How to do it</h3><ol class="steps">${ex.cues.map((c) => `<li>${esc(c)}</li>`).join("")}</ol><p class="quiet"><b>Feel it:</b> ${esc(ex.feel)}</p></section>
-      <div class="row"><button class="btn" data-act="live-swap">${icon("swap", 20)} Swap this move</button>${A.at < n - 1 || it.log.length ? `<button class="btn plain" data-act="live-skip">Leave it out</button>` : ""}</div>`;
+      <div class="row"><button class="btn" data-act="live-swap">${icon("swap", 20)} Swap it</button><button class="btn plain" data-act="live-hurt">This hurts</button></div>${A.at < n - 1 || it.log.length ? `<button class="text-btn" data-act="live-skip">Leave this one out</button>` : ""}`;
     const light = Object.fromEntries([...ex.muscles.helpers.map((m) => [m, 0.35]), ...ex.muscles.main.map((m) => [m, 1])]);
     whenReady("live-figure", (cv) => { mover = hasMove(it.id) ? move(cv, it.id, { build: buildOf(s.person), light }) : null; if (!mover) paint(cv, { build: buildOf(s.person), light, turn: MUSCLES.find((m) => m.id === ex.muscles.main[0])?.view === "back" ? 150 : -24 }); });
   }
@@ -124,9 +126,26 @@ function pickSwap() {
   const it = item(), s = now(), used = new Set(A.items.map((x) => x.id)), list = swapsFor(it.id, s.person).filter((e) => !used.has(e.id)).slice(0, 6);
   sheet(`<h2>Swap it for</h2><p class="quiet">These train the same muscles.</p>${list.map((e) => `<button class="pick-row" data-act="live-swap-to" data-id="${e.id}"><b>${esc(e.name)}</b><small>${"★".repeat(e.stars)} ${esc(e.feel)}</small></button>`).join("") || "<p>Nothing else fits your kit for this one.</p>"}`, { label: "Swap this move" });
 }
-function swapTo(id) {
-  const it = item(), s = now(), ex = exercise(id), fresh = doseFor({ sets: Math.max(1, it.sets - it.log.length), lo: it.type === "load" ? it.lo : 8, hi: it.type === "load" ? it.hi : 12, minRir: it.minRir }, ex, s.person), aimed = { ...fresh, target: nextFor(fresh, s.person, s.sessions, where()) }, next = asItem(A.deload || A.rough ? { ...easeOff(aimed, s.person, A.rough ? LIGHTER : {}), sets: fresh.sets } : aimed);
-  if (it.log.length) { stopAt(it); it.left = true; A.items.splice(A.at + 1, 0, next); A.at++; } else A.items[A.at] = next; A.rest = null; A.hold = null; held = null; closeSheet(); save(); render();
+// Puts another move in this one's place, keeping whatever sets were already done.
+function replace(i, id) {
+  const it = A.items[i], s = now(), ex = exercise(id), left = Math.max(1, total(it) - it.log.length), fresh = doseFor({ sets: left, lo: it.type === "load" ? it.lo : 8, hi: it.type === "load" ? it.hi : 12, minRir: it.minRir }, ex, s.person), aimed = { ...fresh, target: nextFor(fresh, s.person, s.sessions, where()) }, next = asItem(A.deload || A.rough ? { ...easeOff(aimed, s.person, A.rough ? LIGHTER : {}), sets: fresh.sets } : aimed);
+  if (!it.log.length) { A.items[i] = next; return i; } stopAt(it); it.left = true; A.items.splice(i + 1, 0, next); return i + 1;
+}
+function swapTo(id) { A.at = replace(A.at, id); A.rest = null; A.hold = null; held = null; closeSheet(); save(); drawn = ""; render(); }
+
+// Something hurts. This move changes now, and so does everything still to come that loads the same joint.
+function askHurt() {
+  const ex = exOf(item()), list = [...JOINTS].sort((a, b) => ex.flags.includes(b[0]) - ex.flags.includes(a[0]));
+  sheet(`<h2>Where does it hurt?</h2><p class="quiet">We'll change this move, and anything else today that loads it.</p><div class="chips">${list.map(([v, n]) => `<button class="btn small" data-act="hurt" data-v="${v}">${n}</button>`).join("")}</div><button class="btn plain wide" data-act="hurt-chest">Chest pain, or feeling faint</button><p class="quiet">A muscle working hard is fine. Sharp, pinching or getting worse isn't.</p>`, { label: "Where does it hurt?" });
+}
+function hurts(joint) {
+  addPain(joint); const s = now(), used = new Set(A.items.map((x) => x.id)), name = JOINTS.find(([v]) => v === joint)[1].toLowerCase(); let now1 = "";
+  for (let i = A.at; i < A.items.length; i++) {
+    const it = A.items[i]; if (it.log.length >= total(it) || (i !== A.at && !loadsJoint(exOf(it), [joint]))) continue;
+    const to = swapsFor(it.id, s.person).find((e) => !used.has(e.id) && e.pattern !== "mobility" && (s.person.tried?.has(e.id) || barIsFine(e, s.person, it.hi)));
+    if (to) { used.add(to.id); if (i === A.at) now1 = to.name; const at = replace(i, to.id); if (i === A.at) A.at = at; i = at; } else if (i === A.at) { if (it.log.length) stopAt(it); else if (A.items.length > 1) { A.items.splice(i, 1); if (A.at >= A.items.length) A.at--; i--; } } else { A.items.splice(i, 1); i--; }
+  }
+  A.rest = null; A.hold = null; held = null; closeSheet(); save(); drawn = ""; render(); toast(now1 ? `${now1} instead. Easy on your ${name}.` : `Left out. Easy on your ${name}.`);
 }
 function askEnd() {
   const sets = A.items.reduce((n, x) => n + x.log.length, 0);
@@ -166,6 +185,7 @@ on({
   "warm-done": () => { delete item().warm; save(); render(); }, "live-left": (d) => logSet(feelFrom(+d.v, item().minRir), Math.min(5, +d.v)),
   "live-step": (d) => { read(); const it = item(), ex = exOf(it), u = now().profile.units, by = +d.by; if (d.f === "live-kg") it.kg = by > 0 ? stepUp(ex, it.kg || 0, u) : stepDown(ex, it.kg || 0, u); else if (it.type === "time") held = Math.max(0, (held ?? it.reps) + by * 5); else it.reps = Math.max(0, it.reps + by); save(); card(now(), it, ex); },
   "live-undo": () => { const it = item(); if (!it.log.length && A.at) A.at--; item().log.pop(); item().clean = null; for (const x of item().log) delete x.clean; A.rest = null; held = null; save(); drawn = ""; render(); },
+  "live-hurt": askHurt, hurt: (d) => hurts(d.v), "hurt-chest": () => { closeSheet(); stopToday(); const any = A.items.some((x) => x.log.length); any ? finish() : leave(); goHome(); },
   "live-swap": pickSwap, "live-swap-to": (d) => swapTo(d.id), "live-skip": () => { const it = item(); if (it.log.length) { stopAt(it); if (phase() === "clean") { A.rest = null; save(); return render(); } return onward(); } A.items.splice(A.at, 1); if (A.at >= A.items.length) A.at = A.items.length - 1; A.rest = null; if (A.items.every((x) => x.log.length >= total(x))) return finish(); save(); drawn = ""; render(); },
   "rest-skip": () => { A.rest = null; save(); render(); }, "rest-by": (d) => { A.rest.end += +d.s * 1000; A.rest.total = Math.max(A.rest.total + +d.s, 1); save(); },
   "hold-start": () => { read(); held = null; const it = item(); A.hold = { total: it.reps, start: Date.now(), end: Date.now() + it.reps * 1000 }; save(); render(); }, "hold-stop": () => { held = Math.max(1, Math.round((Date.now() - A.hold.start) / 1000)); A.hold = null; save(); render(); },

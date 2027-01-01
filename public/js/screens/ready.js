@@ -31,6 +31,9 @@ function pain() {
   sheet(`<h2>What hurts?</h2><p class="quiet">Just for today. We'll swap the lifts that load it.</p><div class="picks slim">${JOINTS.map(([v, n]) => `<label class="pick"><input type="checkbox" name="pain" value="${v}"${have.includes(v) ? " checked" : ""}><span>${n}</span></label>`).join("")}</div><button class="btn gold wide" data-act="ready-pain-save">Save</button><button class="btn plain wide" data-act="ready-chest">Chest pain, or feeling faint</button><p class="quiet">If it's sharp, swollen, or won't take your weight, leave it alone today and see your GP or a physio.</p>`, { label: "What hurts?", kind: "tall" });
 }
 const four = () => { const r = all("readiness").find((x) => x.on === today()); return r ? {} : { sleep: 3, energy: 3, soreness: 3, stress: 3 }; };
+// Called from a session: this joint hurts today.
+export const addPain = (joint) => save({ ...four(), pain: [...new Set([...(get("readiness", today())?.pain || []), joint])] });
+export const stopToday = () => save({ ...four(), chest: true });
 on({
   "ready-tap": (d) => { got[d.k] = +d.v; if (ASK.every(([k]) => got[k])) { const o = got; got = {}; again = false; save({ ...o, asPlanned: false }); } else changed(); },
   "ready-again": () => { got = {}; again = true; changed(); }, "ready-full": () => save({ asPlanned: !get("readiness", today())?.asPlanned }), "ready-pain": pain,
