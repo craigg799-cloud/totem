@@ -15,6 +15,7 @@ import { barIsFine, stepDown, stepUp } from "../engine/loads.js";
 import { buildOf, now } from "../state.js";
 import { hasMove, figure, move, paint, whenReady } from "../figure.js";
 import { buzz, chime, clock, left, ring, setRing, stayAwake } from "../timer.js";
+import { keepRest, restOf, skipped } from "../rest.js";
 import { kgToLb, lbToKg, num, typed } from "../units.js";
 import { totemArt } from "../totem.js";
 import { JOINTS } from "./onboarding.js";
@@ -30,11 +31,12 @@ export const reloadActive = () => { A = readJSON("active") || null; };
 export const onLeave = (fn) => { goHome = fn; };
 
 const where = () => ({ programmeId: A.programmeId, key: A.key, day: A.day });
-const asItem = (it) => ({ id: it.id, type: it.type, sets: it.sets, lo: it.lo, hi: it.hi, minRir: it.minRir, rest: it.rest, kg: it.target.kg, reps: it.target.reps, goes: it.target.goes, why: it.target.why, log: [], clean: null, ...(it.back ? { back: it.back } : {}), ...(it.skill ? { skill: true } : {}) });
+const asItem = (it) => ({ id: it.id, type: it.type, sets: it.sets, lo: it.lo, hi: it.hi, minRir: it.minRir, rest: restOf(it, A?.express), kg: it.target.kg, reps: it.target.reps, goes: it.target.goes, why: it.target.why, log: [], clean: null, ...(it.back ? { back: it.back } : {}), ...(it.skill ? { skill: true } : {}) });
+const resting = (it) => ({ id: it.id, total: it.rest, end: Date.now() + it.rest * 1000 });
 const asks = (it) => isCompound(exOf(it)) || !!it.skill;                       // the big lifts and the skill steps get "Was it clean?"
 const total = (it) => it.sets + (it.back?.sets || 0) + (it.shot ? 1 : 0), backing = (it) => !!it.back && it.log.length >= it.sets && it.log.length < it.sets + it.back.sets;      // shot: one go at a best, after the planned sets
 export function begin(today) {
-  A = { key: today.key, name: today.name, programmeId: today.programmeId, express: !!today.express, deload: !!today.deload, rough: !!today.rough, back: !!today.back, readiness: now().ready?.score ?? null, day: now().day, startedAt: Date.now(), at: 0, items: today.items.map(asItem), rest: null };
+  A = { key: today.key, name: today.name, programmeId: today.programmeId, express: !!today.express, deload: !!today.deload, rough: !!today.rough, back: !!today.back, readiness: now().ready?.score ?? null, day: now().day, startedAt: Date.now(), at: 0, items: [], rest: null }; A.items = today.items.map(asItem);
   rampsFor(today.items, now().person, A.express).forEach((w, i) => { if (w.length) A.items[i].warm = w; }); A.loosen = A.express ? [] : loosen(today.items[0]?.ex, now().person).map((e) => e.id); if (A.loosen.length) A.items[0].warm ||= [];
   held = null; save(); open();
 }
@@ -108,17 +110,17 @@ function read() {                                                              /
 function logSet(feel, leftOver) {
   read(); const it = item(), ex = exOf(it), s = now(), back = backing(it), set = { exerciseId: it.id, kind: back ? "backoff" : it.back || it.shot ? "top" : "work", feel, rir: leftOver ?? feels(it.minRir)[feel].rir, at: Date.now(), ...(ex.start ? { kg: it.kg || 0 } : {}), ...(it.type === "time" ? { seconds: held ?? it.reps } : { reps: it.reps }) };
   it.log.push(set); held = null; buzz(30);
-  if (backing(it) && !back) { Object.assign(it, backOff({ ...it, ex }, it.kg || 0, s.profile.units), { note: "Lighter now. Same clean reps." }); A.rest = { total: it.rest, end: Date.now() + it.rest * 1000 }; save(); return render(); }
+  if (backing(it) && !back) { Object.assign(it, backOff({ ...it, ex }, it.kg || 0, s.profile.units), { note: "Lighter now. Same clean reps." }); A.rest = resting(it); save(); return render(); }
   if (it.log.length < total(it)) {
     Object.assign(it, afterSet({ ...it, ex }, it, feel, it.goes, s.profile.units, A.deload || A.rough));
-    A.rest = { total: it.rest, end: Date.now() + it.rest * 1000 }; save(); return render();
+    A.rest = resting(it); save(); return render();
   }
   if (asks(it)) { save(); return render(); }
   onward();
 }
 function onward() {                                                            // to the next move that still has sets to do, or to the end
   const it = item(), i = A.items.findIndex((x, k) => k !== A.at && x.log.length < total(x) && k > A.at), j = i < 0 ? A.items.findIndex((x) => x.log.length < total(x)) : i; held = null; A.hold = null;
-  if (j < 0) return finish(); A.at = j; A.rest = it.log.length && !item().warm ? { total: it.rest, end: Date.now() + it.rest * 1000 } : null; save(); render(); scrollTo(0, 0);
+  if (j < 0) return finish(); A.at = j; A.rest = it.log.length && !item().warm ? resting(it) : null; save(); render(); scrollTo(0, 0);
 }
 // Leaving a move early keeps what's been done and drops the rest of it.
 const stopAt = (it) => { it.sets = it.log.length; delete it.back; delete it.shot; delete it.offer; };
@@ -181,13 +183,15 @@ on({
     const best = bestOf(it.id, [{ on: A.day, sets: it.log }]); if (was && best && best.worth > was.worth * 1.001) { it.best = true; toast(`New best. ${setLine(best, ex, s.profile.units)}.`); buzz([40, 60, 80]); }
     const shot = !it.shot && !A.shot && !it.best && !A.deload && !A.rough && !A.express && s.ready?.band === "go" ? attempt(ex, s.person, s.sessions, s.rules) : null; if (shot) { it.offer = shot; A.shot = true; save(); return render(); } onward();
   },
-  "shot": (d) => { const it = item(), o = it.offer; delete it.offer; if (d.v === "0") { save(); return onward(); } Object.assign(it, { shot: true, clean: null, kg: o.kg, reps: o.reps, note: "Brace, and make every rep the same." }); A.rest = { total: it.rest, end: Date.now() + it.rest * 1000 }; save(); render(); },
+  "shot": (d) => { const it = item(), o = it.offer; delete it.offer; if (d.v === "0") { save(); return onward(); } Object.assign(it, { shot: true, clean: null, kg: o.kg, reps: o.reps, note: "Brace, and make every rep the same." }); A.rest = resting(it); save(); render(); },
   "warm-done": () => { delete item().warm; save(); render(); }, "live-left": (d) => logSet(feelFrom(+d.v, item().minRir), Math.min(5, +d.v)),
   "live-step": (d) => { read(); const it = item(), ex = exOf(it), u = now().profile.units, by = +d.by; if (d.f === "live-kg") it.kg = by > 0 ? stepUp(ex, it.kg || 0, u) : stepDown(ex, it.kg || 0, u); else if (it.type === "time") held = Math.max(0, (held ?? it.reps) + by * 5); else it.reps = Math.max(0, it.reps + by); save(); card(now(), it, ex); },
   "live-undo": () => { const it = item(); if (!it.log.length && A.at) A.at--; item().log.pop(); item().clean = null; for (const x of item().log) delete x.clean; A.rest = null; held = null; save(); drawn = ""; render(); },
   "live-hurt": askHurt, hurt: (d) => hurts(d.v), "hurt-chest": () => { closeSheet(); stopToday(); const any = A.items.some((x) => x.log.length); any ? finish() : leave(); goHome(); },
   "live-swap": pickSwap, "live-swap-to": (d) => swapTo(d.id), "live-skip": () => { const it = item(); if (it.log.length) { stopAt(it); if (phase() === "clean") { A.rest = null; save(); return render(); } return onward(); } A.items.splice(A.at, 1); if (A.at >= A.items.length) A.at = A.items.length - 1; A.rest = null; if (A.items.every((x) => x.log.length >= total(x))) return finish(); save(); drawn = ""; render(); },
-  "rest-skip": () => { A.rest = null; save(); render(); }, "rest-by": (d) => { A.rest.end += +d.s * 1000; A.rest.total = Math.max(A.rest.total + +d.s, 1); save(); },
+  "rest-skip": () => { const r = skipped(A.cut || 0, { total: A.rest.total, left: left(A.rest.end) }); A.cut = r.run; A.rest = null; save(); render(); if (r.say) toast("Rest is part of the lift. Heavy sets go better with the full break."); },
+  // the change is for the lift they're resting from, and it's remembered for next time
+  "rest-by": (d) => { const it = A.items.find((x) => x.id === A.rest.id) || item(), was = it.rest; it.rest = A.express ? Math.max(15, was + +d.s) : keepRest(it, +d.s); A.rest.end += (it.rest - was) * 1000; A.rest.total = Math.max(A.rest.total + it.rest - was, 1); save(); },
   "hold-start": () => { read(); held = null; const it = item(); A.hold = { total: it.reps, start: Date.now(), end: Date.now() + it.reps * 1000 }; save(); render(); }, "hold-stop": () => { held = Math.max(1, Math.round((Date.now() - A.hold.start) / 1000)); A.hold = null; save(); render(); },
 });
 onChange({ "live-warm": (f, kind) => { if (kind === "change") { item().warm[+f.dataset.i].done = f.checked; save(); } }, "live-field": (f, kind) => { if (kind === "change") { read(); save(); } } });

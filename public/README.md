@@ -60,6 +60,7 @@ Phones keep saved data per address, so people on the old one have to bring their
 - `js/onboarding.js`: the questions in order and what saving each one does. `js/screens/onboarding.js` has the screens
 - `js/result.js`: the words on the result screen
 - `js/chart.js`: the one line chart
+- `js/rest.js`: rest times someone has changed, kept for each exercise. `js/data/lines.js`: the sixty daily lines
 - `js/figure.js`: draws the bronze figure. `js/units.js`: pounds, feet and inches, on screen only
 - `js/screens/potential.js`: "Your body, your potential" on Progress. `js/engine/physique.js` works out the body at each stop on the slider, and `js/body.js` reshapes the figure to match, from the blends in `body/`. `tools/make_shapes.py` made those from MakeHuman's CC0 body targets. The build doesn't run it
 - `js/backup.js`: the backup file, and a restore that can be undone. `js/screens/backup.js` has its sheets
