@@ -12,8 +12,9 @@ function line(d) {
   const [main, small] = d.kind === "done" ? [d.sessions.at(-1).title || "Done", "Done"] : d.kind === "away" ? [AWAY[d.why], "Your plan waits"] : d.kind === "train" ? [d.name, d.short === "night" ? "20 minutes, after your night shift" : d.short ? "20 minutes" : `About ${d.minutes} minutes`] : ["Rest", d.why === "busy" ? "You've got a lot on" : ""];
   return { main, small: [small, shift].filter(Boolean).join(" · ") };
 }
-export function daysSection(s) {
-  return `<section><h2>Your next seven days</h2><p class="quiet">Tap a day to change it. Nothing is ever doubled up.</p><div class="days">${nextDays(s).map((d) => { const l = line(d); return `<button class="line-row day-row ${d.kind}" data-act="day-open" data-day="${d.day}"${d.kind === "done" ? " disabled" : ""}><span class="day-name">${label(d.day, s.day)}</span><span><b>${esc(l.main)}</b>${l.small ? `<small>${esc(l.small)}</small>` : ""}</span>${icon(d.kind === "done" ? "tick" : "next", 20)}</button>`; }).join("")}</div></section>`;
+// minutes: how long today really takes, easy weeks and short days included.
+export function daysSection(s, minutes) {
+  return `<section><h2>Your next seven days</h2><p class="quiet">Tap a day to change it. Nothing is ever doubled up.</p><div class="days">${nextDays(s).map((d) => { const l = line(d.day === s.day && d.kind === "train" && minutes ? { ...d, minutes, short: undefined } : d); return `<button class="line-row day-row ${d.kind}" data-act="day-open" data-day="${d.day}"${d.kind === "done" ? " disabled" : ""}><span class="day-name">${label(d.day, s.day)}</span><span><b>${esc(l.main)}</b>${l.small ? `<small>${esc(l.small)}</small>` : ""}</span>${icon(d.kind === "done" ? "tick" : "next", 20)}</button>`; }).join("")}</div></section>`;
 }
 
 function open(day) {
