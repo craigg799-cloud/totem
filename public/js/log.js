@@ -9,7 +9,7 @@ export const STORES = {
   sessions: "totem:session", measurements: "totem:measurement", readiness: "totem:readiness", dayLogs: "totem:dayLog", scans: "totem:scan",
   postureTests: "totem:postureTest", checkIns: "totem:checkIn", checklists: "totem:checklist", mealPlans: "totem:mealPlan", shoppingLists: "totem:shoppingList",
 };
-const NAMES = Object.keys(STORES), DB_VERSION = 1;
+const NAMES = Object.keys(STORES), KEEP = "keep", DB_VERSION = 1;     // "keep" holds the copy made just before a restore
 const memory = Object.fromEntries(NAMES.map((n) => [n, new Map()]));
 let db = null, queue = [], flushing = null, listeners = [];
 const known = (store) => { if (!STORES[store]) throw new Error("No store called " + store); };
@@ -20,7 +20,7 @@ function openDatabase() {
   return new Promise((yes, no) => {
     if (!globalThis.indexedDB) return no(new Error("no database"));
     const req = indexedDB.open(DB_NAME, DB_VERSION), late = setTimeout(() => no(new Error("the database didn't open")), 6000);
-    req.onupgradeneeded = () => { for (const n of NAMES) if (!req.result.objectStoreNames.contains(n)) req.result.createObjectStore(n, { keyPath: "id" }); };
+    req.onupgradeneeded = () => { for (const n of [...NAMES, KEEP]) if (!req.result.objectStoreNames.contains(n)) req.result.createObjectStore(n, { keyPath: "id" }); };
     req.onsuccess = () => { clearTimeout(late); req.result.onversionchange = () => { req.result.close(); db = null; }; yes(req.result); };
     req.onerror = () => { clearTimeout(late); no(req.error); };
   });
@@ -81,9 +81,28 @@ export async function keepForGood() { try { return (await navigator.storage.pers
 export const onOtherCopy = (fn) => listeners.push(fn);
 globalThis.addEventListener?.("storage", async (e) => { if (e.key === PREFIX + "stamp" && db && !queue.length) { await loadAll().catch(() => {}); listeners.forEach((fn) => fn()); } });
 
-// Takes the whole log away. Only "Delete everything" and restoring a backup call this.
-export async function wipeLog() {
-  queue = []; remove("queue"); for (const n of NAMES) memory[n].clear();
-  try { await flushing; } catch (e) {}
-  if (db) { const tx = db.transaction(NAMES, "readwrite"); for (const n of NAMES) tx.objectStore(n).clear(); await new Promise((yes, no) => { tx.oncomplete = yes; tx.onerror = () => no(tx.error); }); }
+// Swaps the whole log for another one, all or nothing. If the write fails, what was there stays there.
+// Only "Delete everything" and restoring a backup use this.
+export async function replaceLog(lists = {}) {
+  await flush(); const next = Object.fromEntries(NAMES.map((n) => [n, (lists[n] || []).filter((r) => !problems(STORES[n], r).length)]));
+  if (db) await new Promise((yes, no) => {
+    const tx = db.transaction(NAMES, "readwrite", { durability: "strict" });
+    for (const n of NAMES) { const box = tx.objectStore(n); box.clear(); for (const r of next[n]) box.put(r); }
+    tx.oncomplete = yes; tx.onabort = tx.onerror = () => no(tx.error);
+  });
+  queue = db ? [] : NAMES.flatMap((n) => next[n].map((r) => ({ store: n, id: r.id, record: r })));
+  if (!saveQueue()) throw new Error("no room");
+  for (const n of NAMES) memory[n] = new Map(next[n].map((r) => [r.id, r]));
+  write("stamp", String(Date.now()));
+}
+export const wipeLog = () => replaceLog({});
+
+// One spare box, used for the copy made just before a restore.
+export async function keepCopy(text) {
+  if (!db) return write("undo", text);
+  try { const tx = db.transaction(KEEP, "readwrite"), box = tx.objectStore(KEEP); text === null ? box.delete("undo") : box.put({ id: "undo", text }); await new Promise((yes, no) => { tx.oncomplete = yes; tx.onabort = tx.onerror = () => no(tx.error); }); return true; } catch (e) { return false; }
+}
+export async function keptCopy() {
+  if (!db) return readJSON("undo") ? JSON.stringify(readJSON("undo")) : null;
+  try { return (await wait(db.transaction(KEEP, "readonly").objectStore(KEEP).get("undo")))?.text || null; } catch (e) { return null; }
 }
