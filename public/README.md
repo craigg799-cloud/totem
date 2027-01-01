@@ -43,7 +43,7 @@ Phones keep saved data per address, so people on the old one have to bring their
 
 - `js/settings.js`: address, name, Plus switches
 - `js/profile.js`: the profile and goal. `js/schemas.js` says what a record must look like, `js/schema.js` checks it
-- `js/log.js`: sessions, weigh-ins, taps and check-ins, in IndexedDB. Each save goes through a small queue first, so a crash can't lose it
+- `js/log.js`: sessions, weigh-ins, taps and check-ins, in IndexedDB. Each save goes through a small queue first, so a crash can't lose it. If a phone is slow to open the database, the app starts anyway and the log arrives when it does
 - `js/engine/`: the engine, in small files with no screens in them. `person.js` puts what's saved into one "person", `numbers.js` does body-fat, category and food targets, `goal.js` decides how to eat and holds every safety stop, `strength.js` has the strength lines
 - `js/engine/weight.js`: the weekly weight check, and what it does to calories. `js/engine/flags.js`: red flags and their words. `js/care.js` looks for them after anything that could raise one, and puts food back up when it should
 - `js/data/skills.js`: the five skill trees. `js/engine/skills.js` has the pass rule and the short practices, and `js/screens/skills.js` the ladders. Skill moves marked `still` in the library have no moving figure yet

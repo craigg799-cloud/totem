@@ -1,7 +1,7 @@
 // Starts the public app and moves between screens. Each job adds its screens here.
 import { $, addIcons, closeSheet, icon, on, toast } from "./ui.js";
 import { read, write } from "./keys.js";
-import { openLog, onOtherCopy } from "./log.js";
+import { catchingUp, openLog, onOtherCopy } from "./log.js";
 import { SETTINGS } from "./settings.js";
 import { isDone } from "./onboarding.js";
 import { afterRestore } from "./screens/backup.js";
@@ -42,7 +42,7 @@ addEventListener("popstate", (e) => { if (isDone() && !document.querySelector(".
 
 settings.applyLook();
 const { where } = await openLog();                          // finishes any write that was cut short last time
-if (where === "queue") setTimeout(() => toast("This browser is short on storage. Save a backup after you train."), 800);
+if (where === "queue") setTimeout(() => toast(catchingUp() ? "Still opening your log. Give it a moment." : "This browser is short on storage. Save a backup after you train."), 800);
 for (const s of Object.values(SCREENS)) s.onRefresh?.(show);
 afterRestore(() => { reloadActive(); settings.applyLook(); fresh(); }); onFinish(() => go("today")); onLeave(() => go("today")); onDone(() => go("today")); onOtherCopy(() => document.body.classList.contains("is-home") && show());
 if (location.search) { history.replaceState({ tab }, "", location.pathname); if (tab !== "settings" && isDone()) write("tab", tab); }

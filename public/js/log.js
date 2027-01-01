@@ -16,15 +16,22 @@ const known = (store) => { if (!STORES[store]) throw new Error("No store called 
 const when = (r) => r.on || r.weekOf || "";
 
 const wait = (req) => new Promise((yes, no) => { req.onsuccess = () => yes(req.result); req.onerror = () => no(req.error); });
+const PATIENCE = 6000, AGAIN = [2000, 10000, 60000];        // how long the app waits before it starts without the database, and when it has another go after an error
 function openDatabase() {
   return new Promise((yes, no) => {
     if (!globalThis.indexedDB) return no(new Error("no database"));
-    const req = indexedDB.open(DB_NAME, DB_VERSION), late = setTimeout(() => no(new Error("the database didn't open")), 6000);
+    let gone = false; const req = indexedDB.open(DB_NAME, DB_VERSION), late = setTimeout(() => { gone = true; no(new Error("the database is slow to open")); }, PATIENCE);
     req.onupgradeneeded = () => { for (const n of [...NAMES, KEEP]) if (!req.result.objectStoreNames.contains(n)) req.result.createObjectStore(n, { keyPath: "id" }); };
-    req.onsuccess = () => { clearTimeout(late); req.result.onversionchange = () => { req.result.close(); db = null; }; yes(req.result); };
-    req.onerror = () => { clearTimeout(late); no(req.error); };
+    req.onsuccess = () => { clearTimeout(late); req.result.onversionchange = () => { req.result.close(); db = null; }; gone ? arrived(req.result) : yes(req.result); };
+    req.onerror = () => { clearTimeout(late); no(req.error || new Error("the database didn't open")); if (!gone) retry(); };
   });
 }
+
+// A busy phone can take a while, or fail once. The app starts anyway, with whatever's in the queue, and the whole log turns up as soon as the database does.
+async function arrived(found) { if (db) return found.close(); db = found; await loadAll().catch(() => {}); await flush(); tries = 0; write("stamp", String(Date.now())); listeners.forEach((fn) => fn()); }
+let tries = 0; const retry = () => { const wait = AGAIN[tries++]; if (wait) setTimeout(() => { if (!db) openDatabase().then(arrived, () => {}); }, wait); };
+// true while the log on screen might not be all of it
+export const catchingUp = () => !db && !!globalThis.indexedDB;
 
 async function loadAll() {
   const fresh = {};
