@@ -142,3 +142,209 @@ add({
     "summedAtKg": { "$ref": "totem:record#/$defs/amount" }
   }
 });
+
+add({
+  "$id": "totem:measurement",
+  "allOf": [{ "$ref": "totem:record" }],
+  "required": ["on"],
+  "properties": {
+    "on": { "$ref": "totem:record#/$defs/day" },
+    "weightKg": { "type": "number", "minimum": 30, "maximum": 300 },
+    "tapeCm": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "waist": { "type": "number" }, "neck": { "type": "number" }, "hips": { "type": "number" }, "chest": { "type": "number" }, "shoulders": { "type": "number" },
+        "armL": { "type": "number" }, "armR": { "type": "number" }, "thighL": { "type": "number" }, "thighR": { "type": "number" }
+      }
+    }
+  }
+});
+
+add({
+  "$id": "totem:session",
+  "allOf": [{ "$ref": "totem:record" }],
+  "required": ["on", "programmeId", "sessionKey", "sets"],
+  "properties": {
+    "on": { "$ref": "totem:record#/$defs/day" },
+    "programmeId": { "type": "string" },
+    "sessionKey": { "type": "string" },
+    "title": { "type": "string", "maxLength": 60, "description": "The name it had that day, so old sessions still read right" },
+    "minutes": { "type": "integer", "minimum": 0 },
+    "express": { "type": "boolean", "description": "A 10 to 20 minute version. Counts the same" },
+    "deload": { "type": "boolean" },
+    "startedAt": { "type": "integer" },
+    "readiness": { "type": ["integer", "null"], "minimum": 0, "maximum": 100 },
+    "roughDay": { "type": "boolean" },
+    "sets": {
+      "type": "array",
+      "items": {
+        "type": "object", "required": ["exerciseId", "kind"],
+        "properties": {
+          "exerciseId": { "type": "string" }, "kind": { "enum": ["warmup", "top", "backoff", "work", "skill"] },
+          "kg": { "type": "number" }, "reps": { "type": "integer" }, "seconds": { "type": "integer" },
+          "rir": { "type": "integer", "minimum": 0, "maximum": 5 }, "feel": { "enum": ["light", "spot", "heavy"] },
+          "fullRange": { "type": "boolean" }, "clean": { "type": "boolean" }, "at": { "type": "integer" }
+        }
+      }
+    }
+  }
+});
+
+add({
+  "$id": "totem:readiness",
+  "allOf": [{ "$ref": "totem:record" }],
+  "required": ["on", "sleep", "energy", "soreness", "stress"],
+  "properties": {
+    "on": { "$ref": "totem:record#/$defs/day" },
+    "sleep": { "$ref": "totem:record#/$defs/tap" }, "energy": { "$ref": "totem:record#/$defs/tap" },
+    "soreness": { "$ref": "totem:record#/$defs/tap" }, "stress": { "$ref": "totem:record#/$defs/tap" },
+    "pain": { "type": "array", "items": { "$ref": "totem:record#/$defs/joint" } }
+  }
+});
+
+add({
+  "$id": "totem:dayLog",
+  "allOf": [{ "$ref": "totem:record" }],
+  "required": ["on"],
+  "properties": {
+    "on": { "$ref": "totem:record#/$defs/day" },
+    "eaten": { "$ref": "totem:record#/$defs/macros" },
+    "complete": { "type": "boolean", "description": "The user said the food log is finished for the day" },
+    "steps": { "type": "integer", "minimum": 0 },
+    "habits": { "type": "object", "additionalProperties": { "type": "boolean" } },
+    "away": { "enum": ["ill", "holiday", "offgrid"] }
+  }
+});
+
+add({
+  "$id": "totem:scan",
+  "description": "Numbers only. Nothing else is allowed in here.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "version", "source", "on", "engine", "takes", "measures"],
+  "properties": {
+    "id": { "type": "string", "maxLength": 40 },
+    "version": { "type": "integer" },
+    "source": { "$ref": "totem:record#/properties/source" },
+    "on": { "$ref": "totem:record#/$defs/day" },
+    "engine": { "type": "string", "maxLength": 40 },
+    "takes": { "type": "integer", "minimum": 1, "maximum": 6 },
+    "measures": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "shoulderTiltDeg": { "$ref": "#/$defs/reading" }, "hipTiltDeg": { "$ref": "#/$defs/reading" }, "headForwardDeg": { "$ref": "#/$defs/reading" },
+        "shouldersForwardPct": { "$ref": "#/$defs/reading" }, "pelvicTiltDeg": { "$ref": "#/$defs/reading" }, "kneeGapRatio": { "$ref": "#/$defs/reading" },
+        "handHeightGapPct": { "$ref": "#/$defs/reading" }, "shoulderWaistOutline": { "$ref": "#/$defs/reading" }
+      }
+    }
+  },
+  "$defs": {
+    "reading": {
+      "type": "object", "additionalProperties": false, "required": ["value", "spread", "trust"],
+      "properties": { "value": { "type": "number" }, "spread": { "type": "number", "minimum": 0 }, "trust": { "enum": ["good", "fair", "low"] } }
+    }
+  }
+});
+
+add({
+  "$id": "totem:postureTest",
+  "allOf": [{ "$ref": "totem:record" }],
+  "required": ["on", "test", "score"],
+  "properties": {
+    "on": { "$ref": "totem:record#/$defs/day" },
+    "test": { "enum": ["wall_angel", "overhead_squat", "toe_touch", "rotation", "knee_to_wall", "balance"] },
+    "left": { "type": "number" }, "right": { "type": "number" }, "value": { "type": "number" },
+    "unit": { "enum": ["cm", "deg", "s", "none"] },
+    "score": { "type": "integer", "minimum": 0, "maximum": 3 }
+  }
+});
+
+add({
+  "$id": "totem:checkIn",
+  "allOf": [{ "$ref": "totem:record" }],
+  "required": ["weekOf", "sessions", "energy"],
+  "properties": {
+    "weekOf": { "$ref": "totem:record#/$defs/day" },
+    "averageKg": { "type": ["number", "null"] },
+    "trendPctPerWeek": { "type": ["number", "null"] },
+    "sessions": { "type": "object", "required": ["done", "planned"], "properties": { "done": { "type": "integer" }, "planned": { "type": "integer" } } },
+    "readinessAverage": { "type": ["integer", "null"] },
+    "liftsDown": { "type": "boolean" },
+    "off": { "type": "array", "items": { "enum": ["dizzy", "period", "eating", "pain"] } },
+    "energy": { "type": "object", "required": ["before", "after", "why"], "properties": { "before": { "type": ["number", "null"] }, "after": { "type": ["number", "null"] }, "why": { "type": "string" }, "flag": { "type": ["string", "null"] } } },
+    "redFlags": { "$ref": "totem:record#/$defs/ids" }
+  }
+});
+
+add({
+  "$id": "totem:checklist",
+  "allOf": [{ "$ref": "totem:record" }],
+  "required": ["weekOf", "items"],
+  "properties": {
+    "weekOf": { "$ref": "totem:record#/$defs/day" },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object", "required": ["id", "kind", "text", "done"],
+        "properties": {
+          "id": { "type": "string" },
+          "kind": { "enum": ["session", "food", "supplement", "habit", "move", "stretch"] },
+          "text": { "type": "string" },
+          "why": { "type": "string" },
+          "swaps": { "type": "array", "maxItems": 3, "items": { "type": "object", "properties": { "label": { "type": "string" }, "sessionKey": { "type": "string" } } } },
+          "done": { "type": "boolean" }
+        }
+      }
+    }
+  }
+});
+
+add({
+  "$id": "totem:mealPlan",
+  "allOf": [{ "$ref": "totem:record" }],
+  "required": ["weekOf", "days"],
+  "properties": {
+    "weekOf": { "$ref": "totem:record#/$defs/day" },
+    "days": {
+      "type": "array", "minItems": 7, "maxItems": 7,
+      "items": {
+        "type": "object", "required": ["on", "meals"],
+        "properties": {
+          "on": { "$ref": "totem:record#/$defs/day" },
+          "meals": {
+            "type": "array",
+            "items": {
+              "type": "object", "required": ["slot", "recipeId", "portioning", "scale"],
+              "properties": { "slot": { "type": "string" }, "at": { "$ref": "totem:record#/$defs/time" }, "recipeId": { "type": "string" }, "portioning": { "enum": ["healthy", "build", "lean"] }, "scale": { "type": "number", "minimum": 0.8, "maximum": 1.3 }, "leftover": { "type": "boolean" }, "locked": { "type": "boolean" } }
+            }
+          },
+          "total": { "$ref": "totem:record#/$defs/macros" }
+        }
+      }
+    }
+  }
+});
+
+add({
+  "$id": "totem:shoppingList",
+  "allOf": [{ "$ref": "totem:record" }],
+  "required": ["weekOf", "items"],
+  "properties": {
+    "weekOf": { "$ref": "totem:record#/$defs/day" },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object", "required": ["label", "aisle", "ticked"],
+        "properties": {
+          "foodId": { "type": "string" }, "label": { "type": "string" }, "aisle": { "type": "string" },
+          "needGrams": { "type": "number" }, "packs": { "type": "array", "items": { "type": "object", "properties": { "label": { "type": "string" }, "count": { "type": "integer" } } } },
+          "pounds": { "type": "number" }, "ticked": { "type": "boolean" }, "typedByHand": { "type": "boolean" }
+        }
+      }
+    },
+    "totalPounds": { "type": "number" },
+    "pricesCheckedOn": { "$ref": "totem:record#/$defs/day" }
+  }
+});

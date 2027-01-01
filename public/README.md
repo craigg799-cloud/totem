@@ -41,6 +41,7 @@ Then put the address the host gives you in `public/js/settings.js`, as `address`
 
 - `js/settings.js`: address, name, Plus switches
 - `js/profile.js`: the profile and goal. `js/schemas.js` says what a record must look like, `js/schema.js` checks it
+- `js/log.js`: sessions, weigh-ins, taps and check-ins, in IndexedDB. Each save goes through a small queue first, so a crash can't lose it
 - `js/dates.js`, `js/keys.js`, `js/plus.js`: small helpers
 - `sw.js`: offline use. The build fills in the file list and version
-- `tests/`: run with Node, no browser needed
+- `tests/`: run with Node, no browser needed. `tests/browser/` needs Chrome and Playwright: each file says how to run it at the top of `kit.cjs`

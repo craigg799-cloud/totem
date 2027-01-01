@@ -1,0 +1,89 @@
+// The log: everything that grows. One database store for each kind of record, with a copy in memory so screens never wait.
+//
+// Saving is two steps. The record goes into a small queue in localStorage straight away, then into the database.
+// It leaves the queue only once the database says it's written. If the app dies in between, the next start finishes the job.
+import { DB_NAME, PREFIX, readJSON, writeJSON, write, remove } from "./keys.js";
+import { problems } from "./schema.js";
+
+export const STORES = {
+  sessions: "totem:session", measurements: "totem:measurement", readiness: "totem:readiness", dayLogs: "totem:dayLog", scans: "totem:scan",
+  postureTests: "totem:postureTest", checkIns: "totem:checkIn", checklists: "totem:checklist", mealPlans: "totem:mealPlan", shoppingLists: "totem:shoppingList",
+};
+const NAMES = Object.keys(STORES), DB_VERSION = 1;
+const memory = Object.fromEntries(NAMES.map((n) => [n, new Map()]));
+let db = null, queue = [], flushing = null, listeners = [];
+const known = (store) => { if (!STORES[store]) throw new Error("No store called " + store); };
+const when = (r) => r.on || r.weekOf || "";
+
+const wait = (req) => new Promise((yes, no) => { req.onsuccess = () => yes(req.result); req.onerror = () => no(req.error); });
+function openDatabase() {
+  return new Promise((yes, no) => {
+    if (!globalThis.indexedDB) return no(new Error("no database"));
+    const req = indexedDB.open(DB_NAME, DB_VERSION), late = setTimeout(() => no(new Error("the database didn't open")), 6000);
+    req.onupgradeneeded = () => { for (const n of NAMES) if (!req.result.objectStoreNames.contains(n)) req.result.createObjectStore(n, { keyPath: "id" }); };
+    req.onsuccess = () => { clearTimeout(late); req.result.onversionchange = () => { req.result.close(); db = null; }; yes(req.result); };
+    req.onerror = () => { clearTimeout(late); no(req.error); };
+  });
+}
+
+async function loadAll() {
+  const fresh = {};
+  if (db) { const tx = db.transaction(NAMES, "readonly"), lists = await Promise.all(NAMES.map((n) => wait(tx.objectStore(n).getAll()))); NAMES.forEach((n, i) => { fresh[n] = lists[i]; }); }
+  for (const n of NAMES) { memory[n].clear(); for (const r of fresh[n] || []) memory[n].set(r.id, r); }
+  for (const q of queue) q.record ? memory[q.store].set(q.id, q.record) : memory[q.store].delete(q.id);
+}
+
+// Opens the database, finishes anything left over from last time and reads it all into memory.
+// where: "phone" is normal. "queue" means the database wouldn't open and the log is living in localStorage for now.
+export async function openLog() {
+  const left = readJSON("queue"); queue = (Array.isArray(left) ? left : []).filter((q) => q && STORES[q.store] && q.id);
+  try { db = await openDatabase(); } catch (e) { db = null; }
+  await loadAll(); await flush();
+  return { where: db ? "phone" : "queue" };
+}
+
+const saveQueue = () => queue.length ? writeJSON("queue", queue) : (remove("queue"), true);
+// One write at a time, everything waiting in one go. A failed write stays in the queue and is tried again next time.
+export function flush() {
+  if (!db || !queue.length) return flushing || Promise.resolve();
+  flushing ||= (async () => {
+    while (db && queue.length) {
+      const batch = queue.slice();
+      try {
+        await new Promise((yes, no) => {
+          const tx = db.transaction([...new Set(batch.map((q) => q.store))], "readwrite", { durability: "strict" });
+          for (const q of batch) q.record ? tx.objectStore(q.store).put(q.record) : tx.objectStore(q.store).delete(q.id);
+          tx.oncomplete = yes; tx.onabort = tx.onerror = () => no(tx.error);
+        });
+      } catch (e) { break; }
+      queue = queue.slice(batch.length); saveQueue(); write("stamp", String(Date.now()));
+    }
+  })().finally(() => { flushing = null; });
+  return flushing;
+}
+
+function change(store, id, record) { queue.push({ store, id, record }); const kept = saveQueue(); flush(); return kept || !!db; }
+
+export function put(store, record) {
+  known(store); const bad = problems(STORES[store], record); if (bad.length) return { ok: false, problems: bad };
+  const copy = structuredClone(record); memory[store].set(copy.id, copy);
+  return change(store, copy.id, copy) ? { ok: true, problems: [] } : { ok: false, problems: [{ path: "", message: "This phone wouldn't save that. Its storage may be full or switched off." }] };
+}
+export function drop(store, id) { known(store); memory[store].delete(id); return change(store, id, null); }
+export const get = (store, id) => { known(store); return memory[store].get(id) || null; };
+export const all = (store) => { known(store); return [...memory[store].values()].sort((a, b) => when(a) < when(b) ? -1 : when(a) > when(b) ? 1 : a.id < b.id ? -1 : 1); };   // oldest first
+export const waiting = () => queue.length;
+
+// Ask the phone not to clear our data when space runs low. Browsers say yes more often once the app is on the home screen.
+export async function keepForGood() { try { return (await navigator.storage.persisted()) || (await navigator.storage.persist()); } catch (e) { return false; } }
+
+// If the app is open twice, the other copy reads the log again after this one saves.
+export const onOtherCopy = (fn) => listeners.push(fn);
+globalThis.addEventListener?.("storage", async (e) => { if (e.key === PREFIX + "stamp" && db && !queue.length) { await loadAll().catch(() => {}); listeners.forEach((fn) => fn()); } });
+
+// Takes the whole log away. Only "Delete everything" and restoring a backup call this.
+export async function wipeLog() {
+  queue = []; remove("queue"); for (const n of NAMES) memory[n].clear();
+  try { await flushing; } catch (e) {}
+  if (db) { const tx = db.transaction(NAMES, "readwrite"); for (const n of NAMES) tx.objectStore(n).clear(); await new Promise((yes, no) => { tx.oncomplete = yes; tx.onerror = () => no(tx.error); }); }
+}
