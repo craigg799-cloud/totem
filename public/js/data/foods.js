@@ -3,6 +3,8 @@
 // and where the code starts with us: from the American ones (USDA FoodData Central, SR Legacy). Allergens were typed in from general knowledge of UK products.
 // Nobody has checked them against labels yet: the public launch waits for that.
 export const SOURCE = { kind: "content", ref: "BLS 4.0 and USDA SR Legacy", checkedOn: "2027-01-01", reviewer: "someone with the labels in front of them, and a dietitian", checkedBy: "" };
+// The month somebody last checked shelf prices. Empty means never, so the shopping list shows no total.
+export const PRICED = "";
 // id | name | kind | contains | may contain | cost | one of them | packs | other words | kcal | protein | carbs | fat | fibre | salt | code. The key is in tools/foods.txt.
 export const TABLE = `
 [Meat and fish > Meat and poultry]
@@ -190,7 +192,7 @@ popcorn|Plain popping corn|p|||1||500||338|12|55.3|4.4|14.8|0.01|C533000
 [Fruit and veg > Potatoes]
 potato|Potatoes|p|||1|175 potato/potatoes|1000,2000||86|2|18.5|0.1|1.4|0.03|K120100
 new-potato|New potatoes|p|||1|45 new potato/new potatoes|750,1000|baby potatoes|86|2|18.5|0.1|1.4|0.03|K120100
-sweet-potato|Sweet potatoes|p|||1|200 sweet potato/sweet potatoes|750,1000||119|1.6|25.2|0.6|3.1|0.01|K420100
+sweet-potato|Sweet potatoes|p|||1|200 sweet potato/sweet potatoes|200=1 sweet potato,750,1000||119|1.6|25.2|0.6|3.1|0.01|K420100
 [Frozen > Potatoes]
 oven-chips|Oven chips|p||gl|1||900,1500|fries|123|2.2|20.2|3.2|2.3|0.05|K130200
 [Fruit and veg > Vegetables]
@@ -214,18 +216,18 @@ rocket|Rocket|p|||1||60,100|salad leaves|21|3.6|0|0.4|1.7|0.07|G130100
 cucumber|Cucumber|p|||1|350 cucumber/cucumbers|350=1 cucumber|salad|17|1.1|2|0.2|0.9|0.01|G520100
 tomato|Tomatoes|p|||1|85 tomato/tomatoes|510=6 tomatoes|salad|22|0.9|3.2|0.1|1.3|0.01|G561100
 cherry-tomato|Cherry tomatoes|p|||1|15 cherry tomato/cherry tomatoes|250,500|salad tomatoes|22|0.9|3.2|0.1|1.3|0.01|G561100
-pepper|Peppers|p|||1|150 pepper/peppers|450=3 peppers|capsicum|36|1|6.2|0.2|2.2|0|G543100
-onion|Onions|p|||1|150 onion/onions|1000||34|1.2|6|0.1|1.4|0.02|G480100
-red-onion|Red onions|p|||1|130 red onion/red onions|390=3 red onions|onion|34|1.2|6|0.1|1.4|0.02|G480100
+pepper|Peppers|p|||1|150 pepper/peppers|150=1 pepper,450=3 peppers|capsicum|36|1|6.2|0.2|2.2|0|G543100
+onion|Onions|p|||1|150 onion/onions|150=1 onion,1000||34|1.2|6|0.1|1.4|0.02|G480100
+red-onion|Red onions|p|||1|130 red onion/red onions|130=1 red onion,390=3 red onions|onion|34|1.2|6|0.1|1.4|0.02|G480100
 shallot|Shallots|p|||1|25 shallot/shallots|400|onion|33|2|3.2|0.1|5.4|0.03|G485100
 spring-onion|Spring onions|p|||1|15 spring onion/spring onions|100=1 bunch|onion|27|1.9|3|0.2|2.6|0.03|G482100
-leek|Leeks|p|||1|150 leek/leeks|450=3 leeks||36|2.1|5|0.2|2.2|0|G470100
+leek|Leeks|p|||1|150 leek/leeks|150=1 leek,450=3 leeks||36|2.1|5|0.2|2.2|0|G470100
 garlic|Garlic|p|||1|4 clove/cloves|40=1 bulb||97|6|3|0.4|28.3|0.02|G490100
 ginger|Fresh ginger|p|||1|tbsp 8|100=1 piece||48|1.9|6.8|0.8|1.9|0.03|R211200
 chilli|Red chillies|p|||1|12 chilli/chillies|60|chilli chili spicy|40|1.9|6.2|0.4|1.5|0.02|G554100
 mushroom|Mushrooms|p|||1|18 mushroom/mushrooms|250,400||29|3.7|2.9|0.3|1.9|0.1|K701100
 shiitake|Shiitake mushrooms|p|||2|15 mushroom/mushrooms|125|mushroom|30|2.5|2.4|0.2|4.2|0|K724100
-courgette|Courgettes|p|||1|200 courgette/courgettes|600=3 courgettes||22|1.3|3|0.3|1.1|0|G582100
+courgette|Courgettes|p|||1|200 courgette/courgettes|200=1 courgette,600=3 courgettes||22|1.3|3|0.3|1.1|0|G582100
 aubergine|Aubergines|p|||1|300 aubergine/aubergines|300=1 aubergine||19|0.6|3|0.2|1.4|0.01|G510100
 celery|Celery|p|ce||1|40 stick/sticks|350=1 head||17|1.2|1.5|0.1|2.6|0.2|G220100
 celeriac|Celeriac|p|ce||1|600 celeriac/celeriacs|600=1 celeriac||30|1.6|2.8|0.3|4.2|0.19|G660100
@@ -259,17 +261,17 @@ roasted-peppers|Roasted peppers from a jar|p|||2|60 pepper/peppers|350||36|0.7|6
 sundried-tomatoes|Sun-dried tomatoes in oil|p||su|2|8 piece/pieces|160||293|6.5|23.3|16.3|9.4|3.31|G567702
 sauerkraut|Sauerkraut|p|||1|tbsp 20|500||34|1.1|2.4|0.4|4|0.98|G345902
 [Fruit and veg > Fruit]
-apple|Apples|p|||1|130 apple/apples|780=6 apples||58|0.4|11.7|0.5|2.3|0|F110100
-banana|Bananas|p|||1|110 banana/bananas|550=5 bananas||79|1.3|15.9|0.4|2|0|F503100
-orange|Oranges|p|||1|140 orange/oranges|700=5 oranges||49|1|8.8|0.2|2.2|0.01|F603100
+apple|Apples|p|||1|130 apple/apples|130=1 apple,780=6 apples||58|0.4|11.7|0.5|2.3|0|F110100
+banana|Bananas|p|||1|110 banana/bananas|110=1 banana,550=5 bananas||79|1.3|15.9|0.4|2|0|F503100
+orange|Oranges|p|||1|140 orange/oranges|140=1 orange,700=5 oranges||49|1|8.8|0.2|2.2|0.01|F603100
 satsuma|Satsumas|p|||1|65 satsuma/satsumas|390=6 satsumas|easy peelers clementines|50|0.8|9.6|0.3|1.1|0.01|F608100
-pear|Pears|p|||1|140 pear/pears|560=4 pears||58|0.3|13.2|0.3|2.8|0|F130100
+pear|Pears|p|||1|140 pear/pears|140=1 pear,560=4 pears||58|0.3|13.2|0.3|2.8|0|F130100
 strawberry|Strawberries|p|||2|15 strawberry/strawberries|400|berries|37|0.8|5.9|0.4|2|0|F301100
 raspberry|Raspberries|p|||3||150,225|berries|43|1|5.2|0.3|4.7|0|F302100
 blueberry|Blueberries|p|||2||150,300|berries|61|0.5|9.7|0.6|4.9|0.01|F304100
 blackberry|Blackberries|p|||2||150|berries|49|1.3|10.2|0.2|3.2|0|F303100
 grapes|Grapes|p|||2|5 grape/grapes|400||61|0.8|12.2|0.3|1.6|0.01|F310100
-kiwi|Kiwis|p|||1|65 kiwi/kiwis|390=6 kiwis||61|0.9|10.1|0.5|3.9|0.01|F514100
+kiwi|Kiwis|p|||1|65 kiwi/kiwis|65=1 kiwi,390=6 kiwis||61|0.9|10.1|0.5|3.9|0.01|F514100
 mango|Mangoes|p|||2|200 mango/mangoes|200=1 mango||60|0.7|12|0.5|1.7|0.02|F516100
 pineapple|Pineapple|p|||2|500 pineapple/pineapples|500=1 pineapple||46|0.5|9.4|0.1|1.4|0.01|F501100
 melon|Melon|p|||2|700 melon/melons|700=1 melon||46|0.5|10.1|0.1|1.1|0.04|F533100

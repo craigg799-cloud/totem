@@ -52,7 +52,7 @@ function show(id, more = {}) {
     <h3>How to make it</h3><ol class="steps">${r.steps.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>
     <p class="quiet">${[KEEPS[r.keeps], r.freezes && "Freezes well.", r.packs && "Good in a lunchbox."].filter(Boolean).join(" ")}</p>${s.profile.health.flags.includes("pregnant") ? `<p class="note">If you're pregnant: cook meat until there's no pink, use eggs with the British Lion stamp, and wash salad and veg well.</p>` : ""}
     <p class="${mine ? "note" : "quiet small"}">${a.contains.length ? `Contains ${join(a.contains)}.` : "None of the 14 main allergens are in the ingredients."}${a.may.length ? ` May contain ${join(a.may)}.` : ""}${mine ? " Always check the label. Recipes and factories change." : ""}</p>
-    ${page.planned ? page.foot : e.show.protein || e.show.kcal ? `<button class="btn gold wide" data-act="food-plate" data-id="${r.id}" data-version="${page.version}">I ate this</button>` : ""}${page.planned ? "" : '<button class="btn plain wide" data-act="rec-list">All recipes</button>'}`, { label: r.name, kind: "tall" });
+    ${page.planned ? page.foot : e.show.protein || e.show.kcal ? `<button class="btn gold wide" data-act="food-plate" data-id="${r.id}" data-version="${page.version}">I ate this</button>` : ""}${page.planned && hasPlus("autoShop") ? "" : `<button class="btn wide" data-act="list-recipe" data-id="${r.id}" data-version="${page.version}" data-plates="${page.servings}" data-scale="${page.scale}">Add it all to my shop list</button>`}${page.planned ? "" : '<button class="btn plain wide" data-act="rec-list">All recipes</button>'}`, { label: r.name, kind: "tall" });
   if (again) d.scrollTop = tall;
 }
 on({

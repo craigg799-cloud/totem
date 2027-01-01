@@ -19,7 +19,7 @@ for (const line of TABLE.split("\n")) {
   const head = line.match(/^\[(.+) > (.+)\]$/); if (head) { FOODS.aisle = head[1]; FOODS.group = head[2]; if (!AISLES.includes(head[1])) AISLES.push(head[1]); if (!GROUPS.includes(head[2])) GROUPS.push(head[2]); continue; }
   const f = line.split("|"); if (f.length < 16) continue;
   const [id, name, kind, contains, may, cost, one, packs, also] = f, [kcal, protein, carbs, fat, fibre, salt] = f.slice(9, 15).map(Number);
-  const food = { id, name, kind, aisle: FOODS.aisle, group: FOODS.group, contains: codes(contains), may: codes(may), cost: +cost, unit: unit(one), packs: packs ? packs.split(",").map((p) => { const [g, label] = p.split("="); return { g: +g, label: label || weight(+g) }; }) : [], per100: { kcal, protein, carbs, fat, fibre, salt }, code: f[15] };
+  const food = { id, name, kind, aisle: FOODS.aisle, group: FOODS.group, contains: codes(contains), may: codes(may), cost: +cost, unit: unit(one), packs: packs ? packs.split(",").map((p) => { const [, g, pounds, label] = p.match(/^(\d+)(?:@([\d.]+))?(?:=(.+))?$/); return { g: +g, label: label || weight(+g), ...(pounds ? { pounds: +pounds } : {}) }; }) : [], per100: { kcal, protein, carbs, fat, fibre, salt }, code: f[15] };
   food.words = new Set([...wordsOf(name), ...wordsOf(also), ...[...kind].flatMap((k) => wordsOf(KIND_WORDS[k] || ""))]);
   FOODS.push(food); BY.set(id, food);
 }

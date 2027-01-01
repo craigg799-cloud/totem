@@ -51,7 +51,7 @@ def tables(folder):
 def rows(text, known):
     section, seen, problems, out = None, set(), [], []
     for i, line in enumerate(text.splitlines(), 1):
-        if not line.strip() or line.startswith("#"):
+        if not line.strip() or line.startswith(("#", "!")):
             continue
         if line.startswith("["):
             section = line; out.append(line); continue
@@ -67,7 +67,7 @@ def rows(text, known):
             if set(filter(None, (contains + "," + may).split(","))) - ALLERGENS: wrong.append("an allergen code nobody knows")
             if cost not in "123" or not cost: wrong.append("cost should be 1, 2 or 3")
             if unit and not re.fullmatch(r"(tsp|tbsp|ml) [\d.]+|[\d.]+ [^/|]+/[^/|]+", unit): wrong.append(f"unit {unit!r}")
-            if not all(re.fullmatch(r"\d+(=[^,|]+)?", p) for p in packs.split(",") if p): wrong.append(f"packs {packs!r}")
+            if not all(re.fullmatch(r"\d+(@\d+(\.\d\d)?)?(=[^,|]+)?", p) for p in packs.split(",") if p): wrong.append(f"packs {packs!r}")
         if wrong:
             problems.append(f"  line {i}, {f[0]}: " + "; ".join(wrong)); continue
         protein, carbs, fat, fibre, salt, kcal = known[entry]
@@ -80,12 +80,15 @@ def rows(text, known):
 
 if __name__ == "__main__":
     folder = sys.argv[sys.argv.index("--tables") + 1] if "--tables" in sys.argv else None
-    lines = rows(LIST.read_text("utf-8"), tables(folder))
+    text = LIST.read_text("utf-8")
+    lines, priced = rows(text, tables(folder)), re.search(r"^! prices checked (\d{4}-\d{2})$", text, re.M)
     OUT.write_text('''// Made by tools/make_foods.py from tools/foods.txt. Don't edit it by hand: change foods.txt and run that again.
 // Numbers are per 100 g, as bought. They come from the German food tables, BLS 4.0 (Max Rubner-Institut, 2025, CC BY 4.0, DOI 10.25826/Data20251217-134202-0),
 // and where the code starts with us: from the American ones (USDA FoodData Central, SR Legacy). Allergens were typed in from general knowledge of UK products.
 // Nobody has checked them against labels yet: the public launch waits for that.
 export const SOURCE = { kind: "content", ref: "BLS 4.0 and USDA SR Legacy", checkedOn: "2027-01-01", reviewer: "someone with the labels in front of them, and a dietitian", checkedBy: "" };
+// The month somebody last checked shelf prices. Empty means never, so the shopping list shows no total.
+export const PRICED = "''' + (priced.group(1) if priced else "") + '''";
 // id | name | kind | contains | may contain | cost | one of them | packs | other words | kcal | protein | carbs | fat | fibre | salt | code. The key is in tools/foods.txt.
 export const TABLE = `
 ''' + "\n".join(lines) + "\n`;\n", "utf-8")

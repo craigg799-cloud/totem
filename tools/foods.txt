@@ -7,6 +7,8 @@
 # code      a plain code is in the German tables (BLS 4.0), and us: is in the American ones (USDA SR Legacy). -salt on the end: their tin is in brine
 #           and ours is in water, so the salt comes off
 # packs     300 is a 300 g pack. 720=1 kg pack is a 1 kg pack with 720 g you can eat. A food sold loose has none
+#           A price goes after an @: 650@4.85 is a 650 g pack for £4.85. Type them in from a real shelf, for nearly everything people buy, and add a
+#           line that says ! prices checked 2027-03. The shopping list then shows a rough total. Until then it shows none.
 
 [Meat and fish > Meat and poultry]
 chicken-breast|Chicken breast, no skin|V416100|c|||2|160 breast/breasts|300,650,1000|
@@ -207,7 +209,7 @@ popcorn|Plain popping corn|C533000|p|||1||500|
 [Fruit and veg > Potatoes]
 potato|Potatoes|K120100|p|||1|175 potato/potatoes|1000,2000|
 new-potato|New potatoes|K120100|p|||1|45 new potato/new potatoes|750,1000|baby potatoes
-sweet-potato|Sweet potatoes|K420100|p|||1|200 sweet potato/sweet potatoes|750,1000|
+sweet-potato|Sweet potatoes|K420100|p|||1|200 sweet potato/sweet potatoes|200=1 sweet potato,750,1000|
 
 [Frozen > Potatoes]
 oven-chips|Oven chips|K130200|p||gl|1||900,1500|fries
@@ -233,18 +235,18 @@ rocket|Rocket|G130100|p|||1||60,100|salad leaves
 cucumber|Cucumber|G520100|p|||1|350 cucumber/cucumbers|350=1 cucumber|salad
 tomato|Tomatoes|G561100|p|||1|85 tomato/tomatoes|510=6 tomatoes|salad
 cherry-tomato|Cherry tomatoes|G561100|p|||1|15 cherry tomato/cherry tomatoes|250,500|salad tomatoes
-pepper|Peppers|G543100|p|||1|150 pepper/peppers|450=3 peppers|capsicum
-onion|Onions|G480100|p|||1|150 onion/onions|1000|
-red-onion|Red onions|G480100|p|||1|130 red onion/red onions|390=3 red onions|onion
+pepper|Peppers|G543100|p|||1|150 pepper/peppers|150=1 pepper,450=3 peppers|capsicum
+onion|Onions|G480100|p|||1|150 onion/onions|150=1 onion,1000|
+red-onion|Red onions|G480100|p|||1|130 red onion/red onions|130=1 red onion,390=3 red onions|onion
 shallot|Shallots|G485100|p|||1|25 shallot/shallots|400|onion
 spring-onion|Spring onions|G482100|p|||1|15 spring onion/spring onions|100=1 bunch|onion
-leek|Leeks|G470100|p|||1|150 leek/leeks|450=3 leeks|
+leek|Leeks|G470100|p|||1|150 leek/leeks|150=1 leek,450=3 leeks|
 garlic|Garlic|G490100|p|||1|4 clove/cloves|40=1 bulb|
 ginger|Fresh ginger|R211200|p|||1|tbsp 8|100=1 piece|
 chilli|Red chillies|G554100|p|||1|12 chilli/chillies|60|chilli chili spicy
 mushroom|Mushrooms|K701100|p|||1|18 mushroom/mushrooms|250,400|
 shiitake|Shiitake mushrooms|K724100|p|||2|15 mushroom/mushrooms|125|mushroom
-courgette|Courgettes|G582100|p|||1|200 courgette/courgettes|600=3 courgettes|
+courgette|Courgettes|G582100|p|||1|200 courgette/courgettes|200=1 courgette,600=3 courgettes|
 aubergine|Aubergines|G510100|p|||1|300 aubergine/aubergines|300=1 aubergine|
 celery|Celery|G220100|p|ce||1|40 stick/sticks|350=1 head|
 celeriac|Celeriac|G660100|p|ce||1|600 celeriac/celeriacs|600=1 celeriac|
@@ -281,17 +283,17 @@ sundried-tomatoes|Sun-dried tomatoes in oil|G567702|p||su|2|8 piece/pieces|160|
 sauerkraut|Sauerkraut|G345902|p|||1|tbsp 20|500|
 
 [Fruit and veg > Fruit]
-apple|Apples|F110100|p|||1|130 apple/apples|780=6 apples|
-banana|Bananas|F503100|p|||1|110 banana/bananas|550=5 bananas|
-orange|Oranges|F603100|p|||1|140 orange/oranges|700=5 oranges|
+apple|Apples|F110100|p|||1|130 apple/apples|130=1 apple,780=6 apples|
+banana|Bananas|F503100|p|||1|110 banana/bananas|110=1 banana,550=5 bananas|
+orange|Oranges|F603100|p|||1|140 orange/oranges|140=1 orange,700=5 oranges|
 satsuma|Satsumas|F608100|p|||1|65 satsuma/satsumas|390=6 satsumas|easy peelers clementines
-pear|Pears|F130100|p|||1|140 pear/pears|560=4 pears|
+pear|Pears|F130100|p|||1|140 pear/pears|140=1 pear,560=4 pears|
 strawberry|Strawberries|F301100|p|||2|15 strawberry/strawberries|400|berries
 raspberry|Raspberries|F302100|p|||3||150,225|berries
 blueberry|Blueberries|F304100|p|||2||150,300|berries
 blackberry|Blackberries|F303100|p|||2||150|berries
 grapes|Grapes|F310100|p|||2|5 grape/grapes|400|
-kiwi|Kiwis|F514100|p|||1|65 kiwi/kiwis|390=6 kiwis|
+kiwi|Kiwis|F514100|p|||1|65 kiwi/kiwis|65=1 kiwi,390=6 kiwis|
 mango|Mangoes|F516100|p|||2|200 mango/mangoes|200=1 mango|
 pineapple|Pineapple|F501100|p|||2|500 pineapple/pineapples|500=1 pineapple|
 melon|Melon|F533100|p|||2|700 melon/melons|700=1 melon|
