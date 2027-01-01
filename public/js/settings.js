@@ -5,6 +5,7 @@
 // contact: an email address for feedback. Empty leaves the button out, and people share or copy their message instead.
 // plus:    what TOTEM Plus covers. All off. Nothing is on sale and there is no payment code in this app.
 // beta:    features that show a "beta" label.
+// rating:  the build rating on Progress. It stays off until the scanner has passed its test on real phones (job 38).
 export const SETTINGS = {
   "address": "",
   "name": "TOTEM",
@@ -19,5 +20,6 @@ export const SETTINGS = {
     "checklist": false,
     "figure": false
   },
-  "beta": { "scanner": true }
+  "beta": { "scanner": true },
+  "rating": false
 };

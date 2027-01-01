@@ -4,7 +4,7 @@ import { $, esc } from "./ui.js";
 import { daysBetween, shortDay } from "./dates.js";
 
 export const chartBox = (id, label) => `<div class="chart" id="${id}" role="img" aria-label="${esc(label)}"></div>`;
-const nice = (lo, hi) => { const raw = (hi - lo) / 2 || 1, p = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 2.5, 5, 10].map((x) => x * p).find((x) => x >= raw), from = Math.floor(lo / step) * step; return Array.from({ length: Math.ceil((hi - from) / step - 1e-9) + 1 }, (_, i) => +(from + i * step).toFixed(3)); };
+const nice = (lo, hi) => { if (hi - lo < 0.2) { lo -= 0.5; hi += 0.5; } const raw = (hi - lo) / 2, p = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 2.5, 5, 10].map((x) => x * p).find((x) => x >= raw), from = Math.floor(lo / step) * step; return Array.from({ length: Math.ceil((hi - from) / step - 1e-9) + 1 }, (_, i) => +(from + i * step).toFixed(3)); };
 
 // line: [{ on, y }] oldest first. dots: the same, drawn small. show: turns a value into words, like "77.1 kg".
 export function drawChart(id, { line, dots = [], show = String }) {
