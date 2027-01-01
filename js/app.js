@@ -1283,6 +1283,11 @@ function moveBlock(e, place) {
       ? ["front", "back"].map((v) => `<div class="stage"><div class="v">${figure(v, ctx)}</div></div>`).join("")
       : `<canvas class="body3d still" data-still="${e.id}"></canvas>`}</div></div>`;
 }
+// Gym lifts carry a Simple and a Pro way to do them, and a home swap. During a set the session's own sets and reps stand, and the swap happens there and then.
+function versionHTML(e, live) {
+  const how = isSimple() ? e.simple : e.pro, home = EX[e.home];
+  return `${how ? `<p class="feel small"><strong>${isSimple() ? "Simple" : "Pro"}:</strong> ${live ? "" : `${esc(how.sets)}. `}${esc(how.how)}</p>` : ""}${home ? `<div class="homeswap"><span class="muted small">Not at the gym?</span><button type="button" class="chip" data-act="${live ? "homeswap" : "lib"}" data-v="${home.id}">${live ? "Swap to " : ""}${esc(home.name)}</button></div>` : ""}`;
+}
 const litFor = (e) => Object.fromEntries([...mOf(e).helpers.map((m) => [m, 0.4]), ...mOf(e).main.map((m) => [m, 1])]);
 // ---------- exercise library (sections + filters; filter choice is not saved) ----------
 const LIB_SECTIONS = [["warmup", "Warm-up"], ["compound", "Compound"], ["isolation", "Isolation"], ["stretch", "Stretch / mobility"]];
@@ -1587,6 +1592,7 @@ function viewTrain() {
         : `<ol class="cues">${e.cues.map((c) => `<li>${esc(c)}</li>`).join("")}</ol>
       <p class="feel small"><strong>Feel it:</strong> ${esc(e.feel)}</p>
       ${e.kit ? `<p class="muted small">Kit later: ${esc(e.kit)}</p>` : ""}`}
+      ${versionHTML(e, true)}
       ${intensityWorkoutHTML(it.exId)}
     </div>`;
   if (it.log.length) h += `<div class="sets">${it.log.map((s, i) => `<div class="set${i === it.log.length - 1 ? " just" : ""}"><span class="muted">Set ${i + 1}</span><span>${s.reps} ${unit(e)}</span><span>${loaded || s.w ? fmtLoad(e, s.w) : ""}</span><span class="fb-${s.fb} small">${word[s.fb]}</span></div>`).join("")}</div>`;
@@ -2461,6 +2467,7 @@ function renderOverlay() {
       ${moveBlock(e, "sheet")}
       <div class="row" style="gap:6px">${chipsRow(e)}</div>
       <div class="feel"><div class="eyebrow">You should feel it in</div><p>${esc(e.feel)}</p></div>
+      ${versionHTML(e)}
       <div><h3 style="margin-bottom:8px">Form tips</h3><ol class="cues">${e.cues.map((c) => `<li>${esc(c)}</li>`).join("")}</ol></div></div></div>`;
     paintAll(); paintFigures(); return;
   }
@@ -2891,6 +2898,7 @@ document.addEventListener("click", (ev) => {
   else if (a === "adjustopen") { schedFromSettings = overlay === "settings"; adjustDate = v || iso(new Date()); adjustPast = false; adjustError = ""; dayDraft = dayDraftFrom(adjustDate); overlay = "adjust"; render(); }
   else if (a === "pastopen") { schedFromSettings = overlay === "settings"; const y = addDays(new Date(), -1); adjustDate = iso(y); adjustPast = true; adjustError = ""; dayDraft = dayDraftFrom(adjustDate); overlay = "past"; render(); }
   else if (a === "inttoggle") { finishersOpen = !finishersOpen; render(); }
+  else if (a === "homeswap") swapTo(v);
   else if (a === "swaptoggle") { swapOpen = !swapOpen; render(); }
   else if (a === "breathsafe") { breathSafeOpen = !breathSafeOpen; render(); }
   else if (a === "daymode") { ensureDayDraft(); dayDraft.mode = v; adjustError = ""; render(); }

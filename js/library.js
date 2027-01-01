@@ -1345,5 +1345,432 @@ export const LIBRARY = [
    "Stop when the toes start to drop."
   ],
   "feel": "The front of the shins."
+ },
+ {
+  "id": "hack-squat",
+  "name": "Hack squat",
+  "equipment": "Hack squat machine",
+  "section": "compound",
+  "area": "legs",
+  "muscles": {
+   "main": [
+    "quads"
+   ],
+   "helpers": [
+    "glutes",
+    "adductors"
+   ]
+  },
+  "cues": [
+   "Back and hips flat on the pad, feet shoulder width and low enough to feel the quads.",
+   "Lower over 3 seconds, knees over the toes, as deep as the hips stay on the pad.",
+   "Drive through the whole foot. Stop just short of locking the knees."
+  ],
+  "feel": "The full sweep of the quads, most of all at the bottom.",
+  "simple": {
+   "sets": "2 sets of 10 to 12",
+   "how": "Go to thighs level and stop with 3 reps left."
+  },
+  "pro": {
+   "sets": "4 sets of 8 to 12",
+   "how": "Go all the way down, pause 1 second, stop with 1 rep left."
+  },
+  "home": "goblet-squat"
+ },
+ {
+  "id": "leg-press",
+  "name": "Deep leg press",
+  "equipment": "Leg press machine",
+  "section": "compound",
+  "area": "legs",
+  "muscles": {
+   "main": [
+    "quads",
+    "glutes"
+   ],
+   "helpers": [
+    "adductors",
+    "hamstrings"
+   ]
+  },
+  "cues": [
+   "Feet mid-platform, lower back flat on the pad.",
+   "Lower as deep as the lower back stays down.",
+   "Press without locking the knees hard. No bouncing."
+  ],
+  "feel": "Quads and glutes, with the lower back staying quiet.",
+  "simple": {
+   "sets": "2 sets of 12 to 15",
+   "how": "Keep a steady pace and stop with 3 reps left."
+  },
+  "pro": {
+   "sets": "4 sets of 10 to 15",
+   "how": "Take 3 seconds down and stop with 1 rep left."
+  },
+  "home": "rfess"
+ },
+ {
+  "id": "leg-extension",
+  "name": "Leg extension",
+  "equipment": "Leg extension machine",
+  "section": "isolation",
+  "area": "legs",
+  "muscles": {
+   "main": [
+    "quads"
+   ],
+   "helpers": []
+  },
+  "cues": [
+   "Knee lined up with the machine pivot.",
+   "Extend fully, hold 1 second at the top.",
+   "Lower under control to a full bend."
+  ],
+  "feel": "All of the quads, burning at the top.",
+  "simple": {
+   "sets": "2 sets of 12 to 15",
+   "how": "Smooth reps, light enough to hold the top."
+  },
+  "pro": {
+   "sets": "4 sets of 12 to 20",
+   "how": "Hold 2 seconds at the top and take 3 seconds down."
+  },
+  "home": "sissy-squat"
+ },
+ {
+  "id": "leg-curl",
+  "name": "Leg curl",
+  "equipment": "Leg curl machine",
+  "section": "isolation",
+  "area": "legs",
+  "muscles": {
+   "main": [
+    "hamstrings"
+   ],
+   "helpers": [
+    "calves"
+   ]
+  },
+  "cues": [
+   "Pad just above the heels, hips pinned down.",
+   "Curl all the way, squeeze for a beat.",
+   "Lower slowly, about 3 seconds."
+  ],
+  "feel": "Hamstrings, especially on the slow way down.",
+  "simple": {
+   "sets": "2 sets of 10 to 12",
+   "how": "Stop with 3 reps left."
+  },
+  "pro": {
+   "sets": "4 sets of 8 to 12",
+   "how": "Take 4 seconds down and stop with 1 rep left."
+  },
+  "home": "nordic-curl"
+ },
+ {
+  "id": "seated-calf-raise",
+  "name": "Seated calf raise",
+  "equipment": "Seated calf machine",
+  "section": "isolation",
+  "area": "calves",
+  "muscles": {
+   "main": [
+    "calves"
+   ],
+   "helpers": []
+  },
+  "cues": [
+   "Balls of the feet on the block, pad just above the knees.",
+   "Drop the heels into a full stretch and wait 1 second.",
+   "Rise as high as you can, squeeze, then lower slowly. No bouncing."
+  ],
+  "feel": "Deep in the lower calf. The bent knee puts the work there.",
+  "simple": {
+   "sets": "2 sets of 12 to 15",
+   "how": "Slow and even."
+  },
+  "pro": {
+   "sets": "4 sets of 15 to 20",
+   "how": "Hold 2 seconds in the stretch and 2 at the top."
+  },
+  "home": "single-leg-calf-raise"
+ },
+ {
+  "id": "flat-barbell-bench",
+  "name": "Flat barbell bench press",
+  "equipment": "Barbell, flat bench and rack",
+  "section": "compound",
+  "area": "chest",
+  "muscles": {
+   "main": [
+    "chest",
+    "triceps"
+   ],
+   "helpers": [
+    "front_delts"
+   ]
+  },
+  "cues": [
+   "Shoulder blades back and down, feet flat. Set the safety arms or have a spotter.",
+   "Lower over 2 to 3 seconds to the lower chest, elbows about 45 to 60 degrees from the body.",
+   "Press up and slightly back until the arms are straight. Hips stay on the bench."
+  ],
+  "feel": "Across the whole chest, with the triceps finishing the press.",
+  "simple": {
+   "sets": "2 sets of 8 to 10",
+   "how": "Stop with 3 reps left."
+  },
+  "pro": {
+   "sets": "4 sets of 5 to 8",
+   "how": "Pause 1 second on the chest. Stop with 2 reps left."
+  },
+  "home": "push-up"
+ },
+ {
+  "id": "incline-barbell-bench",
+  "name": "Incline barbell bench press",
+  "equipment": "Barbell, incline bench and rack",
+  "section": "compound",
+  "area": "chest",
+  "muscles": {
+   "main": [
+    "chest",
+    "front_delts"
+   ],
+   "helpers": [
+    "triceps"
+   ]
+  },
+  "cues": [
+   "Bench at about 30 degrees, shoulder blades back. Set the safety arms or have a spotter.",
+   "Lower over 2 to 3 seconds to the upper chest, forearms upright.",
+   "Press straight up over the shoulders. Don't let the hips lift."
+  ],
+  "feel": "High on the chest, just under the collarbones.",
+  "simple": {
+   "sets": "2 sets of 8 to 10",
+   "how": "Stop with 3 reps left."
+  },
+  "pro": {
+   "sets": "4 sets of 6 to 10",
+   "how": "Pause 1 second on the chest. Stop with 2 reps left."
+  },
+  "home": "decline-push-up"
+ },
+ {
+  "id": "cable-flye",
+  "name": "Cable flye",
+  "equipment": "Two cable stacks, single handles",
+  "section": "isolation",
+  "area": "chest",
+  "muscles": {
+   "main": [
+    "chest"
+   ],
+   "helpers": [
+    "front_delts"
+   ]
+  },
+  "cues": [
+   "One foot forward, ribs down, a small fixed bend in the elbows.",
+   "Open the arms until the chest stretches. The hands stay just in front of the shoulders.",
+   "Hug the hands together, squeeze for 1 second, then open slowly."
+  ],
+  "feel": "The inner chest as the hands meet, and a long stretch as they open.",
+  "simple": {
+   "sets": "2 sets of 12 to 15",
+   "how": "Use a light stack and stop with 3 reps left."
+  },
+  "pro": {
+   "sets": "4 sets of 12 to 15",
+   "how": "Hold the stretch 1 second and the squeeze 2 seconds."
+  },
+  "home": "wide-push-up"
+ },
+ {
+  "id": "deadlift",
+  "name": "Deadlift",
+  "equipment": "Barbell",
+  "section": "compound",
+  "area": "back",
+  "muscles": {
+   "main": [
+    "glutes",
+    "hamstrings",
+    "lower_back"
+   ],
+   "helpers": [
+    "quads",
+    "upper_back",
+    "traps",
+    "forearms"
+   ]
+  },
+  "cues": [
+   "Bar over the middle of the foot, hands just outside the knees, back flat, brace hard.",
+   "Push the floor away and keep the bar against the legs. Hips and shoulders rise together.",
+   "Stand tall without leaning back, then lower with control. End the set if the back rounds."
+  ],
+  "feel": "Glutes and hamstrings doing the lifting, the back held solid.",
+  "simple": {
+   "sets": "2 sets of 6 to 8",
+   "how": "Use a light bar and stop with 4 reps left."
+  },
+  "pro": {
+   "sets": "3 sets of 4 to 6",
+   "how": "Start each rep from a dead stop. Stop with 2 reps left."
+  },
+  "home": "single-leg-rdl"
+ },
+ {
+  "id": "t-bar-row",
+  "name": "T-bar row",
+  "equipment": "Bar in a landmine, close handle",
+  "section": "compound",
+  "area": "back",
+  "muscles": {
+   "main": [
+    "upper_back",
+    "lats"
+   ],
+   "helpers": [
+    "rear_delts",
+    "biceps",
+    "traps",
+    "lower_back"
+   ]
+  },
+  "cues": [
+   "Stand over the bar, soft knees, hips back, back flat.",
+   "Let the arms hang long, then pull the handle to the lower ribs.",
+   "Squeeze the shoulder blades for 1 second and lower slowly. The body stays still."
+  ],
+  "feel": "The thick middle of the back, then the lats.",
+  "simple": {
+   "sets": "2 sets of 10 to 12",
+   "how": "Stop with 3 reps left."
+  },
+  "pro": {
+   "sets": "4 sets of 8 to 10",
+   "how": "Hold 1 second at the top and take 3 seconds down."
+  },
+  "home": "one-arm-row"
+ },
+ {
+  "id": "rear-delt-flye",
+  "name": "Rear delt flye",
+  "equipment": "Dumbbells, incline bench",
+  "section": "isolation",
+  "area": "shoulders",
+  "muscles": {
+   "main": [
+    "rear_delts"
+   ],
+   "helpers": [
+    "upper_back",
+    "traps"
+   ]
+  },
+  "cues": [
+   "Chest on the bench, arms hanging, a soft bend in the elbows.",
+   "Sweep the arms out to the sides until level with the shoulders.",
+   "Lower slowly. Go lighter if you have to swing or shrug."
+  ],
+  "feel": "The back of the shoulders, not the neck.",
+  "simple": {
+   "sets": "2 sets of 12 to 15",
+   "how": "Go very light."
+  },
+  "pro": {
+   "sets": "4 sets of 15 to 20",
+   "how": "Hold 2 seconds at the top."
+  },
+  "home": "band-pull-apart"
+ },
+ {
+  "id": "preacher-curl",
+  "name": "Preacher curl",
+  "equipment": "Short barbell or EZ bar, preacher bench",
+  "section": "isolation",
+  "area": "arms",
+  "muscles": {
+   "main": [
+    "biceps"
+   ],
+   "helpers": [
+    "forearms"
+   ]
+  },
+  "cues": [
+   "Armpits snug to the top of the pad, upper arms flat on it.",
+   "Lower over 3 seconds until nearly straight. Don't drop into the bottom.",
+   "Curl up without the elbows leaving the pad, and squeeze."
+  ],
+  "feel": "Low in the biceps, near the elbow.",
+  "simple": {
+   "sets": "2 sets of 10 to 12",
+   "how": "Stop with 3 reps left."
+  },
+  "pro": {
+   "sets": "4 sets of 8 to 12",
+   "how": "Take 4 seconds down and stop with 1 rep left."
+  },
+  "home": "dumbbell-curl"
+ },
+ {
+  "id": "skull-crusher",
+  "name": "Skull crusher",
+  "equipment": "Short barbell or EZ bar, flat bench",
+  "section": "isolation",
+  "area": "arms",
+  "muscles": {
+   "main": [
+    "triceps"
+   ],
+   "helpers": []
+  },
+  "cues": [
+   "Hands shoulder width or a little closer, thumbs round the bar, upper arms tipped slightly back.",
+   "Bend only at the elbows and lower the bar just behind the head over 3 seconds.",
+   "Straighten the arms. Keep the elbows from flaring, and stop if they hurt."
+  ],
+  "feel": "The long back of the triceps, stretched at the bottom.",
+  "simple": {
+   "sets": "2 sets of 10 to 12",
+   "how": "Use a light bar and stop with 3 reps left."
+  },
+  "pro": {
+   "sets": "4 sets of 8 to 12",
+   "how": "Pause 1 second in the stretch. Stop with 2 reps left."
+  },
+  "home": "overhead-extension"
+ },
+ {
+  "id": "rope-pushdown",
+  "name": "Rope pushdown",
+  "equipment": "Cable stack, rope",
+  "section": "isolation",
+  "area": "arms",
+  "muscles": {
+   "main": [
+    "triceps"
+   ],
+   "helpers": []
+  },
+  "cues": [
+   "Elbows pinned to the sides, body tipped slightly forward.",
+   "Push down until the arms are straight and pull the rope ends apart.",
+   "Squeeze for 1 second, then let the forearms come up slowly past level."
+  ],
+  "feel": "The outside of the triceps, hardest when the arm locks straight.",
+  "simple": {
+   "sets": "2 sets of 12 to 15",
+   "how": "Smooth and light."
+  },
+  "pro": {
+   "sets": "4 sets of 12 to 15",
+   "how": "Squeeze for 2 seconds at the bottom."
+  },
+  "home": "diamond-push-up"
  }
 ];
