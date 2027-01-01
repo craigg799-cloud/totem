@@ -115,12 +115,12 @@ export function choices(p, n, cat) {
 }
 
 // The whole answer in one go: category, mode, targets and the words that go with them. pick is set when someone chose their own way.
-export function makeGoal(p, pick) {
+export function makeGoal(p, pick, learned = 0) {
   const n = numbers(p), cat = category(p, n), ours = recommend(p, n, cat), list = choices(p, n, cat);
-  const wanted = (pick && list.find((c) => c.mode === pick)) || ours, t = targets(p, n, cat, wanted), rules = rulesFor(p);
+  const wanted = (pick && list.find((c) => c.mode === pick)) || ours, t = targets(p, n, cat, { ...wanted, learned }), rules = rulesFor(p);
   return { numbers: n, category: cat, mode: t.mode, rate: wanted.rate, suggested: ours.mode, targets: t, rules, title: headline(p, n, cat), reason: reason(p, n, cat), steer: steer(p, n, cat), choices: list,
     show: { kcal: t.kcal != null && !t.hidden && !rules.hideNumbers, protein: t.kcal != null && !t.hidden && !rules.hideNumbers && rules.proteinTarget, bodyFat: n.fat != null && rules.bodyRatings && !rules.hideNumbers } };
 }
 // The same thing as the record that gets saved.
-export const goalRecord = (g, goal, day, kg) => ({ goal, category: g.category, mode: g.mode, suggested: g.suggested, ratePctPerWeek: g.rate, startedOn: day, learnedKcal: 0, ...(kg ? { summedAtKg: kg } : {}),
+export const goalRecord = (g, goal, day, kg) => ({ goal, category: g.category, mode: g.mode, suggested: g.suggested, ratePctPerWeek: g.rate, startedOn: day, learnedKcal: 0, ...(g.targets.expect != null ? { expectPctPerWeek: g.targets.expect } : {}), ...(kg ? { summedAtKg: kg } : {}),
   ...(g.targets.kcal != null ? { floorKcal: g.targets.floor, targets: { kcal: g.targets.kcal, protein: g.targets.protein, fat: g.targets.fat, carbs: g.targets.carbs } } : {}) });

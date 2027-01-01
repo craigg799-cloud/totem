@@ -57,7 +57,8 @@ export function category(p, n) {
   return NAMES[z];
 }
 
-export function targets(p, n, cat, { mode, rate }) {
+// learned: what the weekly checks have added or taken off since this way of eating began.
+export function targets(p, n, cat, { mode, rate, learned = 0 }) {
   if (mode === "noNumbers" || !p.age || !p.sex || !p.weight || !p.height) return { mode: "noNumbers", kcal: null, hidden: true };   // a skipped answer means no number, not a guess
   const least = SAFETY.floorKcal[p.sex], floor = p.gpNote ? least : Math.max(least, n.bmr);
   const change = PCT * rate * p.weight;
@@ -67,6 +68,7 @@ export function targets(p, n, cat, { mode, rate }) {
   if (mode === "deficit") kcal -= Math.min(change, (cat === NAMES[1] ? SAFETY.biggestGap.leanShare : SAFETY.biggestGap.share) * n.burn);
   if (isYoung(p)) kcal = Math.max(kcal, n.burn);
   kcal = kcal < floor || isYoung(p) ? Math.ceil(Math.max(kcal, floor) / 10) * 10 : near(kcal, 10);
+  const expect = Math.abs(kcal - n.burn) / (PCT * p.weight); if (learned) kcal = Math.ceil(Math.max(near(kcal + learned, 10), floor, isYoung(p) ? n.burn : 0) / 10) * 10;
 
   const ref = n.lean == null || isYoung(p) ? Math.min(p.weight, 27 * (p.height / 100) ** 2)
     : Math.min(p.weight, n.lean / (1 - BANDS[p.sex].healthy[ageBand(p.age)] / 100));   // weight without the extra fat
@@ -80,6 +82,6 @@ export function targets(p, n, cat, { mode, rate }) {
     gkg = Math.max(1.6, gkg - 0.2);                         // keep at least 100 g of carbs to train on
   }
   const hidden = !!p.hideNumbers || p.flags.includes("foodHistory") || (n.bmi < SAFETY.lowBmi.value && p.goal === "lean");
-  return { mode, hidden, kcal, protein, fat, carbs: near(carbs, 5), floor: Math.ceil(floor / 10) * 10, ref, gkg,
+  return { mode, hidden, kcal, protein, fat, carbs: near(carbs, 5), floor: Math.ceil(floor / 10) * 10, ref, gkg, expect: Math.round(expect * 100) / 100,
     weekly: (kcal - n.burn) / (PCT * p.weight) };           // expected % of bodyweight a week
 }

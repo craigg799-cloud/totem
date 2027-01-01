@@ -173,6 +173,11 @@ a { color: var(--accent); font-weight: 650; } a.btn { color: inherit; }
 /* the next seven days */
 .day-row .day-name { flex: none; width: 5.4rem; color: var(--ink-2); } .day-row > span:nth-child(2) { flex: 1; min-width: 0; display: flex; flex-direction: column; } .day-row.rest b, .day-row.away b { font-weight: 500; color: var(--ink-2); } .day-row.done svg { color: var(--accent); } .btn.on { border-color: var(--pick-edge); background: var(--pick); color: var(--on-pick); }
 
+/* a number over time */
+.chart { position: relative; touch-action: pan-y; } .chart svg { display: block; overflow: visible; } .chart text { font-size: .85rem; fill: var(--ink-2); } .chart .grid { stroke: var(--line); stroke-width: 1; opacity: .6; } .chart .trend { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.chart .dot { fill: var(--strong); opacity: .5; } .chart .end, .chart .cross circle { fill: var(--accent); stroke: var(--page); stroke-width: 2; } .chart .cross line { stroke: var(--ink-2); stroke-width: 1; }
+.chart .tip { position: absolute; top: -6px; display: flex; flex-direction: column; padding: 6px 10px; border-radius: 8px; background: var(--dock); color: var(--dock-ink); font-size: .85rem; line-height: 1.25; pointer-events: none; white-space: nowrap; } .past-row { min-height: 48px; border-top: 1px solid var(--line); }
+
 /* eat, list and shop */
 .big { font: 400 3rem/1 Anton, Archivo, sans-serif; } .big small { font: 500 1rem Archivo, sans-serif; color: var(--ink-2); }
 .macros { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; } .macros div { display: flex; flex-direction: column; } .macros b { font-size: 1.35rem; font-variant-numeric: tabular-nums; } .macros span { color: var(--ink-2); }

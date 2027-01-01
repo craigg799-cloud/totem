@@ -139,7 +139,9 @@ add({
     "targets": { "$ref": "totem:record#/$defs/macros" },
     "floorKcal": { "$ref": "totem:record#/$defs/amount" },
     "learnedKcal": { "type": "number", "description": "What the weekly checks have added or taken off" },
-    "summedAtKg": { "$ref": "totem:record#/$defs/amount" }
+    "expectPctPerWeek": { "type": "number", "minimum": 0, "maximum": 5, "description": "How fast weight should really move on these calories" },
+    "summedAtKg": { "$ref": "totem:record#/$defs/amount" },
+    "pause": { "type": ["object", "null"], "description": "A break from a deficit", "required": ["on", "rate"], "properties": { "on": { "$ref": "totem:record#/$defs/day" }, "rate": { "type": "number" } } }
   }
 });
 

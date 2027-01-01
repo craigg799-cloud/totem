@@ -12,7 +12,7 @@ import { undoRow } from "./backup.js";
 import { editAnswer, GOALS, JOINTS, TICKS } from "./onboarding.js";
 import { join } from "./words.js";
 import { deleteEverything } from "../wipe.js";
-import { HELP } from "../safety.js";
+import { supportSheet } from "./support.js";
 
 export const look = () => read("look") || "auto";
 export function applyLook() { const l = look(); if (l === "auto") delete document.documentElement.dataset.look; else document.documentElement.dataset.look = l; }
@@ -33,9 +33,6 @@ function privacy() { sheet(`<h2>Your data stays with you</h2><ul class="dotted">
 function wipeSheet() {
   sheet(`<h2>Delete everything?</h2><p>This wipes every session, number and setting on this phone. We can't undo it. Save a backup first?</p><button class="btn gold wide" data-act="backup">Save a backup</button><button class="btn wide" data-act="set-wipe-go">Delete everything</button><button class="btn plain wide" data-act="close-sheet">Keep it</button>`, { label: "Delete everything" });
 }
-function support() {
-  sheet(`<h2>You're not on your own</h2><p>If food, weight or exercise is getting hard, your GP can help, and so can <b>${HELP.beat.name}</b>, the UK eating disorder charity. It's free and you don't need a diagnosis.</p><dl class="facts">${HELP.beat.lines.map(([place, n]) => `<div><dt>${place}</dt><dd><a href="tel:${n.replace(/ /g, "")}">${n}</a></dd></div>`).join("")}</dl><p>${HELP.beat.hours}. <a href="https://${HELP.beat.site}" target="_blank" rel="noopener noreferrer">${HELP.beat.site}</a></p><p class="quiet">Chest pain or fainting when you exercise: call 999 if it's heavy or spreading, or you can't get your breath. Otherwise call 111 today.</p>`, { label: "Help and support" });
-}
 const days = () => { const d = daysSinceBackup(); return d === null ? "Never saved" : d === 0 ? "Saved today" : d === 1 ? "Saved yesterday" : `Saved ${d} days ago`; };
 
 export function html() {
@@ -53,7 +50,7 @@ let refresh = () => {}; export const onRefresh = (fn) => { refresh = fn; };
 on({
   "set-answer": (d) => editAnswer(d.step, refresh), "set-look": (d) => { d.v === "auto" ? remove("look") : write("look", d.v); applyLook(); refresh(); },
   "set-kit": () => { const have = getProfile().training.equipment; sheet(`<h2>What else have you got?</h2><div class="picks slim">${EXTRA.map((id) => `<label class="pick"><input type="checkbox" name="kit" value="${id}"${have.includes(id) ? " checked" : ""}><span>${esc(kitName(id))}</span></label>`).join("")}</div><button class="btn gold wide" data-act="set-kit-save">Save</button>`, { label: "Extra kit", kind: "tall" }); },
-  "set-privacy": privacy, "set-wipe": wipeSheet, "set-support": support,
+  "set-privacy": privacy, "set-wipe": wipeSheet, "set-support": supportSheet,
   "set-wipe-go": async (d, b) => { if (!b.dataset.sure) { b.dataset.sure = "1"; b.textContent = "Tap again to delete it for good"; return; } b.disabled = true; b.textContent = "Deleting"; await deleteEverything(); location.replace(location.pathname); },
   "set-kit-save": () => { saveProfile({ training: { equipment: [...document.querySelectorAll(".sheet [name=kit]:checked")].map((x) => x.value) } }); closeSheet(); replan(ownPick()); refresh(); },
 });

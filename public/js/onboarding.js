@@ -3,7 +3,7 @@
 import { readJSON, writeJSON } from "./keys.js";
 import { all, get, put } from "./log.js";
 import { getGoal, getPlan, getProfile, saveGoal, savePlan, saveProfile } from "./profile.js";
-import { ageFrom, today } from "./dates.js";
+import { addDays, ageFrom, today } from "./dates.js";
 import { SAFETY } from "./safety.js";
 import { personOf } from "./engine/person.js";
 import { goalRecord, makeGoal } from "./engine/goal.js";
@@ -29,8 +29,9 @@ export const perWeek = (p) => (p.level === "Beginner" ? Math.min(4, p.days) : p.
 // Works out the goal and the plan, and saves them. What's been logged is never touched, and the same programme keeps its place in the queue.
 // A programme someone picked themselves stays, unless a health tick says to go gently.
 export function replan(pick) {
-  const { person, answer, plan } = workOut(pick), on = today(), old = getPlan(), was = getGoal(), id = old?.picked && plan.best !== "gentle" ? old.programmeId : plan.id, same = was?.mode === answer.mode && was.targets;
-  saveGoal({ ...goalRecord(answer, person.goal, same ? was.startedOn : on, person.weight), ...(same ? { learnedKcal: was.learnedKcal || 0 } : {}) });
+  const { person, answer: first, plan } = workOut(pick), on = today(), old = getPlan(), was = getGoal(), id = old?.picked && plan.best !== "gentle" ? old.programmeId : plan.id, same = was?.mode === first.mode && was.targets, learned = (same && was.learnedKcal) || 0;
+  const answer = learned ? makeGoal(person, pick ?? undefined, learned) : first;                // what the weekly checks have learned still counts
+  saveGoal({ ...goalRecord(answer, person.goal, same ? was.startedOn : on, person.weight), learnedKcal: learned, ...(same && was.pause ? { pause: was.pause } : {}) });
   savePlan({ programmeId: id, best: plan.best, startedOn: old?.programmeId === id ? old.startedOn : on, perWeek: perWeek(person), ...(old?.picked && id === old.programmeId ? { picked: true } : {}) });
 }
 // Their own choice of how to eat, if they made one, so changing an answer doesn't quietly undo it.
@@ -44,11 +45,12 @@ const choiceOfGoal = (goal) => saveGoal({ category: "Start now, measure later", 
 // The newest weigh-in or tape reading, with older ones filling the gaps, so a weigh-in without the tape doesn't lose the waist.
 export function latestBody() {
   const out = { tapeCm: {} };
-  for (const m of all("measurements")) { if (m.weightKg) { out.weightKg = m.weightKg; out.weighedOn = m.on; } if (m.tapeCm) { Object.assign(out.tapeCm, m.tapeCm); out.tapedOn = m.on; } }
+  const list = all("measurements"); for (const m of list) { if (m.weightKg) { out.weightKg = m.weightKg; out.weighedOn = m.on; } if (m.tapeCm) { Object.assign(out.tapeCm, m.tapeCm); out.tapedOn = m.on; } }
+  const week = out.weighedOn ? list.filter((m) => m.weightKg && m.on > addDays(out.weighedOn, -7)) : []; if (week.length) out.averageKg = week.reduce((n, m) => n + m.weightKg, 0) / week.length;      // the sums run on this, because one morning on the scales means very little
   return out;
 }
-function measure(change) {
-  const on = today(), old = get("measurements", on) || { id: on, version: 1, source: { kind: "user" }, on };
+export function measure(change, on = today()) {
+  const old = get("measurements", on) || { id: on, version: 1, source: { kind: "user" }, on };
   return put("measurements", { ...old, ...change, tapeCm: { ...old.tapeCm, ...change.tapeCm } });
 }
 

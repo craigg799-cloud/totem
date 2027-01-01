@@ -3,7 +3,9 @@ import { closeSheet, esc, on, sheet } from "../ui.js";
 import { all, get, put } from "../log.js";
 import { today } from "../dates.js";
 import { HELP } from "../safety.js";
+import { checkCare } from "../care.js";
 import { JOINTS } from "./onboarding.js";
+import { showFlags } from "./support.js";
 import { join } from "./words.js";
 
 const ASK = [["sleep", "How did you sleep?", "Badly", "Really well"], ["energy", "How's your energy?", "Flat", "Full"], ["soreness", "How does your body feel?", "Very sore", "Fresh"], ["stress", "How's your head?", "Stressed", "Calm"]];
@@ -32,5 +34,5 @@ const four = () => { const r = all("readiness").find((x) => x.on === today()); r
 on({
   "ready-tap": (d) => { got[d.k] = +d.v; if (ASK.every(([k]) => got[k])) { const o = got; got = {}; again = false; save({ ...o, asPlanned: false }); } else changed(); },
   "ready-again": () => { got = {}; again = true; changed(); }, "ready-full": () => save({ asPlanned: !get("readiness", today())?.asPlanned }), "ready-pain": pain,
-  "ready-pain-save": () => { const list = [...document.querySelectorAll(".sheet [name=pain]:checked")].map((x) => x.value); closeSheet(); save({ ...four(), pain: list }); }, "ready-chest": () => { closeSheet(); save({ ...four(), chest: true }); scrollTo(0, 0); }, "ready-unstop": () => save({ chest: false }),
+  "ready-pain-save": () => { const list = [...document.querySelectorAll(".sheet [name=pain]:checked")].map((x) => x.value); closeSheet(); save({ ...four(), pain: list }); showFlags(checkCare().show, changed); }, "ready-chest": () => { closeSheet(); save({ ...four(), chest: true }); scrollTo(0, 0); }, "ready-unstop": () => save({ chest: false }),
 });

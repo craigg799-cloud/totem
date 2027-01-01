@@ -13,11 +13,11 @@ import { addDays, daysBetween, mondayOf, today } from "./dates.js";
 export function now() {
   const day = today(), profile = getProfile(), sessions = all("sessions");
   if (isDone() && !getPlan()) finish();                                         // a restored or damaged plan is worked out again from the answers
-  const goal = getGoal(), last = sessions.at(-1), p = personOf(profile, goal?.goal, latestBody(), { day, daysOff: last ? daysBetween(last.on, day) : 0 });
+  const goal = getGoal(), last = sessions.at(-1), body = latestBody(), p = personOf(profile, goal?.goal, body, { day, daysOff: last ? daysBetween(last.on, day) : 0 });
   p.units = profile.units; p.equipment = profile.training.equipment; p.maxes = { ...typedMaxes(profile.training.lifts), ...shownMaxes(sessions, day) }; p.tried = tried(sessions); p.tooHard = tooHard(sessions, day);
   const taps = all("readiness"), ready = dayFrom(taps, day); if (ready?.pain.length) p.sore = [...new Set([...p.sore, ...ready.pain])];      // sore today only, so it isn't saved to the profile
   const plan = getPlan(), back = backFrom(sessions, day, plan);                 // after four weeks away the Return Ramp stands in, and the saved plan waits
-  return { day, profile, goal, plan: back?.plan || plan, back, marks: all("dayLogs"), person: p, sessions, ready, readiness7: weekAverage(taps, addDays(mondayOf(day), -1)), rules: rulesFor(p) };
+  return { day, profile, goal, plan: back?.plan || plan, back, marks: all("dayLogs"), person: p, body, sessions, ready, readiness7: weekAverage(taps, addDays(mondayOf(day), -1)), rules: rulesFor(p) };
 }
 // Which bronze figure to show. People who skipped the question get the man or the woman by turns, by day.
 export const buildOf = (p, day = today()) => (p.sex === "female" || (!p.sex && +day.slice(8) % 2) ? "woman" : "");

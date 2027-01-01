@@ -45,15 +45,17 @@ Phones keep saved data per address, so people on the old one have to bring their
 - `js/profile.js`: the profile and goal. `js/schemas.js` says what a record must look like, `js/schema.js` checks it
 - `js/log.js`: sessions, weigh-ins, taps and check-ins, in IndexedDB. Each save goes through a small queue first, so a crash can't lose it
 - `js/engine/`: the engine, in small files with no screens in them. `person.js` puts what's saved into one "person", `numbers.js` does body-fat, category and food targets, `goal.js` decides how to eat and holds every safety stop, `strength.js` has the strength lines
+- `js/engine/weight.js`: the weekly weight check, and what it does to calories. `js/engine/flags.js`: red flags and their words. `js/care.js` looks for them after anything that could raise one, and puts food back up when it should
 - `js/state.js`: reads the stores into the one picture every screen works from
 - `js/engine/today.js`: which session is next, and what kind of day and week it is. `js/engine/progress.js`: what to lift next time, and how an easy week works. `js/engine/week.js`: deals the queue out over the next seven days. `js/engine/timeoff.js`: rotas, days away and coming back after a gap. `js/engine/readiness.js`: what the four daily taps do to today. `js/engine/learn.js`: what the log says about how strong someone is. They all replay the log each time, so nothing about progress is saved on its own
 - `js/app.js`: the router, header and tabs
-- `js/screens/`: one file for each screen. `today.js`, `ready.js` ("How are you today?"), `session.js` (training), `train.js` (programme and library), `days.js` (the next seven days), `eat.js`, `list.js` (the shopping list), `progress.js`, `store.js` (the Shop tab), `settings.js`. `words.js` has the phrases they share. `js/timer.js`: rest rings, sound and keeping the screen awake
+- `js/screens/`: one file for each screen. `today.js`, `ready.js` ("How are you today?"), `session.js` (training), `train.js` (programme and library), `days.js` (the next seven days), `eat.js`, `list.js` (the shopping list), `progress.js`, `weight.js` (weight and tape on Progress), `support.js` (who to call, and the red flag messages), `store.js` (the Shop tab), `settings.js`. `words.js` has the phrases they share. `js/timer.js`: rest rings, sound and keeping the screen awake
 - `js/data/programmes.js`: the sixteen programmes, as shapes. `js/engine/programmes.js` picks one and fills it with exercises that suit the person, `js/engine/loads.js` works out first weights and the steps between them
 - `js/data/exercises.js` and `js/data/equipment.js`: the exercise library and the kit list. `js/library.js` picks what someone can do with their kit, level and sore spots, and finds swaps
 - `js/lifts.js`: animations for exercises only the public app has. The rest come from the shared `js/figure3d.js`
 - `js/onboarding.js`: the questions in order and what saving each one does. `js/screens/onboarding.js` has the screens
 - `js/result.js`: the words on the result screen
+- `js/chart.js`: the one line chart
 - `js/figure.js`: draws the bronze figure. `js/units.js`: pounds, feet and inches, on screen only
 - `js/backup.js`: the backup file, and a restore that can be undone. `js/screens/backup.js` has its sheets
 - `js/wipe.js`: "Delete everything". The privacy note is in `js/screens/settings.js`, and `tests/privacy.test.js` holds the code to it
