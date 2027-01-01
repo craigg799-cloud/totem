@@ -1,0 +1,43 @@
+/* The public app. Golden Era: cream paper, oxblood, bronze and one gold button. Sizes are in rem so larger phone text works everywhere. */
+@font-face { font-family: Archivo; src: url(fonts/archivo.woff2) format("woff2"); font-weight: 400 850; font-stretch: 68% 118%; font-display: swap; }
+@font-face { font-family: Anton; src: url(fonts/anton.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+:root {
+  --page: #f1e3c6; --card: #e7d3ad; --card-2: #dcc79f; --edge: #d9c49b; --line: #c4a57a; --strong: #8a684c;
+  --ink: #2a1210; --ink-2: #5a3828; --accent: #8c241c; --on-accent: #f7ead0; --warn: #7a4300;
+  --dock: #571a17; --dock-2: #74261f; --dock-line: #7d322a; --dock-ink: #f7ead0; --dock-ink-2: #e0c39a;
+  --gold: #e3a32c; --on-gold: #2a1210;
+  --r: 10px; color-scheme: light;
+  font-family: Archivo, system-ui, -apple-system, Roboto, "Segoe UI", sans-serif;
+}
+/* Golden Era Dark: the same gym with the lights down. Follows the phone unless the person picks one in Settings. */
+@media (prefers-color-scheme: dark) { :root:not([data-look=light]) {
+  --page: #1c0b0a; --card: #2c1210; --card-2: #3d1a16; --edge: #46211b; --line: #5f3027; --strong: #a5765a;
+  --ink: #f1e4c8; --ink-2: #c9b48f; --accent: #e3a32c; --on-accent: #2a1210; --warn: #f0b75a; color-scheme: dark;
+} }
+:root[data-look=dark] {
+  --page: #1c0b0a; --card: #2c1210; --card-2: #3d1a16; --edge: #46211b; --line: #5f3027; --strong: #a5765a;
+  --ink: #f1e4c8; --ink-2: #c9b48f; --accent: #e3a32c; --on-accent: #2a1210; --warn: #f0b75a; color-scheme: dark;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+html, body { margin: 0; background: var(--page); color: var(--ink); overflow-x: hidden; }
+body { min-height: 100dvh; line-height: 1.45; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; touch-action: manipulation; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+h1, h2, h3, p, ul, ol { margin: 0; }
+h1, h2, .shout { font-family: Anton, Archivo, sans-serif; font-weight: 400; letter-spacing: .01em; text-transform: uppercase; text-wrap: balance; }
+h1 { font-size: 2.1rem; line-height: 1.02; }
+h2 { font-size: 1.3rem; line-height: 1.1; }
+h3 { font-size: 1.05rem; line-height: 1.25; font-weight: 700; }
+.quiet { color: var(--ink-2); }
+.small { font-size: .875rem; }
+#app { max-width: 520px; min-height: 100dvh; margin: 0 auto; display: flex; flex-direction: column; }
+main { flex: 1; display: flex; flex-direction: column; gap: 14px; padding: calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 24px); }
+.card { min-width: 0; display: flex; flex-direction: column; gap: 10px; padding: 16px; background: var(--card); border: 1px solid var(--edge); border-radius: var(--r); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 12px 18px; border: 1px solid var(--line); border-radius: var(--r); background: var(--card-2); color: var(--ink); font-weight: 650; text-align: center; }
+.btn.gold { border-color: transparent; background: var(--gold); color: var(--on-gold); font-family: Anton, Archivo, sans-serif; font-weight: 400; font-size: 1.15rem; letter-spacing: .02em; text-transform: uppercase; }
+.btn.plain { background: none; }
+.btn.wide { width: 100%; }
+.btn:disabled { opacity: .45; cursor: default; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }

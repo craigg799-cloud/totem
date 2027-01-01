@@ -1,0 +1,19 @@
+{
+  "name": "%NAME%",
+  "short_name": "%NAME%",
+  "description": "Training, food and recovery built around you. No account, and everything stays on your phone.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "lang": "en-GB",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#571a17",
+  "theme_color": "#571a17",
+  "categories": ["fitness", "health"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

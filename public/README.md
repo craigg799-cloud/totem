@@ -1,0 +1,46 @@
+# The public app
+
+A separate entry from the owner's own TOTEM. It starts with nothing saved, asks its own questions and keeps its own data.
+Plain HTML, CSS and JavaScript: no framework, no accounts, no outside requests.
+
+## Run it
+
+    python3 tools/build_public.py --serve      # builds dist/ and serves it at http://localhost:8770
+    cd public && npm test                      # needs Node 20 or newer, nothing to install
+
+Opening `public/index.html` straight from the repo won't work. The app shares the 3D figure, fonts and icons with the main app, and the build puts them together in `dist/`.
+
+## Put it online
+
+Any static host works. On Cloudflare Pages or Netlify, connect this repo and set:
+
+| Setting | Value |
+|---|---|
+| Branch | `main` |
+| Build command | `python3 tools/build_public.py` |
+| Output (publish) directory | `dist` |
+
+Then put the address the host gives you in `public/js/settings.js`, as `address`. That's the only place it's written. When the real domain arrives, change that line.
+
+**Never host it under the same address as the owner's own app.** They wouldn't touch each other's data, but phones treat one address as one app.
+
+`_headers` keeps the site out of search engines until launch. Take the `X-Robots-Tag` line out on launch day.
+
+## Before launch
+
+`python3 tools/build_public.py --launch` refuses to build while any health content has an empty `checkedBy`. Put the dietitian's or the coach's name there once they've read it.
+
+## Rules
+
+- Everything saved on a phone goes through `js/keys.js`, so it starts with `tp.`. Nothing in here reads or writes the owner's keys.
+- Nothing personal in any file.
+- Paid features sit behind a switch in `js/settings.js`. All of them are off, and there's no payment code.
+- Every safety number lives in `js/safety.js`.
+
+## What's where
+
+- `js/settings.js`: address, name, Plus switches
+- `js/profile.js`: the profile and goal. `js/schemas.js` says what a record must look like, `js/schema.js` checks it
+- `js/dates.js`, `js/keys.js`, `js/plus.js`: small helpers
+- `sw.js`: offline use. The build fills in the file list and version
+- `tests/`: run with Node, no browser needed
