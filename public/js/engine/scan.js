@@ -1,6 +1,7 @@
 // The scanner's sums: points on a body in, a few honest numbers out. No camera and no screens in here, and it never sees a picture.
 // A frame is { points: [{ x, y, seen }], roll }. x and y are in the picture's own pixels, y downwards, seen runs from 0 to 1, and roll is how far the phone leans, in degrees.
 // The point numbers are the ones BlazePose uses. House lines, for the physio or coach to check. Nothing here names anything wrong with anyone.
+import { SETTINGS } from "../settings.js";
 export const SOURCE = { kind: "content", ref: "TOTEM house lines, from section 3.5 of the blueprint", checkedOn: "2027-01-01", reviewer: "physio or coach", checkedBy: "" };
 const P = { nose: 0, earL: 7, earR: 8, shoulderL: 11, shoulderR: 12, hipL: 23, hipR: 24, kneeL: 25, kneeR: 26, ankleL: 27, ankleR: 28 };
 export const LIMITS = { seen: 0.6, frames: 40, still: 0.02, spread: 3, spreadPct: 4, spreadGap: 0.08, change: 3, reps: 3, takes: 3 };
@@ -11,6 +12,7 @@ export const MEASURES = {
   headForwardDeg: { view: "side", name: "Head position", unit: "deg", lines: [10, 20], trust: "fair" }, shouldersForwardPct: { view: "side", name: "Shoulder position", unit: "pct", lines: [5, 10], trust: "fair" },
   kneeGapRatio: { view: "squat", name: "Knees in a squat", unit: "gap", lines: [1, 0.85], trust: "fair" },
 };
+for (const id of SETTINGS.beta.hideLines) delete MEASURES[id];                         // a line that didn't hold steady in the scanner's test isn't measured, shown or kept
 
 const deg = (r) => (r * 180) / Math.PI, mid = (l) => { const s = [...l].sort((a, b) => a - b), n = s.length; return n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2; }, at = (f, k) => f.points[P[k]], dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), ok = (f, keys) => keys.every((k) => at(f, k)?.seen >= LIMITS.seen);
 // The side nearer the camera, and which way they're facing: 1 is towards bigger x.

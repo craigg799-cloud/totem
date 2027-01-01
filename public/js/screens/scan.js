@@ -17,7 +17,9 @@ import { startEngine } from "../scan/engine.js";
 import { about } from "./scans.js";
 
 const NAMES = { front: "Front view", side: "Side view", squat: "Squats" }, STAND = { pose: { arm: { dir: [0.3, -1, 0], fore: [0.06, -1, 0.24] } } };
-let run = null, done = () => {}; export const onScanned = (fn) => { done = fn; };
+let run = null, done = () => {}, test = null; export const onScanned = (fn) => { done = fn; };
+// The scanner's own test (scantest.js) runs the same scan, and takes the numbers itself. Call it straight from a tap.
+export const testScan = (o) => { test = o; return start(); };
 const voiceOn = () => read("scanVoice") !== "0" && canSpeak(), say = (text) => { if (voiceOn()) speak(text); };
 
 // Everything that's running stops here: the camera first, then the engine, the tilt sensor and the voice.
@@ -25,6 +27,7 @@ function stop() { const r = run; run = null; closeCamera(); stopLean(); speak(""
 
 // ---------- before the camera ----------
 export async function openScan() {
+  test = null;
   const left = await missing(), mb = Math.max(1, Math.round(left.reduce((n, [, size]) => n + size, 0) / 1e6));
   sheet(`<h2>Posture scan <span class="tag">Beta</span></h2><p class="kicker">Live only. Nothing kept.</p>
     <p>TOTEM is about to use your camera. Each frame is turned into points and angles on this phone, then thrown away. No picture is saved, recorded or sent. Only the numbers stay.</p>
@@ -64,14 +67,14 @@ function tube(r) {
 async function placed() {
   const r = run; if (!r || r.stage === "go") return; r.stage = "wait"; clearTimeout(r.timer); $("#scan-level", r.d)?.setAttribute("hidden", ""); $("#scan-ask", r.d).textContent = "Waking the scanner up…"; $("#scan-foot", r.d).innerHTML = "";
   let engine; try { engine = await r.engine; } catch (e) { return run === r && trouble("The scanner wouldn't start on this phone. Close your other apps and try once more. The movement tests on Progress work on any phone."); } if (run !== r) return;
-  const s = now(), squats = !(s.rules.gentle || s.person.sore.some((j) => ["knee", "hip", "ankle", "lower_back"].includes(j))), steps = STEPS.filter((v) => (v === "squat" ? squats : r.level)); if (!steps.length) return trouble("There's nothing left to scan today: we can't tell how level the phone is, and we've left the squats out to go easy on you.", "Not today");
+  const s = now(), squats = !(s.rules.gentle || s.person.sore.some((j) => ["knee", "hip", "ankle", "lower_back"].includes(j))), steps = (test?.steps || STEPS).filter((v) => (v === "squat" ? squats || test : r.level)); if (!steps.length) return trouble("There's nothing left to scan today: we can't tell how level the phone is, and we've left the squats out to go easy on you.", "Not today");
   r.flow ||= begin(steps); r.stage = "go"; r.seen = ""; $("#scan-share", r.d).hidden = false; $("#scan-foot", r.d).innerHTML = `${canSpeak() ? `<button class="btn" data-act="scan-voice" aria-pressed="${voiceOn()}">Voice ${voiceOn() ? "on" : "off"}</button>` : ""}<button class="btn" data-act="scan-skip">Skip this part</button>`;
   r.flow.before = null; $("#scan-ask", r.d).textContent = "Walk back 2 to 3 metres."; say("Walk back two to three metres."); r.timer = setTimeout(() => tick(r, engine), 1200);
 }
 // One frame: read it, feed the points to the steps, draw the points, let the frame go. At most twelve a second, which is plenty and keeps the phone cool.
 function tick(r, engine) {
   if (run !== r) return; const t = performance.now(), v = r.video;
-  try { if (v.readyState >= 2 && v.currentTime !== r.at) { r.at = v.currentTime; const points = engine.read(v), f = points && { points, roll: r.level ? phone()?.lean || 0 : 0 }, was = r.flow.takes.front.length + r.flow.takes.side.length; feed(r.flow, f, t, { w: v.videoWidth, h: v.videoHeight }); if (run !== r) return; dots(r, f); show(r, was); } } catch (e) { setTimeout(() => { throw e; }); return trouble("The scanner stopped part way. Nothing was kept."); }
+  try { if (v.readyState >= 2 && v.currentTime !== r.at) { r.at = v.currentTime; r.frames = (r.frames || 0) + 1; r.from ||= t; const points = engine.read(v), f = points && { points, roll: r.level ? phone()?.lean || 0 : 0 }, was = r.flow.takes.front.length + r.flow.takes.side.length; feed(r.flow, f, t, { w: v.videoWidth, h: v.videoHeight }); if (run !== r) return; dots(r, f); show(r, was); } } catch (e) { setTimeout(() => { throw e; }); return trouble("The scanner stopped part way. Nothing was kept."); }
   if (r.flow.phase === "done") return finish(r); r.timer = setTimeout(() => tick(r, engine), Math.max(16, 80 - (performance.now() - t)));
 }
 function show(r, was) {
@@ -90,7 +93,7 @@ async function guide(r, v) { const want = `${v} ${$("#scan-stage", r.d)?.style.c
 
 // ---------- afterwards ----------
 function finish(r) {
-  const rec = record(r.flow.takes, { on: today(), engine: PACK.engine }), tried = Object.entries(MEASURES).filter(([id, m]) => r.flow.takes[m.view].length && !rec?.measures[id]).map(([, m]) => m.name.toLowerCase()); stop();
+  const rec = record(r.flow.takes, { on: today(), engine: PACK.engine }), tried = Object.entries(MEASURES).filter(([id, m]) => r.flow.takes[m.view].length && !rec?.measures[id]).map(([, m]) => m.name.toLowerCase()); const more = { fps: Math.round((10000 * (r.frames || 0)) / Math.max(1, performance.now() - (r.from || 0))) / 10, lean: Math.round((phone()?.lean || 0) * 10) / 10 }; stop(); if (test) { const t = test; test = null; return t.done(rec, more); }
   if (!rec) { sheet(`<h2>Nothing to keep this time</h2><p>${tried.length ? "We couldn't get a steady reading. Better no number than a wrong one." : "Every part was skipped, so there's nothing to show."}</p>${tried.length ? `<p class="quiet">More light, a plain wall behind you and a fitted top all help.</p>` : ""}<button class="btn gold wide" data-act="scan-go">Try again</button><button class="btn plain wide" data-act="close-sheet">Close</button>`, { label: "Nothing to keep" }); return; }
   sheet(`<h2>Here's what it saw</h2><p class="quiet">The camera's off. A rough camera reading, not a diagnosis.</p>${Object.entries(rec.measures).map(([id, m]) => `<div class="line-row still-row"><span><b>${MEASURES[id].name}</b><small>${about(id, m.value)}</small></span><span class="quiet">Trust: ${m.trust}</span></div>`).join("")}${tried.length ? `<p class="quiet">No steady reading for ${tried.join(", ")}, so we've left it out.</p>` : ""}<p class="quiet small">If something hurts, or you're worried about how you stand, see your GP or a physio. A camera can't check that.</p><button class="btn gold wide" id="scan-keep">Keep these numbers</button><button class="btn plain wide" data-act="close-sheet">Throw them away</button>`, { label: "Your scan", kind: "tall" });
   $("#scan-keep").onclick = () => { put("scans", rec); closeSheet(); toast("Kept. Only the numbers."); done(); };

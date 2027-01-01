@@ -6,7 +6,7 @@ import { dayOf, daysBetween, today } from "./dates.js";
 import { SETTINGS } from "./settings.js";
 
 const FORMAT = 1, APP = "tp";                                    // the app's own mark, so a change of name never breaks an old file
-const NOT_COPIED = ["queue", "stamp", "backup", "undo", "testers", "profile.damaged"];   // housekeeping for this phone only
+const NOT_COPIED = ["queue", "stamp", "backup", "undo", "testers", "scanTest", "profile.damaged"];   // housekeeping for this phone only
 const count = (r) => ({ sessions: r.sessions.length, sets: r.sessions.reduce((n, s) => n + s.sets.length, 0), weighIns: r.measurements.length });
 const snapshot = () => ({ records: Object.fromEntries(Object.keys(STORES).map((n) => [n, all(n)])), keys: Object.fromEntries(keys().filter((k) => !NOT_COPIED.includes(k)).map((k) => [k, read(k)])) });
 
