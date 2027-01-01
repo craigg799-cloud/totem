@@ -65,6 +65,7 @@ Phones keep saved data per address, so people on the old one have to bring their
 - `js/data/mobility.js`: fourteen follow-along mobility sessions and the moves the library doesn't have. `js/engine/mobility.js` turns one into a timeline and leaves out what a sore joint rules out. `js/screens/mobility.js` plays it
 - `js/data/tests.js`: six movement tests. `js/engine/movement.js` scores them, picks two or three drills for the warm-up and says which lifts should wait. `js/screens/moves.js` has "How you move" on Progress
 - `js/data/supplements.js`: sixty supplements with an honest verdict on each. `js/engine/supplements.js` says who can't have what and when in the day each one goes. `js/screens/supps.js` has the list on Eat and the ticks on Today
+- `js/screens/feedback.js`: writes a feedback message out in full for the person to share or copy. Put an address in `contact` in `js/settings.js` to add an email button. The app itself never sends anything
 - `js/rest.js`: rest times someone has changed, kept for each exercise. `js/data/lines.js`: the sixty daily lines
 - `js/figure.js`: draws the bronze figure. `js/units.js`: pounds, feet and inches, on screen only
 - `js/screens/potential.js`: "Your body, your potential" on Progress. `js/engine/physique.js` works out the body at each stop on the slider, and `js/body.js` reshapes the figure to match, from the blends in `body/`. `tools/make_shapes.py` made those from MakeHuman's CC0 body targets. The build doesn't run it
