@@ -18,7 +18,7 @@ SHARED = {"js/figure3d.js": "shared/figure3d.js", "js/muscles.js": "shared/muscl
           **{f"body/{f}": f"body/{f}" for f in ("body.json", "mesh.bin", "surface.webp", "muscles.webp", "hands.bin", "build-woman.bin", "build-bigger.bin", "build-start.bin")}}
 SKIP = ("tests/", "README.md", "package.json")
 OWN_DATA = re.compile(r"""["'`]totem[.-]|plan\.json|["'/](?:me|plan|schedule)\.js["']""")     # the owner's keys, caches and files
-LINKS = ("www.w3.org", "beateatingdisorders.org.uk")           # addresses that may appear in the files. The page itself can't connect to anything but its own host
+LINKS = ("www.w3.org", "beateatingdisorders.org.uk", "doi.org", "creativecommons.org")           # addresses that may appear in the files. The page itself can't connect to anything but its own host
 
 
 def settings():

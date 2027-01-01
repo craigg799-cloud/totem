@@ -1,0 +1,153 @@
+# Every food the app knows, one a line. tools/make_foods.py reads this, looks the numbers up in the official tables and writes public/js/data/foods.js.
+# id | name | code in the tables | kind | contains | may contain | cost 1 to 3 | one of them, in grams | packs, in usable grams | other words for it
+#
+# kind      c poultry, b beef, l lamb, g game, k pork, f fish, s shellfish, d dairy, r cheese made with animal rennet, e egg, h honey, z gelatine, a alcohol, p plant
+# contains  ce celery, gl gluten, cr crustaceans, eg eggs, fi fish, lu lupin, mi milk, mo molluscs, mu mustard, pe peanuts, se sesame, so soya, su sulphites, nu tree nuts
+#           A question mark means nobody knows yet, and the app treats that as a yes for everyone with an allergy
+# code      a plain code is in the German tables (BLS 4.0), and us: is in the American ones (USDA SR Legacy). -salt on the end: their tin is in brine
+#           and ours is in water, so the salt comes off
+# packs     300 is a 300 g pack. 720=1 kg pack is a 1 kg pack with 720 g you can eat. A food sold loose has none
+
+[Meat and fish > Meat and poultry]
+chicken-breast|Chicken breast, no skin|V416100|c|||2|160 breast/breasts|300,650,1000|
+chicken-thigh|Chicken thigh fillets, no skin|V413000|c|||2|90 fillet/fillets|500,1000|
+chicken-thigh-skin|Chicken thighs, skin on|V4A5100|c|||1|120 thigh/thighs|720=1 kg pack|
+chicken-drumstick|Chicken drumsticks|V4B5100|c|||1|80 drumstick/drumsticks|640=1 kg pack|
+chicken-whole|Whole chicken|V414100|c|||1|950 medium chicken/medium chickens|950=1.5 kg chicken|
+chicken-wings|Chicken wings|V417100|c|||1|45 wing/wings|450=1 kg pack|
+chicken-liver|Chicken livers|V634100|c|||1||225,400|offal
+cooked-chicken|Cooked chicken breast|V416172|c|||2||160,240|
+turkey-breast|Turkey breast steaks|V486100|c|||2|120 steak/steaks|360,500|
+turkey-mince|Turkey mince, 7% fat|us:16365|c|||1||500|
+turkey-mince-lean|Turkey breast mince, 2% fat|us:16362|c|||2||500|
+turkey-slices|Sliced cooked turkey|W561000|c|||2|20 slice/slices|120,200|
+duck|Duck breast, skin on|V464100|c|||3|170 breast/breasts|340=2 breasts|
+beef-mince-lean|Beef mince, 5% fat|U070100|b|||2||250,500,750|
+beef-mince|Beef mince, standard|U010100|b|||1||500,750|
+sirloin|Sirloin steak, fat trimmed|U131100|b|||3|200 steak/steaks|200=1 steak,400=2 steaks|
+rump|Rump steak, fat trimmed|U284100|b|||3|200 steak/steaks|200=1 steak,400=2 steaks|
+fillet-steak|Fillet steak|U216100|b|||3|170 steak/steaks|170=1 steak,340=2 steaks|
+stewing-beef|Stewing beef|U151100|b|||2||400,800|braising steak casserole
+beef-joint|Beef roasting joint|U287100|b|||2||1000,1500|topside
+brisket|Beef brisket|U255100|b|||2||1000|
+pork-loin|Pork loin steaks, fat trimmed|U624100|k|||1|125 steak/steaks|250=2 steaks,500=4 steaks|
+pork-chop|Pork chops|U522100|k|||1|160 chop/chops|320=2 chops,640=4 chops|
+pork-fillet|Pork fillet|U611100|k|||2|450 whole fillet/whole fillets|450=1 fillet|tenderloin
+pork-mince-lean|Pork mince, 5% fat|U602100|k|||1||500|
+pork-shoulder|Pork shoulder, fat trimmed|U665100|k|||1||500,1000|
+pork-belly|Pork belly slices|U642100|k|||1|120 slice/slices|500|
+pork-sausage|Pork sausages|U065100|k|gl,su|mi,eg,so,mu,ce|1|55 sausage/sausages|440=8 sausages|
+bacon-medallions|Bacon medallions|W510000|k|||2|28 medallion/medallions|250,300|
+streaky-bacon|Streaky bacon|W411300|k|||1|15 rasher/rashers|200,300|
+ham|Cooked ham|W423000|k|||1|20 slice/slices|120,200|
+parma-ham|Parma ham|W441000|k|||3|13 slice/slices|80|prosciutto
+lamb-leg-steak|Lamb leg steaks, fat trimmed|U881100|l|||3|150 steak/steaks|300=2 steaks|
+lamb-mince|Lamb mince, 10% fat|U882100|l|||2||500|
+lamb-chop|Lamb chops|U727100|l|||3|80 chop/chops|320=4 chops|
+lamb-diced|Diced lamb, fat trimmed|U867100|l|||3||400,800|
+lamb-liver|Lamb's liver|V535100|l|||1||250,400|offal
+venison|Venison steaks|V212100|g|||3|125 steak/steaks|250=2 steaks|game
+
+[Meat and fish > Fish and seafood]
+cod|Cod fillets|T204100|f|fi||3|140 fillet/fillets|280=2 fillets|white fish
+haddock|Haddock fillets|T206100|f|fi||3|140 fillet/fillets|280=2 fillets|white fish
+smoked-haddock|Smoked haddock|T206600|f|fi||3|130 fillet/fillets|260=2 fillets|white fish
+hake|Hake fillets|T209100|f|fi||3|120 fillet/fillets|240=2 fillets|white fish
+plaice|Plaice fillets|T305100|f|fi||3|130 fillet/fillets|260=2 fillets|white fish
+basa|Basa fillets|T507100|fx|fi||1|120 fillet/fillets|240=2 fillets|white fish
+sea-bass|Sea bass fillets|us:18558|f|fi||3|90 fillet/fillets|180=2 fillets|
+salmon|Salmon fillets|T410100|f|fi||3|120 fillet/fillets|240=2 fillets,480=4 fillets|
+smoked-salmon|Smoked salmon|T410600|f|fi||3|25 slice/slices|100,200|
+trout|Trout fillets|T422112|f|fi||3|120 fillet/fillets|240=2 fillets|
+smoked-trout|Smoked trout|T422600|f|fi||3|60 fillet/fillets|125|
+mackerel|Mackerel fillets|T107100|f|fi||2|90 fillet/fillets|180=2 fillets|
+smoked-mackerel|Smoked mackerel|T107600|f|fi||1|85 fillet/fillets|200,340|
+sardines|Fresh sardines|T105100|f|fi||1|45 sardine/sardines|270=6 sardines|
+kippers|Kippers|T102600|f|fi||1|120 kipper/kippers|200|herring
+tuna-steak|Tuna steaks|T124100|f|fi||3|120 steak/steaks|240=2 steaks|
+prawns|Raw prawns, peeled|T753100|s|cr|fi,mo|3||150,300|shrimp seafood shellfish
+cooked-prawns|Cooked prawns|T753132|s|cr|fi,mo|2||150,300|shrimp seafood shellfish
+mussels|Mussel meat|T792100|s|mo|cr,fi|2||200,400|seafood shellfish
+squid|Squid|us:17645|s|mo|cr,fi|2||250|calamari seafood
+scallops|Scallops|T793100|s|mo|cr,fi|3|25 scallop/scallops|150,200|seafood shellfish
+crab-sticks|Crab sticks|T890100|fs|fi,cr,eg,gl,so|mo,mi|1|16 stick/sticks|250|surimi seafood
+
+[Tins, pasta and rice > Fish and seafood]
+tinned-tuna|Tinned tuna in spring water|T121902|f|fi||1|102 tin/tins|102=145 g tin,408=4 tins|
+tuna-oil|Tinned tuna in oil|T121702|f|fi||1|102 tin/tins|102=145 g tin,408=4 tins|
+tinned-salmon|Tinned salmon|T417902|f|fi||2|150 tin/tins|150=213 g tin|
+tinned-mackerel|Tinned mackerel in brine|T107902|f|fi||1|88 tin/tins|88=125 g tin|
+mackerel-tomato|Tinned mackerel in tomato sauce|T831900|f|fi|mu,ce|1|125 tin/tins|125=125 g tin|
+tinned-sardines|Tinned sardines in oil|T105702|f|fi||1|90 tin/tins|90=120 g tin|
+sardines-tomato|Tinned sardines in tomato sauce|T817900|f|fi|mu,ce|1|120 tin/tins|120=120 g tin|
+crab|Tinned crab|us:15564|s|cr|fi,mo|3|105 tin/tins|105=145 g tin|seafood shellfish
+anchovies|Anchovy fillets|T104400|f|fi||2|4 fillet/fillets|30=50 g tin|
+
+[Fridge > Eggs and dairy]
+egg|Eggs|E111100|e|eg||1|50 egg/eggs|300=6 eggs,500=10 eggs,600=12 eggs|
+egg-white|Egg white from a carton|E113100|e|eg||2|ml 1.03|515=500 ml|eggs
+milk-whole|Whole milk|M111300|d|mi||1|ml 1.03|585=1 pint,1170=2 pints,2340=4 pints|dairy
+milk-semi|Semi-skimmed milk|M111200|d|mi||1|ml 1.03|585=1 pint,1170=2 pints,2340=4 pints|dairy
+milk-skimmed|Skimmed milk|M111100|d|mi||1|ml 1.03|585=1 pint,1170=2 pints,2340=4 pints|dairy
+milk-lactose-free|Lactose-free milk|M114200|d|mi||2|ml 1.03|1030=1 litre|dairy
+yoghurt|Natural yoghurt, whole milk|M141300|d|mi||1|tbsp 20|500,1000|yogurt dairy
+yoghurt-low|Natural yoghurt, low fat|M141200|d|mi||1|tbsp 20|500|yogurt dairy
+yoghurt-0|Natural yoghurt, fat free|M141100|d|mi||1|tbsp 20|500|yogurt dairy
+greek-yoghurt|Greek-style yoghurt|M141500|d|mi||1|tbsp 20|500,1000|yogurt dairy
+skyr|Skyr, or 0% strained yoghurt|M710100|d|mi||2|tbsp 20|450,950|yogurt dairy
+quark|Quark|M713100|d|mi||1|tbsp 20|250|cheese dairy
+cottage-cheese|Cottage cheese|M711300|d|mi||1|tbsp 20|300|cheese dairy
+cottage-cheese-low|Cottage cheese, low fat|M711100|d|mi||1|tbsp 20|300|cheese dairy
+cheddar|Cheddar|M303700|d|mi||1||200,350|cheese dairy
+mozzarella|Mozzarella|M032100|d|mi||1|125 ball/balls|125|cheese dairy
+mozzarella-light|Light mozzarella|M0A1000|d|mi||1|125 ball/balls|125|cheese dairy
+feta|Feta|M012200|d|mi||2||200|cheese dairy
+halloumi|Halloumi|M524500|d|mi||2||225|cheese dairy
+parmesan|Parmesan|M306400|dr|mi|eg|2|tbsp 5|60,200|cheese dairy
+ricotta|Ricotta|M741600|d|mi||2||250|cheese dairy
+soft-cheese|Full-fat soft cheese|M710800|d|mi||1|tbsp 15|180|cream cheese dairy
+soft-cheese-light|Light soft cheese|M820500|d|mi||1|tbsp 15|180|cream cheese dairy
+goats-cheese|Goat's cheese|M6A9600|d|mi||2||125|cheese dairy
+emmental|Emmental|M304600|dr|mi||2|25 slice/slices|200|cheese dairy
+edam|Edam|M401500|dr|mi||1|20 slice/slices|200|cheese dairy
+brie|Brie|M601700|dr|mi||2||200|cheese dairy
+blue-cheese|Blue cheese|M502700|dr|mi||2||150,220|stilton cheese dairy
+mascarpone|Mascarpone|M7A6800|d|mi||2|tbsp 15|250|cheese dairy
+kefir|Kefir|M130300|d|mi||2|ml 1.03|515=500 ml|dairy
+buttermilk|Buttermilk|M150000|d|mi||1|ml 1.03|293=284 ml|dairy
+soured-cream|Soured cream|M172700|d|mi||1|tbsp 15|150,300|cream dairy
+creme-fraiche|Crème fraîche|M176800|d|mi||1|tbsp 15|200,300|cream dairy
+whipping-cream|Whipping cream|M173900|d|mi||1|tbsp 15|300|cream dairy
+butter|Butter|Q6A4000|d|mi||1|tsp 5|250|dairy
+ghee|Ghee|Q683000|d|mi||2|tsp 5|500|butter dairy
+
+[Breakfast and baking > Eggs and dairy]
+milk-powder|Dried skimmed milk|M884000|d|mi||1|tbsp 8|200,300|dairy
+whey|Whey protein|us:16687|d|mi,so|gl,eg,pe,nu|3|30 scoop/scoops|1000|protein powder dairy
+
+[Fridge > Plant protein]
+tofu|Firm tofu|H861000|p|so||1||280,400|soya
+silken-tofu|Silken tofu|H861100|p|so||1||300|soya
+tempeh|Tempeh|H_000001|p|so|gl|2||200|soya
+seitan|Seitan|C558000|p|gl,so|ce,mu|2||200|
+tofu-sausage|Tofu sausages|H910300|p|so,gl|mu,ce,mi,eg,nu|2|50 sausage/sausages|250,300|vegan sausages
+falafel|Falafel|us:15970|p|gl|se,so,nu,mi,eg,mu,ce|1|22 falafel/falafels|200|
+hummus|Hummus|H960000|p|se||1|tbsp 20|200,300|houmous
+soya-yoghurt|Plain soya yoghurt|H844000|p|so|nu|1|tbsp 20|500|dairy free yogurt
+soya-cream|Soya cream|H845000|p|so|nu|1|tbsp 15|250|dairy free cream
+
+[Tins, pasta and rice > Plant protein]
+soya-mince|Dried soya mince|H765000|p|so|gl|1||300|tvp vegan mince
+soya-milk|Unsweetened soya milk|H841100|p|so|nu|1|ml 1.03|1030=1 litre|dairy free milk
+oat-milk|Oat milk|C660000|p|gl||1|ml 1.03|1030=1 litre|dairy free milk
+almond-milk|Unsweetened almond milk|H800000|p|nu|so|1|ml 1.03|1030=1 litre|dairy free milk
+
+[Breakfast and baking > Plant protein]
+soya-protein|Soya protein powder|H011000|p|so|gl,mi,nu,pe|2|30 scoop/scoops|1000|protein powder
+nutritional-yeast|Nutritional yeast|K762400|p||gl|2|tbsp 5|125|
+
+[Frozen > Plant protein]
+edamame|Edamame beans, podded|G750100|p|so||1||500|soya beans
+
+[Frozen > Fish and seafood]
+pollock|Frozen white fish fillets|T213100|f|fi|cr,mo|1|110 fillet/fillets|520|pollock
