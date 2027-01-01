@@ -5,7 +5,8 @@
     python3 tools/build_public.py --serve     build, then serve it at http://localhost:8770
     python3 tools/build_public.py --launch    also refuse to build while any health content has nobody's name on it
 
-Only files from public/ and the shared files named here are copied. The owner's own app, plan and details are never read."""
+Only files from public/ and the shared files named here are copied. Nothing of the owner's own app goes in, and the checks at the end
+stop the build if a file mentions the owner's saved data or repeats a line from the owner's plan."""
 import hashlib, json, re, shutil, sys
 from pathlib import Path
 
@@ -16,6 +17,7 @@ SHARED = {"js/figure3d.js": "shared/figure3d.js", "js/muscles.js": "shared/muscl
           "icons/icon-192.png": "icons/icon-192.png", "icons/icon-512.png": "icons/icon-512.png", "icons/icon-maskable-512.png": "icons/icon-maskable-512.png",
           **{f"body/{f}": f"body/{f}" for f in ("body.json", "mesh.bin", "surface.webp", "muscles.webp", "hands.bin", "build-woman.bin", "build-bigger.bin", "build-start.bin")}}
 SKIP = ("tests/", "README.md", "package.json")
+OWN_DATA = re.compile(r"""["'`]totem[.-]|plan\.json|["'/](?:me|plan|schedule)\.js["']""")     # the owner's keys, caches and files
 LINKS = ("www.w3.org", "beateatingdisorders.org.uk")           # addresses that may appear in the files. The page itself can't connect to anything but its own host
 
 
@@ -60,12 +62,29 @@ def build():
     return files
 
 
+def own_lines():
+    """Every sentence in the owner's plan (meals, packing, sessions, tips). The sayings are general, so they're left out."""
+    plan, out = ROOT / "data/plan.json", set()
+    def walk(v):
+        if isinstance(v, str) and len(v) >= 24: out.add(v)
+        elif isinstance(v, dict): [walk(x) for k, x in v.items() if k != "quotes"]
+        elif isinstance(v, list): [walk(x) for x in v]
+    if plan.exists():
+        walk(json.loads(plan.read_text("utf-8")))
+    return out
+
+
 def check(files):
-    bad = []
+    bad, own = [], own_lines()
     for f in files + ["sw.js"]:
         if not f.endswith((".js", ".css", ".html", ".webmanifest", ".json")):
             continue
         text = (OUT / f).read_text("utf-8")
+        for m in sorted(set(OWN_DATA.findall(text))):
+            bad.append(f"{f}: mentions the owner's saved data or files ({m})")
+        for line in own:
+            if line in text:
+                bad.append(f'{f}: repeats a line from the owner\'s plan: "{line[:50]}"')
         for m in re.findall(r"%[A-Z_]{4,}%", text):
             bad.append(f"{f}: {m} wasn't filled in")
         if f.endswith(".js"):
