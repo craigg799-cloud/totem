@@ -30,7 +30,7 @@ const READ = {
 };
 export const sideSeen = (f) => { const k = near(f); return ok(f, [`ear${k}`, `shoulder${k}`, `hip${k}`, "nose"]); };
 // Front-on: shoulders wide for the height of the torso. Side-on: nearly on top of each other. Keeps someone who's half turned from being measured as level.
-const width = (f) => Math.abs(at(f, "shoulderL").x - at(f, "shoulderR").x) / Math.max(1, Math.abs((at(f, "hipL").y + at(f, "hipR").y) / 2 - (at(f, "shoulderL").y + at(f, "shoulderR").y) / 2));
+export const width = (f) => Math.abs(at(f, "shoulderL").x - at(f, "shoulderR").x) / Math.max(1, Math.abs((at(f, "hipL").y + at(f, "hipR").y) / 2 - (at(f, "shoulderL").y + at(f, "shoulderR").y) / 2));
 // "" when a frame is good enough to use, or the one thing to ask for.
 export function problem(f, view, before = null) {
   if (!f?.points?.length) return "nobody"; if (view === "side" ? !sideSeen(f) : !ok(f, VIEWS[view])) return "hidden"; const w = width(f); if (view === "front" && w < 0.55) return "turn"; if (view === "side" && w > 0.35) return "turn";
