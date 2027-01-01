@@ -154,8 +154,9 @@ add({
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "waist": { "type": "number" }, "neck": { "type": "number" }, "hips": { "type": "number" }, "chest": { "type": "number" }, "shoulders": { "type": "number" },
-        "armL": { "type": "number" }, "armR": { "type": "number" }, "thighL": { "type": "number" }, "thighR": { "type": "number" }
+        "waist": { "type": "number", "minimum": 40, "maximum": 220 }, "neck": { "type": "number", "minimum": 20, "maximum": 70 }, "hips": { "type": "number", "minimum": 50, "maximum": 220 },
+        "chest": { "type": "number", "minimum": 50, "maximum": 220 }, "shoulders": { "type": "number", "minimum": 70, "maximum": 220 },
+        "armL": { "type": "number", "minimum": 15, "maximum": 70 }, "armR": { "type": "number", "minimum": 15, "maximum": 70 }, "thighL": { "type": "number", "minimum": 25, "maximum": 110 }, "thighR": { "type": "number", "minimum": 25, "maximum": 110 }
       }
     }
   }

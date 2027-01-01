@@ -1,0 +1,62 @@
+// The questions, in order, and what saving each one does. The screens are in screens/onboarding.js.
+// Every answer is saved as it's given, so closing the app halfway loses nothing.
+import { readJSON, writeJSON } from "./keys.js";
+import { all, get, put } from "./log.js";
+import { getGoal, getProfile, saveGoal, saveProfile } from "./profile.js";
+import { ageFrom, today } from "./dates.js";
+import { SAFETY } from "./safety.js";
+
+export const STEPS = ["welcome", "goal", "about", "size", "tape", "training"];
+export const QUESTIONS = STEPS.filter((s) => s !== "welcome" && s !== "result");
+
+const saved = () => readJSON("start") || {};
+export const isDone = () => saved().done === true;
+export const stepNow = () => (STEPS.includes(saved().step) ? saved().step : "welcome");
+export const setStep = (step) => writeJSON("start", { ...saved(), step });
+export const after = (step) => STEPS[STEPS.indexOf(step) + 1] || null;
+export const before = (step) => STEPS[STEPS.indexOf(step) - 1] || null;
+export const finish = () => writeJSON("start", { ...saved(), step: STEPS[STEPS.length - 1], done: true, on: saved().on || today() });
+
+const fine = { ok: true, problems: [] }, no = (message, path = "") => ({ ok: false, problems: [{ path, message }] });
+const choiceOfGoal = (goal) => saveGoal({ category: "Start now, measure later", mode: "noNumbers", startedOn: today(), ...(getGoal() || {}), goal });
+
+// The newest weigh-in or tape reading, with older ones filling the gaps, so a weigh-in without the tape doesn't lose the waist.
+export function latestBody() {
+  const out = { tapeCm: {} };
+  for (const m of all("measurements")) { if (m.weightKg) { out.weightKg = m.weightKg; out.weighedOn = m.on; } if (m.tapeCm) { Object.assign(out.tapeCm, m.tapeCm); out.tapedOn = m.on; } }
+  return out;
+}
+function measure(change) {
+  const on = today(), old = get("measurements", on) || { id: on, version: 1, source: { kind: "user" }, on };
+  return put("measurements", { ...old, ...change, tapeCm: { ...old.tapeCm, ...change.tapeCm } });
+}
+
+// Each takes only what was filled in. A blank is a skip, and a skip is always fine.
+export const SAVE = {
+  welcome: () => fine,
+  goal: ({ goal }) => (goal ? choiceOfGoal(goal) : fine),
+  about({ born, sex, units }) {
+    if (born && ageFrom(born) !== null && ageFrom(born) < SAFETY.minAge.value) return { ok: false, tooYoung: true, problems: [] };     // and nothing about them is kept
+    return saveProfile({ ...(born ? { born } : {}), ...(sex ? { sex } : {}), ...(units ? { units } : {}) });
+  },
+  size({ heightCm, weightKg, hideNumbers }) {
+    const bad = []; if (Number.isNaN(heightCm)) bad.push({ path: "heightCm", message: "Height should be a number." }); if (Number.isNaN(weightKg)) bad.push({ path: "weightKg", message: "Weight should be a number." });
+    if (bad.length) return { ok: false, problems: bad };
+    const a = saveProfile({ ...(heightCm != null ? { heightCm } : {}), privacy: { hideNumbers: !!hideNumbers } }); if (!a.ok) return a;
+    return weightKg != null ? measure({ weightKg }) : fine;
+  },
+  tape({ waist, neck, hips, bodyFat }) {
+    const tapeCm = Object.fromEntries(Object.entries({ waist, neck, hips }).filter(([, v]) => v != null)), sex = getProfile().sex;
+    for (const [k, v] of Object.entries(tapeCm)) if (Number.isNaN(v)) return no(`${k[0].toUpperCase() + k.slice(1)} should be a number.`, k);
+    if (waist && neck && neck >= waist) return no("Your neck can't be bigger than your waist. Check the two numbers.", "neck");
+    if (sex === "female" && waist && hips && neck && waist + hips <= neck) return no("Those numbers don't fit together. Check them once more.", "hips");
+    if (bodyFat && Number.isNaN(bodyFat.pct)) return no("Body-fat should be a number.", "pct");
+    if (bodyFat) { const r = saveProfile({ bodyFat }); if (!r.ok) return r; }
+    return Object.keys(tapeCm).length ? measure({ tapeCm }) : fine;
+  },
+  training({ experience, days, minutes, kit, lifts }) {
+    for (const [name, l] of Object.entries(lifts || {})) { if (Number.isNaN(l.kg) || Number.isNaN(l.reps) || (l.kg == null) !== (l.reps == null)) return no(`Give both the weight and the reps for your ${name}, or leave both empty.`, name); }
+    const known = Object.fromEntries(Object.entries(lifts || {}).filter(([, l]) => l.kg != null && l.reps != null));
+    return saveProfile({ training: { ...(experience ? { experience } : {}), ...(days ? { days } : {}), ...(minutes ? { minutes } : {}), ...(kit ? { kit } : {}), ...(lifts ? { lifts: known } : {}) } });
+  },
+};

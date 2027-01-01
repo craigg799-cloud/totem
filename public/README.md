@@ -44,6 +44,8 @@ Phones keep saved data per address, so people on the old one have to bring their
 - `js/settings.js`: address, name, Plus switches
 - `js/profile.js`: the profile and goal. `js/schemas.js` says what a record must look like, `js/schema.js` checks it
 - `js/log.js`: sessions, weigh-ins, taps and check-ins, in IndexedDB. Each save goes through a small queue first, so a crash can't lose it
+- `js/onboarding.js`: the questions in order and what saving each one does. `js/screens/onboarding.js` has the screens
+- `js/figure.js`: draws the bronze figure. `js/units.js`: pounds, feet and inches, on screen only
 - `js/backup.js`: the backup file, and a restore that can be undone. `js/screens/backup.js` has its sheets
 - `js/address.js`: spots someone still on an old address, so the app can show them how to bring their log across
 - `js/ui.js`: sheets, toasts, taps and icons for every screen

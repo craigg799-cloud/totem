@@ -3,7 +3,7 @@
 @font-face { font-family: Anton; src: url(fonts/anton.woff2) format("woff2"); font-weight: 400; font-display: swap; }
 :root {
   --page: #f1e3c6; --card: #e7d3ad; --card-2: #dcc79f; --edge: #d9c49b; --line: #c4a57a; --strong: #8a684c;
-  --ink: #2a1210; --ink-2: #5a3828; --accent: #8c241c; --on-accent: #f7ead0; --warn: #7a4300;
+  --ink: #2a1210; --ink-2: #5a3828; --accent: #8c241c; --on-accent: #f7ead0; --pick: #8c241c; --pick-edge: #8c241c; --on-pick: #f7ead0; --warn: #7a4300;
   --dock: #571a17; --dock-2: #74261f; --dock-line: #7d322a; --dock-ink: #f7ead0; --dock-ink-2: #e0c39a;
   --gold: #e3a32c; --on-gold: #2a1210;
   --r: 10px; color-scheme: light;
@@ -12,11 +12,11 @@
 /* Golden Era Dark: the same gym with the lights down. Follows the phone unless the person picks one in Settings. */
 @media (prefers-color-scheme: dark) { :root:not([data-look=light]) {
   --page: #1c0b0a; --card: #2c1210; --card-2: #3d1a16; --edge: #46211b; --line: #5f3027; --strong: #a5765a;
-  --ink: #f1e4c8; --ink-2: #c9b48f; --accent: #e3a32c; --on-accent: #2a1210; --warn: #f0b75a; color-scheme: dark;
+  --ink: #f1e4c8; --ink-2: #c9b48f; --accent: #e3a32c; --on-accent: #2a1210; --pick: #74261f; --pick-edge: #e3a32c; --on-pick: #f7ead0; --warn: #f0b75a; color-scheme: dark;
 } }
 :root[data-look=dark] {
   --page: #1c0b0a; --card: #2c1210; --card-2: #3d1a16; --edge: #46211b; --line: #5f3027; --strong: #a5765a;
-  --ink: #f1e4c8; --ink-2: #c9b48f; --accent: #e3a32c; --on-accent: #2a1210; --warn: #f0b75a; color-scheme: dark;
+  --ink: #f1e4c8; --ink-2: #c9b48f; --accent: #e3a32c; --on-accent: #2a1210; --pick: #74261f; --pick-edge: #e3a32c; --on-pick: #f7ead0; --warn: #f0b75a; color-scheme: dark;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
@@ -56,3 +56,60 @@ a.btn { text-decoration: none; }
 .x { position: absolute; top: 10px; right: 10px; z-index: 1; width: 48px; height: 48px; display: grid; place-items: center; border: 0; background: none; color: var(--ink-2); }
 .toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + var(--base, 0px) + 20px); transform: translateX(-50%); z-index: 50; width: max-content; max-width: calc(100vw - 32px); padding: 12px 18px; border-radius: 999px; background: var(--dock); color: var(--dock-ink); font-weight: 600; text-align: center; }
 @media (prefers-reduced-motion: no-preference) { .sheet[open] { animation: rise .22s cubic-bezier(.2, .8, .3, 1); } @keyframes rise { from { transform: translateY(40px); opacity: .4; } } }
+
+/* questions: fields, chips and picks are real inputs, so the keyboard and screen readers work them for free */
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.icon-btn { flex: none; width: 48px; height: 48px; display: grid; place-items: center; padding: 0; border: 0; background: none; color: inherit; }
+.text-btn { min-height: 48px; padding: 0 8px; border: 0; background: none; color: var(--ink-2); font-weight: 650; text-decoration: underline; text-underline-offset: 3px; }
+.ask-top { display: flex; align-items: center; gap: 8px; margin: -8px -8px 0; }
+.dots { flex: 1; display: flex; gap: 5px; }
+.dots i { flex: 1; height: 5px; border-radius: 3px; background: var(--line); opacity: .55; }
+.dots i.on { background: var(--accent); opacity: 1; }
+.ask { display: flex; flex-direction: column; gap: 20px; padding-bottom: 92px; }
+.ask h1 { outline: none; }
+.ask-foot { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; padding: 12px 16px calc(env(safe-area-inset-bottom) + 14px); background: linear-gradient(transparent, var(--page) 22%); }
+.ask-foot .btn { display: flex; max-width: 488px; margin: 0 auto; }
+fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.group { display: flex; flex-direction: column; gap: 10px; }
+legend, .field-name { padding: 0; font-weight: 700; }
+.group legend:not(.sr) { float: left; width: 100%; }                                            /* lets a legend sit in the flex column */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip, .pick { position: relative; display: block; cursor: pointer; }
+.chip input, .pick input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.chip span, .pick span { display: flex; align-items: center; justify-content: center; min-height: 48px; padding: 8px 16px; border: 1.5px solid var(--line); border-radius: var(--r); background: var(--card); font-weight: 600; }
+.pick span { flex-direction: column; align-items: flex-start; gap: 2px; min-height: 64px; padding: 12px 52px 12px 16px; font-weight: 400; }
+.pick b { font-size: 1.1rem; font-weight: 700; } .pick small { font-size: .95rem; color: var(--ink-2); }
+.pick span::after { content: ""; position: absolute; right: 16px; top: 50%; width: 22px; height: 22px; margin-top: -11px; border: 2px solid var(--strong); border-radius: 50%; }
+.pick input[type=checkbox] + span::after { border-radius: 6px; }
+.chip input:checked + span { border-color: var(--pick-edge); background: var(--pick); color: var(--on-pick); }
+.pick input:checked + span { border-color: var(--accent); background: var(--card-2); box-shadow: inset 0 0 0 1px var(--accent); }
+.pick input:checked + span::after { border-color: var(--accent); background: radial-gradient(circle, var(--accent) 45%, transparent 50%); }
+.pick input[type=checkbox]:checked + span::after { background: linear-gradient(var(--accent), var(--accent)) center / 12px 12px no-repeat; }
+.chip input:focus-visible + span, .pick input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
+.picks { display: flex; flex-direction: column; gap: 10px; }
+.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } .pair.tight { gap: 8px; }
+.field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.field-in { display: flex; align-items: center; min-height: 56px; border: 1.5px solid var(--line); border-radius: var(--r); background: var(--card); overflow: hidden; }
+.field-in input { flex: 1; min-width: 0; width: 100%; height: 54px; padding: 0 4px 0 14px; border: 0; background: none; font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; outline: none; }
+.field-in:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
+.field-in i { flex: none; padding-right: 14px; font-style: normal; color: var(--ink-2); }
+select { width: 100%; min-height: 56px; padding: 0 12px; border: 1.5px solid var(--line); border-radius: var(--r); background: var(--card); font-weight: 600; }
+.tape { display: flex; flex-direction: column; gap: 6px; }
+.more summary { display: flex; align-items: center; min-height: 48px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.note { padding: 12px 14px; border-left: 4px solid var(--accent); background: var(--card); border-radius: 0 var(--r) var(--r) 0; }
+.note.bad { font-weight: 650; }
+.lift-row { display: grid; grid-template-columns: 5.2em 1fr 1fr; gap: 8px; align-items: center; } .lift-row .field-name { display: none; } .lift-row input { font-size: 1.15rem; }
+
+/* the front door: a statue against a low sun, like an old gym poster */
+.is-welcome { background: #571a17; color: #f7ead0; }
+.is-welcome main { padding: 0; }
+.welcome { position: relative; flex: 1; display: flex; flex-direction: column; min-height: 100dvh; padding: calc(env(safe-area-inset-top) + 14px) 20px calc(env(safe-area-inset-bottom) + 18px); overflow: hidden;
+  background: radial-gradient(circle at 50% 31%, #e3a32c 0 min(37vw, 190px), transparent calc(min(37vw, 190px) + 1px)), linear-gradient(#3d100e, #571a17 46%, #74261f); }
+.welcome .wordmark { font-weight: 800; letter-spacing: .16em; font-size: 1.15rem; text-align: center; }
+.welcome .figure { flex: 1; min-height: 250px; width: 100%; margin-bottom: -44px; }
+.welcome-in { position: relative; display: flex; flex-direction: column; gap: 14px; }
+.welcome-in::before { content: ""; position: absolute; inset: -70px -20px -40px; z-index: 0; background: linear-gradient(transparent, #571a17 74px); pointer-events: none; }
+.welcome-in > * { position: relative; }
+.welcome h1 { font-size: clamp(4rem, 23vw, 7rem); line-height: .86; }
+.welcome .btn.plain { border-color: #a5765a; color: #f7ead0; padding: 10px; font-size: .95rem; }
+.figure { display: block; touch-action: pan-y; }
