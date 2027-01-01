@@ -66,3 +66,13 @@ test("the cupboard basics are in, and gluten is where people expect it", () => {
   assert.ok(allergyHit(food("celery"), ["celery"]) && allergyHit(food("celeriac"), ["celery"])); assert.ok(!neverHit(food("butternut"), ["nuts", "butter"]));
   assert.equal(amount(food("onion"), 75), "½ onion"); assert.equal(amount(food("potato"), 350), "2 potatoes"); assert.equal(amount(food("garlic"), 8), "2 cloves"); assert.equal(amount(food("tinned-tomatoes"), 200), "½ × 400 g tin"); assert.equal(amount(food("peas"), 90), "6 tbsp");
 });
+
+test("over three hundred foods, and words that don't catch the wrong ones", () => {
+  assert.ok(FOODS.length >= 300, `${FOODS.length}`);
+  const out = (t) => ids((f) => neverHit(f, t));
+  assert.ok(out("olives").includes("olives") && !out("olives").includes("olive-oil"), "no olives still leaves olive oil"); assert.ok(out("olive oil").includes("olive-oil"));
+  for (const id of ["nutmeg", "butternut", "coconut-milk", "pumpkin-seeds"]) assert.ok(!out("nuts").includes(id), id); assert.ok(out("nuts").includes("almonds") && out("nuts").includes("peanut-butter"));
+  assert.ok(out("spicy").includes("chilli") && out("spicy").includes("hot-sauce")); assert.ok(!dietOk(food("honey"), ["vegan"]) && dietOk(food("honey"), ["vegetarian"])); assert.ok(!dietOk(food("red-wine"), ["halal"]) && !dietOk(food("gelatine"), ["vegetarian"]) && !dietOk(food("worcestershire"), ["vegetarian"]));
+  assert.ok(dietOk(food("tamari"), ["gluten_free"]) && !dietOk(food("soy-sauce"), ["gluten_free"])); assert.ok(allergyHit(food("ketchup"), ["celery"]) && allergyHit(food("vinegar-wine"), ["sulphites"]));
+  assert.equal(amount(food("olive-oil"), 13.5), "1 tbsp"); assert.equal(amount(food("paprika"), 2.3), "1 tsp"); assert.equal(amount(food("salt"), 1), "a pinch"); assert.equal(amount(food("chickpeas"), 240), "1 × 400 g tin");
+});

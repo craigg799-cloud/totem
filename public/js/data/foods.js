@@ -294,4 +294,128 @@ cranberries|Dried cranberries|p||nu,pe,se|2|tbsp 10|150|dried fruit|287|0.5|68.6
 [Tins, pasta and rice > Fruit]
 pineapple-tinned|Tinned pineapple in juice|p|||1|260 tin/tins|260=432 g tin||46|0.5|9.4|0.1|1.4|0.01|F501100
 peaches-tinned|Tinned peaches in juice|p|||1|250 tin/tins|250=415 g tin||39|0.7|8|0.1|1.7|0|F203100
+[Tins, pasta and rice > Beans and pulses]
+chickpeas|Tinned chickpeas in water|p|||1|240 tin/tins|240=400 g tin,960=4 tins|garbanzo beans|136|7.5|15.5|2.7|9.8|0|H720902-salt
+kidney-beans|Tinned kidney beans in water|p|||1|240 tin/tins|240=400 g tin,960=4 tins|beans|126|8.5|15.1|1|11.2|0|H742902-salt
+black-beans|Tinned black beans in water|p|||1|240 tin/tins|240=400 g tin|beans|118|8.9|15|0.5|8.7|0|us:17157
+cannellini|Tinned cannellini beans in water|p|||1|240 tin/tins|240=400 g tin|white beans haricot|107|7.3|16.4|0.3|4.8|0|us:18620-salt
+butter-beans|Tinned butter beans in water|p|||1|240 tin/tins|240=400 g tin|beans|71|4.9|10.1|0.2|4.8|0|us:17676-salt
+pinto-beans|Tinned pinto beans in water|p|||1|240 tin/tins|240=400 g tin|beans borlotti|106|7|14.7|0.9|5.5|0|us:17708-salt
+baked-beans|Baked beans|p|||1|415 tin/tins|415=415 g tin,1660=4 tins|beans|99|4.8|17|0.4|4.1|0.86|us:18598
+lentils-tinned|Tinned green lentils in water|p|||1|240 tin/tins|240=400 g tin|lentils|119|9|15.4|0.7|7.4|0|H730902-salt
+lentils-red|Dried red lentils|p||gl|1||500,1000|dal|334|25.6|48.8|2.2|8.5|0.02|H730000
+lentils-green|Dried green lentils|p||gl|1||500|puy|323|23.4|44.8|1.7|17.6|0.02|H725100
+split-peas|Dried yellow split peas|p||gl|1||500||311|23|40.5|1.4|22|0.06|G760400
+chickpeas-dried|Dried chickpeas|p||gl|1||500||317|18.6|39.6|5.9|15.5|0.06|G770400
+broad-beans|Broad beans, podded|p|||1||300|fava beans|63|5.4|6.2|0.6|5.8|0.05|G730100
+[Snacks, nuts and drinks > Nuts and seeds]
+almonds|Almonds|p|nu|pe,se|2|1.2 almond/almonds|200|nuts|544|22.3|3.9|46.6|10|0.01|H210100
+ground-almonds|Ground almonds|p|nu|pe,se|2|tbsp 7|200|nuts|538|22.3|3.9|46.6|7|0.01|H210400
+walnuts|Walnuts|p|nu|pe,se|2|4 half/halves|200|nuts|721|16.1|3|70.6|4.6|0|H120100
+cashews|Cashew nuts|p|nu|pe,se|2||200|nuts|618|21|26|47.1|3|0.03|H170100
+hazelnuts|Hazelnuts|p|nu|pe,se|2||200|nuts|667|16.2|4.2|63.3|7.6|0|H130100
+brazil-nuts|Brazil nuts|p|nu|pe,se|2|4 nut/nuts|200|nuts|704|17|2.8|68.1|5.8|0.06|H180100
+pecans|Pecan nuts|p|nu|pe,se|3||200|nuts|723|11|3|72|9.5|0.01|H160100
+pistachios|Pistachios, shelled|p|nu|pe,se|3||150|nuts|599|20.8|7.6|51.6|10.6|0.73|H250100
+peanuts|Plain roasted peanuts|p|pe|nu,se|1||200,500|nuts|620|29|9.9|49.7|8.4|0.01|H110600
+nuts-raisins|Nuts and raisins|p|nu,pe|se,mi|1||200,500|trail mix|485|12.3|32.3|32.2|6.2|0.02|H810000
+pumpkin-seeds|Pumpkin seeds|p||nu,pe,se,gl|1|tbsp 10|150,300|seeds|588|35.5|2.8|46.3|8.7|0.07|H310100
+sunflower-seeds|Sunflower seeds|p||nu,pe,se,gl|1|tbsp 10|150,300|seeds|564|26.1|4.8|47.6|5.8|0|H430100
+chia|Chia seeds|p||nu,pe,se,gl|2|tbsp 10|200|seeds|479|22.1|3.7|32.8|40.2|0|H480100
+linseed|Ground linseed|p||nu,pe,se,gl|1|tbsp 8|200,425|flax seeds|468|22.3|1.7|36.5|21.6|0.14|H410400
+sesame|Sesame seeds|p|se|nu,pe,gl|1|tbsp 9|150|seeds|565|20.9|1.4|50.4|11.2|0.11|H420100
+coconut-dried|Desiccated coconut|p|su|nu,pe|1|tbsp 6|200||676|7.4|7.8|65.2|14.8|0.05|H150400
+[Sauces, oils and spices > Nuts and seeds]
+peanut-butter|Peanut butter|p|pe|nu,se|1|tbsp 16|280,1000|nuts|620|29|9.9|49.7|8.4|0.01|H110800
+almond-butter|Almond butter|p|nu|pe,se|3|tbsp 16|170|nuts|638|21|8.5|55.5|10.3|0.02|us:12416
+tahini|Tahini|p|se|nu,pe|2|tbsp 15|300|sesame|595|18|0.7|56|8.2|0.14|Q901000
+[Sauces, oils and spices > Oils and spreads]
+olive-oil|Olive oil|p|||2|tsp 4.5|455=500 ml,910=1 litre||899|0|0|99.9|0|0|Q120000
+rapeseed-oil|Rapeseed oil|p|||1|tsp 4.5|910=1 litre|vegetable oil cooking oil|900|0|0|100|0|0|Q180000
+sunflower-oil|Sunflower oil|p|||1|tsp 4.5|910=1 litre|vegetable oil cooking oil|900|0|0|100|0|0|Q320000
+sesame-oil|Toasted sesame oil|p|se||2|tsp 4.5|230=250 ml||900|0|0|100|0|0|Q230000
+coconut-oil|Coconut oil|p|||2|tsp 4.5|300||900|0|0|100|0|0|Q550000
+mayo|Mayonnaise|e|eg|mu|1|tbsp 14|400|mayonnaise|750|1.5|2.3|81.2|0.6|0.91|Q991000
+mayo-light|Light mayonnaise|e|eg|mu|1|tbsp 15|400|mayonnaise|238|0.4|9.2|22.2|0|2.07|us:17016
+mayo-vegan|Vegan mayonnaise|p||mu,so|1|tbsp 15|400|mayonnaise|490|0.4|7.3|50.8|0|1.29|Q993000
+[Fridge > Oils and spreads]
+spread-light|Light olive spread|p||mi|1|tsp 5|500|margarine|371|0.3|3.1|39.7|0|0.48|Q440000
+[Sauces, oils and spices > Sauces and pastes]
+soy-sauce|Soy sauce|p|so,gl||1|tsp 6|150||66|6.3|5.5|0.9|1.1|11.53|R143000
+soy-sauce-light|Reduced-salt soy sauce|p|so,gl||1|tsp 6|150|soy|60|9.1|4.9|0.3|0.7|8.99|us:15988
+tamari|Tamari, gluten-free soy sauce|p|so||2|tsp 6|150|soy|64|10.5|4.8|0.1|0.8|13.96|us:17700
+fish-sauce|Fish sauce|f|fi||1|tsp 6|150||48|9.1|2.6|0.1|0|22.5|R_000008
+oyster-sauce|Oyster sauce|s|mo,gl,so||1|tbsp 18|150||51|1.4|10.6|0.3|0.3|6.83|us:17951
+hoisin|Hoisin sauce|p|so,gl,se||1|tbsp 17|250||215|3.3|41.3|3.4|2.8|4.04|us:16401
+sriracha|Sriracha|p||su|1|tsp 6|200|chilli hot sauce spicy|88|1.9|17|0.9|2.2|5.31|R_000034
+hot-sauce|Hot pepper sauce|p|||1|tsp 5|60|chilli tabasco spicy|14|1.3|0.2|0.8|0.6|1.58|R_000032
+worcestershire|Worcestershire sauce|f|fi,gl||1|tsp 6|150||77|0|19.2|0|0|3.25|R_000031
+ketchup|Tomato ketchup|p|ce||1|tbsp 16|460||98|1.4|21.2|0.1|1.8|1.9|R141100
+bbq-sauce|Barbecue sauce|p|mu|ce,gl,so|1|tbsp 17|460|bbq|102|1.5|21.4|0.6|0.7|1.99|R148200
+mustard|Dijon mustard|p|mu,su||1|tsp 6|200||111|5.5|2.9|7|4.5|3.28|R133000
+mustard-wholegrain|Wholegrain mustard|p|mu,su||1|tsp 6|200||111|5.5|2.9|7|4.5|3.28|R132000
+horseradish|Horseradish sauce|d|mi,su,mu,eg||1|tsp 6|180||289|3.6|9.6|25.5|2.3|0.44|G898200
+pesto|Green pesto|dr|mi,nu,eg|pe|1|tbsp 15|190|basil|423|5|4.4|42.4|1.7|2.5|us:15178
+curry-paste-red|Thai red curry paste|s|cr,fi|so,pe,nu,ce,mu|1|tbsp 16|170|spicy curry|78|4|6|2|10|12.25|R_000033
+miso|White miso paste|p|so|gl|2|tbsp 17|150||174|10.6|6.2|10.5|6|10.75|H862200
+salsa|Tomato salsa|p|||1|tbsp 16|300||30|1.5|4.7|0.2|1.9|1.78|us:17946
+tomato-puree|Tomato purée|p|||1|tbsp 16|200||81|3.4|13.2|0.2|4.7|0.8|R160000
+coconut-milk|Tinned coconut milk|p||su|1|400 tin/tins|400=400 ml tin||227|2.8|2.1|21.9|5|0.05|H154000
+vinegar-wine|Red or white wine vinegar|p|su||1|tbsp 15|350||25|0|0|0|0|0.21|R121000
+vinegar-cider|Cider vinegar|p|su||1|tbsp 15|350||19|0.2|0.1|0|0|0.04|R123100
+vinegar-balsamic|Balsamic vinegar|p|su||2|tbsp 16|250||95|0|20|0|0|0.05|R125000
+capers|Capers|p|||2|tbsp 9|100||22|2.1|0|0.4|2.4|6.95|G012902
+olives|Black olives|p|||1|4 olive/olives|160||140|0.8|0|14.8|1.6|1.84|H520800
+olives-green|Green olives|p|||1|4 olive/olives|160|olives|132|1.2|0|13.6|2.4|4.23|H510802
+gherkins|Gherkins|p|mu||1|30 gherkin/gherkins|350|pickles|32|0.9|5.5|0|0.9|1.14|G520802
+jalapenos|Sliced jalapeños from a jar|p|||1|tbsp 10|220|chilli spicy|25|0.9|2.1|0.9|2.6|4.18|us:13807
+stock-veg|Vegetable stock cubes|p|ce|mi,eg,gl,so,mu|1|10 cube/cubes|80=8 cubes||195|5.8|27.9|5.8|2.9|51.73|R821000
+stock-chicken|Chicken stock cubes|c|ce,gl|mi,eg,so,mu|1|10 cube/cubes|80=8 cubes||201|7|32.8|4.3|0.8|55.29|R822000
+stock-beef|Beef stock cubes|b|ce,gl|mi,eg,so,mu|1|10 cube/cubes|80=8 cubes||207|7.2|27.8|6.5|2.8|48.99|R811000
+yeast-extract|Yeast extract|p|gl,ce|mi,so|1|tsp 7|250|marmite|172|23.9|13.9|0.9|6.5|8.45|us:11606
+honey|Honey|h|||1|tsp 7|340||298|0.4|74.1|0|0|0.01|S120000
+maple|Maple syrup|p|||2|tsp 7|330||240|0|59.9|0.1|0|0.03|S151100
+jam|Strawberry jam|p|||1|tsp 7|454=454 g jar||235|0.4|56.3|0.2|1.1|0.01|S132000
+marmalade|Marmalade|p|||1|tsp 7|454=454 g jar||240|0.5|57.8|0.1|1.2|0.01|S135000
+[Sauces, oils and spices > Herbs and spices]
+paprika|Smoked paprika|p|||1|tsp 2.3|40=1 jar||319|14.1|19.1|12.9|34.9|0.17|R_000015
+cumin|Ground cumin|p|||1|tsp 2.1|40=1 jar||356|13.9|22.6|16.6|30.4|0.31|R_000005
+cumin-seeds|Cumin seeds|p|||1|tsp 2.1|40=1 jar||356|13.9|22.6|16.6|30.4|0.31|R_000005
+coriander-ground|Ground coriander|p|||1|tsp 1.8|40=1 jar||342|10.7|13|17.5|44.8|0.09|R_000006
+turmeric|Turmeric|p|||1|tsp 2.7|40=1 jar||315|7.7|49.2|5|21.4|0.06|R_000007
+cayenne|Chilli flakes or cayenne|p|||1|tsp 1.8|30=1 jar|chilli powder spicy|376|12|29.4|17.3|27.2|0.07|R_000017
+garam-masala|Garam masala|p||mu|1|tsp 2|40=1 jar|curry powder|300|14.3|2.6|14|53.2|0.13|us:14651
+curry-powder|Curry powder|p|mu|ce|1|tsp 2|80=1 jar||300|14.3|2.6|14|53.2|0.13|us:14651
+cinnamon|Ground cinnamon|p|||1|tsp 2.6|40=1 jar||258|3.6|26.5|3.5|53.1|0.06|R_000002
+ginger-ground|Ground ginger|p|||1|tsp 1.8|40=1 jar||332|9|57.5|4.2|14.1|0.07|R_000024
+nutmeg|Nutmeg|p|||1|tsp 2.2|30=1 jar||488|5.3|28.6|36.5|12|0.04|R_000001
+allspice|Ground allspice|p|||1|tsp 1.9|40=1 jar||348|6.1|50.5|8.7|21.6|0.19|R_000020
+cardamom|Cardamom|p|||2|tsp 2|30=1 jar||291|6.7|48|2.8|23.5|0.04|R_000004
+mustard-seeds|Mustard seeds|p|mu||1|tsp 3|40=1 jar||518|26.1|15.9|36.2|12.2|0.03|R_000019
+fennel-seeds|Fennel seeds|p|||1|tsp 2|40=1 jar||327|15.8|12.5|14.9|39.8|0.22|R_000021
+oregano|Dried oregano|p|||1|tsp 1|15=1 jar|mixed herbs|265|9|26.4|4.3|42.5|0.06|R_000009
+thyme|Dried thyme|p|||1|tsp 1|15=1 jar|mixed herbs|285|9.1|26.9|7.4|37|0.14|R_000011
+rosemary|Dried rosemary|p|||1|tsp 1.2|15=1 jar||328|4.9|21.5|15.2|42.6|0.12|R_000012
+bay|Bay leaves|p|||1|0.2 leaf/leaves|3=1 jar||353|7.6|48.7|8.4|26.3|0.06|R_000014
+pepper-black|Black pepper|p|||1|tsp 2.3|40=1 jar||304|10.9|46.1|2.8|25.5|0.03|R258100
+salt|Salt|p|||1|tsp 6|750||0|0|0|0|0|95.36|R111100
+[Breakfast and baking > Baking]
+sugar|Sugar|p|||1|tsp 4|1000||400|0|100|0|0|0.01|S111000
+brown-sugar|Brown sugar|p|||1|tsp 4|500||387|0|96.7|0|0|0.01|S112000
+cocoa|Cocoa powder|p||mi|1|tbsp 6|250|chocolate|365|22.6|10.9|19.8|26.3|0.73|S711000
+dark-chocolate|Dark chocolate|p|so|mi,nu,pe,gl|1|10 row/rows|100||563|9.1|33.7|41.3|10.1|0.02|S570000
+milk-chocolate|Milk chocolate|d|mi,so|nu,pe,gl|1|10 row/rows|100|dairy|532|6.8|54|31.3|3.3|0.19|S530000
+baking-powder|Baking powder|p|||1|tsp 4|170||88|0.1|21.6|0.1|0|29.5|R421100
+bicarb|Bicarbonate of soda|p|||1|tsp 5|200||0|0|0|0|0|68.4|R_000030
+yeast|Dried yeast|p|||1|7 sachet/sachets|56=8 sachets||334|40.4|14.3|7.6|23.3|0.13|R458000
+gelatine|Gelatine|z|||2|12 sachet/sachets|36=3 sachets||341|85.1|0|0.1|0|0.41|R468000
+custard-powder|Custard powder|p||mi|1|tbsp 8|300||344|0.4|84.9|0.1|1|1.1|R481100
+vanilla|Vanilla sugar|p|||2|tsp 4|100||400|0|100|0|0|0.01|S114000
+[Snacks, nuts and drinks > Drinks]
+orange-juice|Orange juice|p|||1|ml 1.04|1040=1 litre||41|0.8|8.5|0|0.3|0.01|F603600
+apple-juice|Apple juice|p|||1|ml 1.04|1040=1 litre||44|0.1|10.6|0|0.3|0.01|F110600
+coffee|Instant coffee|p|||1|tsp 1.8|100||150|19.5|4.1|1.2|22.3|0.12|N420900
+red-wine|Red wine|a|su|eg,mi|2|ml 1|750=75 cl bottle|alcohol|70|0.2|0.7|0|0|0|P2A3000
+white-wine|White wine|a|su|eg,mi|2|ml 1|750=75 cl bottle|alcohol|64|0.1|0.3|0|0|0.01|P210000
+beer|Beer or stout|a|gl||1|ml 1|440=440 ml can|alcohol|27|0.4|0.2|0|0|0.01|P165000
 `;

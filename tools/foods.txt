@@ -319,3 +319,136 @@ cranberries|Dried cranberries|F414400|p||nu,pe,se|2|tbsp 10|150|dried fruit
 [Tins, pasta and rice > Fruit]
 pineapple-tinned|Tinned pineapple in juice|F501100|p|||1|260 tin/tins|260=432 g tin|
 peaches-tinned|Tinned peaches in juice|F203100|p|||1|250 tin/tins|250=415 g tin|
+
+[Tins, pasta and rice > Beans and pulses]
+chickpeas|Tinned chickpeas in water|H720902-salt|p|||1|240 tin/tins|240=400 g tin,960=4 tins|garbanzo beans
+kidney-beans|Tinned kidney beans in water|H742902-salt|p|||1|240 tin/tins|240=400 g tin,960=4 tins|beans
+black-beans|Tinned black beans in water|us:17157|p|||1|240 tin/tins|240=400 g tin|beans
+cannellini|Tinned cannellini beans in water|us:18620-salt|p|||1|240 tin/tins|240=400 g tin|white beans haricot
+butter-beans|Tinned butter beans in water|us:17676-salt|p|||1|240 tin/tins|240=400 g tin|beans
+pinto-beans|Tinned pinto beans in water|us:17708-salt|p|||1|240 tin/tins|240=400 g tin|beans borlotti
+baked-beans|Baked beans|us:18598|p|||1|415 tin/tins|415=415 g tin,1660=4 tins|beans
+lentils-tinned|Tinned green lentils in water|H730902-salt|p|||1|240 tin/tins|240=400 g tin|lentils
+lentils-red|Dried red lentils|H730000|p||gl|1||500,1000|dal
+lentils-green|Dried green lentils|H725100|p||gl|1||500|puy
+split-peas|Dried yellow split peas|G760400|p||gl|1||500|
+chickpeas-dried|Dried chickpeas|G770400|p||gl|1||500|
+broad-beans|Broad beans, podded|G730100|p|||1||300|fava beans
+
+[Snacks, nuts and drinks > Nuts and seeds]
+almonds|Almonds|H210100|p|nu|pe,se|2|1.2 almond/almonds|200|nuts
+ground-almonds|Ground almonds|H210400|p|nu|pe,se|2|tbsp 7|200|nuts
+walnuts|Walnuts|H120100|p|nu|pe,se|2|4 half/halves|200|nuts
+cashews|Cashew nuts|H170100|p|nu|pe,se|2||200|nuts
+hazelnuts|Hazelnuts|H130100|p|nu|pe,se|2||200|nuts
+brazil-nuts|Brazil nuts|H180100|p|nu|pe,se|2|4 nut/nuts|200|nuts
+pecans|Pecan nuts|H160100|p|nu|pe,se|3||200|nuts
+pistachios|Pistachios, shelled|H250100|p|nu|pe,se|3||150|nuts
+peanuts|Plain roasted peanuts|H110600|p|pe|nu,se|1||200,500|nuts
+nuts-raisins|Nuts and raisins|H810000|p|nu,pe|se,mi|1||200,500|trail mix
+pumpkin-seeds|Pumpkin seeds|H310100|p||nu,pe,se,gl|1|tbsp 10|150,300|seeds
+sunflower-seeds|Sunflower seeds|H430100|p||nu,pe,se,gl|1|tbsp 10|150,300|seeds
+chia|Chia seeds|H480100|p||nu,pe,se,gl|2|tbsp 10|200|seeds
+linseed|Ground linseed|H410400|p||nu,pe,se,gl|1|tbsp 8|200,425|flax seeds
+sesame|Sesame seeds|H420100|p|se|nu,pe,gl|1|tbsp 9|150|seeds
+coconut-dried|Desiccated coconut|H150400|p|su|nu,pe|1|tbsp 6|200|
+
+[Sauces, oils and spices > Nuts and seeds]
+peanut-butter|Peanut butter|H110800|p|pe|nu,se|1|tbsp 16|280,1000|nuts
+almond-butter|Almond butter|us:12416|p|nu|pe,se|3|tbsp 16|170|nuts
+tahini|Tahini|Q901000|p|se|nu,pe|2|tbsp 15|300|sesame
+
+[Sauces, oils and spices > Oils and spreads]
+olive-oil|Olive oil|Q120000|p|||2|tsp 4.5|455=500 ml,910=1 litre|
+rapeseed-oil|Rapeseed oil|Q180000|p|||1|tsp 4.5|910=1 litre|vegetable oil cooking oil
+sunflower-oil|Sunflower oil|Q320000|p|||1|tsp 4.5|910=1 litre|vegetable oil cooking oil
+sesame-oil|Toasted sesame oil|Q230000|p|se||2|tsp 4.5|230=250 ml|
+coconut-oil|Coconut oil|Q550000|p|||2|tsp 4.5|300|
+mayo|Mayonnaise|Q991000|e|eg|mu|1|tbsp 14|400|mayonnaise
+mayo-light|Light mayonnaise|us:17016|e|eg|mu|1|tbsp 15|400|mayonnaise
+mayo-vegan|Vegan mayonnaise|Q993000|p||mu,so|1|tbsp 15|400|mayonnaise
+
+[Fridge > Oils and spreads]
+spread-light|Light olive spread|Q440000|p||mi|1|tsp 5|500|margarine
+
+[Sauces, oils and spices > Sauces and pastes]
+soy-sauce|Soy sauce|R143000|p|so,gl||1|tsp 6|150|
+soy-sauce-light|Reduced-salt soy sauce|us:15988|p|so,gl||1|tsp 6|150|soy
+tamari|Tamari, gluten-free soy sauce|us:17700|p|so||2|tsp 6|150|soy
+fish-sauce|Fish sauce|R_000008|f|fi||1|tsp 6|150|
+oyster-sauce|Oyster sauce|us:17951|s|mo,gl,so||1|tbsp 18|150|
+hoisin|Hoisin sauce|us:16401|p|so,gl,se||1|tbsp 17|250|
+sriracha|Sriracha|R_000034|p||su|1|tsp 6|200|chilli hot sauce spicy
+hot-sauce|Hot pepper sauce|R_000032|p|||1|tsp 5|60|chilli tabasco spicy
+worcestershire|Worcestershire sauce|R_000031|f|fi,gl||1|tsp 6|150|
+ketchup|Tomato ketchup|R141100|p|ce||1|tbsp 16|460|
+bbq-sauce|Barbecue sauce|R148200|p|mu|ce,gl,so|1|tbsp 17|460|bbq
+mustard|Dijon mustard|R133000|p|mu,su||1|tsp 6|200|
+mustard-wholegrain|Wholegrain mustard|R132000|p|mu,su||1|tsp 6|200|
+horseradish|Horseradish sauce|G898200|d|mi,su,mu,eg||1|tsp 6|180|
+pesto|Green pesto|us:15178|dr|mi,nu,eg|pe|1|tbsp 15|190|basil
+curry-paste-red|Thai red curry paste|R_000033|s|cr,fi|so,pe,nu,ce,mu|1|tbsp 16|170|spicy curry
+miso|White miso paste|H862200|p|so|gl|2|tbsp 17|150|
+salsa|Tomato salsa|us:17946|p|||1|tbsp 16|300|
+tomato-puree|Tomato purée|R160000|p|||1|tbsp 16|200|
+coconut-milk|Tinned coconut milk|H154000|p||su|1|400 tin/tins|400=400 ml tin|
+vinegar-wine|Red or white wine vinegar|R121000|p|su||1|tbsp 15|350|
+vinegar-cider|Cider vinegar|R123100|p|su||1|tbsp 15|350|
+vinegar-balsamic|Balsamic vinegar|R125000|p|su||2|tbsp 16|250|
+capers|Capers|G012902|p|||2|tbsp 9|100|
+olives|Black olives|H520800|p|||1|4 olive/olives|160|
+olives-green|Green olives|H510802|p|||1|4 olive/olives|160|olives
+gherkins|Gherkins|G520802|p|mu||1|30 gherkin/gherkins|350|pickles
+jalapenos|Sliced jalapeños from a jar|us:13807|p|||1|tbsp 10|220|chilli spicy
+stock-veg|Vegetable stock cubes|R821000|p|ce|mi,eg,gl,so,mu|1|10 cube/cubes|80=8 cubes|
+stock-chicken|Chicken stock cubes|R822000|c|ce,gl|mi,eg,so,mu|1|10 cube/cubes|80=8 cubes|
+stock-beef|Beef stock cubes|R811000|b|ce,gl|mi,eg,so,mu|1|10 cube/cubes|80=8 cubes|
+yeast-extract|Yeast extract|us:11606|p|gl,ce|mi,so|1|tsp 7|250|marmite
+honey|Honey|S120000|h|||1|tsp 7|340|
+maple|Maple syrup|S151100|p|||2|tsp 7|330|
+jam|Strawberry jam|S132000|p|||1|tsp 7|454=454 g jar|
+marmalade|Marmalade|S135000|p|||1|tsp 7|454=454 g jar|
+
+[Sauces, oils and spices > Herbs and spices]
+paprika|Smoked paprika|R_000015|p|||1|tsp 2.3|40=1 jar|
+cumin|Ground cumin|R_000005|p|||1|tsp 2.1|40=1 jar|
+cumin-seeds|Cumin seeds|R_000005|p|||1|tsp 2.1|40=1 jar|
+coriander-ground|Ground coriander|R_000006|p|||1|tsp 1.8|40=1 jar|
+turmeric|Turmeric|R_000007|p|||1|tsp 2.7|40=1 jar|
+cayenne|Chilli flakes or cayenne|R_000017|p|||1|tsp 1.8|30=1 jar|chilli powder spicy
+garam-masala|Garam masala|us:14651|p||mu|1|tsp 2|40=1 jar|curry powder
+curry-powder|Curry powder|us:14651|p|mu|ce|1|tsp 2|80=1 jar|
+cinnamon|Ground cinnamon|R_000002|p|||1|tsp 2.6|40=1 jar|
+ginger-ground|Ground ginger|R_000024|p|||1|tsp 1.8|40=1 jar|
+nutmeg|Nutmeg|R_000001|p|||1|tsp 2.2|30=1 jar|
+allspice|Ground allspice|R_000020|p|||1|tsp 1.9|40=1 jar|
+cardamom|Cardamom|R_000004|p|||2|tsp 2|30=1 jar|
+mustard-seeds|Mustard seeds|R_000019|p|mu||1|tsp 3|40=1 jar|
+fennel-seeds|Fennel seeds|R_000021|p|||1|tsp 2|40=1 jar|
+oregano|Dried oregano|R_000009|p|||1|tsp 1|15=1 jar|mixed herbs
+thyme|Dried thyme|R_000011|p|||1|tsp 1|15=1 jar|mixed herbs
+rosemary|Dried rosemary|R_000012|p|||1|tsp 1.2|15=1 jar|
+bay|Bay leaves|R_000014|p|||1|0.2 leaf/leaves|3=1 jar|
+pepper-black|Black pepper|R258100|p|||1|tsp 2.3|40=1 jar|
+salt|Salt|R111100|p|||1|tsp 6|750|
+
+[Breakfast and baking > Baking]
+sugar|Sugar|S111000|p|||1|tsp 4|1000|
+brown-sugar|Brown sugar|S112000|p|||1|tsp 4|500|
+cocoa|Cocoa powder|S711000|p||mi|1|tbsp 6|250|chocolate
+dark-chocolate|Dark chocolate|S570000|p|so|mi,nu,pe,gl|1|10 row/rows|100|
+milk-chocolate|Milk chocolate|S530000|d|mi,so|nu,pe,gl|1|10 row/rows|100|dairy
+baking-powder|Baking powder|R421100|p|||1|tsp 4|170|
+bicarb|Bicarbonate of soda|R_000030|p|||1|tsp 5|200|
+yeast|Dried yeast|R458000|p|||1|7 sachet/sachets|56=8 sachets|
+gelatine|Gelatine|R468000|z|||2|12 sachet/sachets|36=3 sachets|
+custard-powder|Custard powder|R481100|p||mi|1|tbsp 8|300|
+vanilla|Vanilla sugar|S114000|p|||2|tsp 4|100|
+
+[Snacks, nuts and drinks > Drinks]
+orange-juice|Orange juice|F603600|p|||1|ml 1.04|1040=1 litre|
+apple-juice|Apple juice|F110600|p|||1|ml 1.04|1040=1 litre|
+coffee|Instant coffee|N420900|p|||1|tsp 1.8|100|
+red-wine|Red wine|P2A3000|a|su|eg,mi|2|ml 1|750=75 cl bottle|alcohol
+white-wine|White wine|P210000|a|su|eg,mi|2|ml 1|750=75 cl bottle|alcohol
+beer|Beer or stout|P165000|a|gl||1|ml 1|440=440 ml can|alcohol
