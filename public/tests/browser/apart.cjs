@@ -18,7 +18,7 @@ const tap = async (p, q) => { const e = await p.$(q); if (e) await e.click(); re
 async function usePublicApp(p, site) {
   await p.goto(site.url + "/"); await p.evaluate(async () => { await navigator.serviceWorker.register("/sw.js"); await navigator.serviceWorker.ready; });
   await p.click("[data-act=ask-next]"); await p.check("[name=goal][value=lean]"); for (let i = 0; i < 12 && !(await p.$("[data-act=ask-finish]")); i++) { await tap(p, "#go"); await p.waitForTimeout(40); } await p.click("[data-act=ask-finish]");
-  await p.click("[data-act=today-start]"); for (let i = 0; i < 80 && !(await p.$(".is-summary")); i++) { for (const q of ["[data-act=rest-skip]", "[data-act=live-clean][data-v='1']", ".feel .spot", "[data-act=hold-stop]", "[data-act=hold-start]"]) if (await tap(p, q)) break; await p.waitForTimeout(30); } await p.click("[data-act=live-close]");
+  await p.click("[data-act=today-start]"); for (let i = 0; i < 80 && !(await p.$(".is-summary")); i++) { for (const q of ["[data-act=warm-done]", "[data-act=rest-skip]", "[data-act=live-clean][data-v='1']", ".feel .spot", "[data-act=hold-stop]", "[data-act=hold-start]"]) if (await tap(p, q)) break; await p.waitForTimeout(30); } await p.click("[data-act=live-close]");
   await p.click(".tabs [data-tab=list]"); await p.fill("#new-item", "rice, eggs"); await p.click(".adder .btn"); await p.click("[data-tab=settings]"); await p.click("[data-act=set-look][data-v=dark]"); await p.waitForTimeout(200);
 }
 async function wipePublicApp(p) { await p.click("[data-act=set-wipe]"); await p.click("[data-act=set-wipe-go]"); await Promise.all([p.waitForNavigation(), p.click("[data-act=set-wipe-go]")]); await p.waitForSelector(".welcome"); }

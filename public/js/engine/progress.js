@@ -17,6 +17,11 @@ export function feels(minRir = 2) {
   return { light: { rir: 5, words: `${m + 3} or more left` }, spot: { rir: m + 1, words: `${m} to ${m + 2} left` }, heavy: { rir: m - 2, words: `under ${m} left` } };
 }
 
+// The same thing when they'd rather give the number of reps left.
+export function feelFrom(left, minRir = 2) { const m = Math.min(4, minRir); return m <= 2 ? (left >= 4 ? "light" : left >= 1 ? "spot" : "heavy") : left >= m + 3 ? "light" : left >= m ? "spot" : "heavy"; }
+// The lighter sets after a top set.
+export const backOff = (item, topKg, units) => ({ kg: roundDown(item.ex, topKg * item.back.share, units), reps: Math.round((item.back.lo + item.back.hi) / 2) });
+
 // Finding someone's weight takes two steps at a time, but after the first go never more than a quarter at once.
 const leap = (ex, kg, units, goes) => { const two = stepUp(ex, kg, units, 2); return kg && (goes < 1 || (two - kg) / kg <= 0.25) ? two : stepUp(ex, kg, units); };
 
