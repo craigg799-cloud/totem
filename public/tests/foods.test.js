@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
-import { FOODS, AISLES, allergensIn, allergyHit, allowed, amount, beside, dietOk, food, macrosOf, mixOk, neverHit, otherHit, unknownTerms } from "../js/engine/foods.js";
+import { FOODS, AISLES, allergensIn, allergyHit, allowed, amount, beside, careHit, dietOk, food, macrosOf, mixOk, neverHit, otherHit, unknownTerms } from "../js/engine/foods.js";
 import { TABLE, SOURCE } from "../js/data/foods.js";
 
 const ids = (fn) => FOODS.filter(fn).map((f) => f.id), near = (x, lo, hi, what) => assert.ok(x >= lo && x <= hi, `${what}: ${x} isn't between ${lo} and ${hi}`);
@@ -75,4 +75,9 @@ test("over three hundred foods, and words that don't catch the wrong ones", () =
   assert.ok(out("spicy").includes("chilli") && out("spicy").includes("hot-sauce")); assert.ok(!dietOk(food("honey"), ["vegan"]) && dietOk(food("honey"), ["vegetarian"])); assert.ok(!dietOk(food("red-wine"), ["halal"]) && !dietOk(food("gelatine"), ["vegetarian"]) && !dietOk(food("worcestershire"), ["vegetarian"]));
   assert.ok(dietOk(food("tamari"), ["gluten_free"]) && !dietOk(food("soy-sauce"), ["gluten_free"])); assert.ok(allergyHit(food("ketchup"), ["celery"]) && allergyHit(food("vinegar-wine"), ["sulphites"]));
   assert.equal(amount(food("olive-oil"), 13.5), "1 tbsp"); assert.equal(amount(food("paprika"), 2.3), "1 tsp"); assert.equal(amount(food("salt"), 1), "a pinch"); assert.equal(amount(food("chickpeas"), 240), "1 × 400 g tin");
+});
+
+test("health ticks rule foods out", () => {
+  const out = (flag) => ids((f) => careHit(f, [flag])); for (const id of ["lamb-liver", "chicken-liver", "brie", "blue-cheese", "goats-cheese", "smoked-salmon", "parma-ham", "red-wine"]) assert.ok(!allowed(food(id), { flags: ["pregnant"] }), `${id} while pregnant`); for (const id of ["cheddar", "egg", "salmon", "tinned-tuna"]) assert.ok(allowed(food(id), { flags: ["pregnant"] }), id);
+  assert.deepEqual(out("medicines"), ["grapefruit"]); assert.deepEqual(out("kidney").sort(), ["soya-protein", "whey"]); assert.ok(!allowed(food("whey"), { flags: ["young"] }) && !allowed(food("beer"), { flags: ["young"] })); assert.deepEqual(out("heart"), []);
 });

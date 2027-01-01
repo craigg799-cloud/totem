@@ -22,5 +22,7 @@ export function now() {
   const plan = getPlan(), back = backFrom(sessions, day, plan);                 // after four weeks away the Return Ramp stands in, and the saved plan waits
   return { day, profile, goal, moves, plan: back?.plan || plan, back, marks: all("dayLogs"), person: p, body, sessions, ready, readiness7: weekAverage(taps, addDays(mondayOf(day), -1)), rules: rulesFor(p) };
 }
+// What they can and can't eat, for the recipes: their food answers, plus the health ticks that rule foods out.
+export const eater = (s) => ({ ...s.profile.food, flags: [...s.profile.health.flags, ...(s.person.age && s.person.age < 18 ? ["young"] : [])] });
 // Which bronze figure to show. People who skipped the question get the man or the woman by turns, by day.
 export const buildOf = (p, day = today()) => (p.sex === "female" || (!p.sex && +day.slice(8) % 2) ? "woman" : "");

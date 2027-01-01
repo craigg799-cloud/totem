@@ -91,6 +91,9 @@ def check(files):
             for m in re.findall(r"""(?:from|import)\s*\(?\s*["'](\.[^"']+)["']""", text):
                 if not (OUT / f).parent.joinpath(m).resolve().is_file():
                     bad.append(f"{f}: imports {m}, which isn't in the build")
+        if f.startswith("js/data/recipes/"):           # the app adds recipes up from their ingredients, so a typed number could only ever be wrong
+            for m in re.findall(r"(?i)(\d+ ?(?:kcal|calories)\b|(?<![-\w])(?:kcal|calories|protein|carbs)\b ?[:=]? ?\d+|\d+ ?g (?:of )?(?:protein|carbs|fat)\b)", text):
+                bad.append(f'{f}: has a typed nutrition number, "{m}"')
         for host in re.findall(r"https?://([\w.-]+)", re.sub(r"(?m)^\s*//.*$", "", text)):
             if host not in LINKS and host not in settings()["address"]:
                 bad.append(f"{f}: has an outside address, {host}")

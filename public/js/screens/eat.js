@@ -1,9 +1,10 @@
-// Eat: what to aim for, and why. Meals and recipes arrive with the food jobs.
+// Eat: what to aim for, and why, with recipes to get there.
 import { closeSheet, esc, on, sheet } from "../ui.js";
 import { now } from "../state.js";
 import { makeGoal } from "../engine/goal.js";
 import { replan } from "../onboarding.js";
 import { onSupps, suppsSection } from "./supps.js";
+import { recipesSection } from "./recipes.js";
 
 const n0 = (x) => x.toLocaleString("en-GB");
 const MODE = { deficit: "Leaning down, slowly", surplus: "Building, with a little extra", recomp: "Building and leaning together", hold: "Holding steady", noNumbers: "Eating well" };
@@ -12,11 +13,11 @@ export function html() {
   return `<h1>Eat</h1>
     ${show ? `<section class="card"><p class="kicker">${MODE[s.goal.mode]}</p><p class="big">${n0(t.kcal)} <small>kcal a day</small></p><div class="macros">${[a.show.protein && ["Protein", t.protein], ["Carbs", t.carbs], ["Fat", t.fat]].filter(Boolean).map(([k, v]) => `<div><b>${v} g</b><span>${k}</span></div>`).join("")}</div><p class="quiet">Hit the protein and land near the calories. Close is good enough.</p></section>`
       : `<section class="card"><p class="kicker">${a.rules.hideNumbers ? "Numbers are hidden" : MODE[a.mode]}</p><p>${a.rules.hideNumbers ? "Your plate does the work instead. You can show numbers again in Settings." : s.person.weight ? "No calorie targets for now. Your plate does the work instead." : "Add your age, height and weight in Settings and we'll work out what to aim for. Until then, your plate does the work."}</p></section>`}
+    ${recipesSection(s)}
     <section><h2>Every meal</h2>${plate}</section>
     ${a.rules.notes.map((n) => `<p class="note">${esc(n)}</p>`).join("")}
     ${s.goal && a.choices.length > 1 ? `<div class="pair"><button class="btn" data-act="eat-change">Eat a different way</button><button class="btn plain" data-act="eat-again">Work it out again</button></div>` : ""}
-    ${suppsSection(s)}
-    <p class="quiet">Meals, recipes and a shopping list that fills itself are on their way.</p>`;
+    ${suppsSection(s)}`;
 }
 let refresh = () => {}; export const onRefresh = (fn) => { refresh = fn; onSupps(fn); };
 function change() {

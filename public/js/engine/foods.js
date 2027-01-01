@@ -28,7 +28,7 @@ export const food = (id) => BY.get(id);
 
 export const MACROS = ["kcal", "protein", "carbs", "fat", "fibre", "salt"];
 export const none = () => ({ kcal: 0, protein: 0, carbs: 0, fat: 0, fibre: 0, salt: 0 });
-export const plus = (a, b, times = 1) => Object.fromEntries(MACROS.map((k) => [k, a[k] + (b[k] || 0) * times]));
+export const plus = (a, b, n = 1) => ({ kcal: a.kcal + (b.kcal || 0) * n, protein: a.protein + (b.protein || 0) * n, carbs: a.carbs + (b.carbs || 0) * n, fat: a.fat + (b.fat || 0) * n, fibre: a.fibre + (b.fibre || 0) * n, salt: a.salt + (b.salt || 0) * n });          // written out, because the meal planner runs it a hundred thousand times
 export const macrosOf = (f, grams) => plus(none(), f.per100, grams / 100);
 
 // Allergies. "May contain" counts as a yes, and so does a food nobody has checked.
@@ -58,8 +58,13 @@ export const neverHit = (f, never) => terms(never).some((t) => named(f, t) && (f
 export const otherHit = (f, other) => terms(other).some((t) => named(f, t));
 export const unknownTerms = (text) => terms(text).filter((t) => !FOODS.some((f) => named(f, t)));
 
-// Can this person have this food? food: their answers from onboarding.
-export const allowed = (f, a) => !allergyHit(f, a.allergens || []) && !otherHit(f, a.otherAllergy) && dietOk(f, a.diets || []) && !neverHit(f, a.never || []);
+// Foods to leave alone, from the health ticks. Pregnancy follows the NHS list, grapefruit changes how some medicines work, and powders are out for kidney problems and under 18.
+const POWDERS = ["whey", "soya-protein"], DRINK = ["red-wine", "white-wine", "beer"];
+const CARE = { pregnant: ["chicken-liver", "lamb-liver", "blue-cheese", "brie", "goats-cheese", "smoked-salmon", "smoked-trout", "parma-ham", "venison", "tuna-steak", ...DRINK], breastfeeding: DRINK, medicines: ["grapefruit"], kidney: POWDERS, young: [...POWDERS, ...DRINK] };
+export const careHit = (f, flags) => flags.some((x) => CARE[x]?.includes(f.id));
+
+// Can this person have this food? a: their answers from onboarding, with their health ticks as flags.
+export const allowed = (f, a) => !careHit(f, a.flags || []) && !allergyHit(f, a.allergens || []) && !otherHit(f, a.otherAllergy) && dietOk(f, a.diets || []) && !neverHit(f, a.never || []);
 
 // "2 eggs", "1½ tbsp", "250 ml", "140 g".
 const PARTS = [[0, ""], [0.25, "¼"], [0.5, "½"], [0.75, "¾"]];
@@ -68,7 +73,7 @@ const grams = (g) => weight(g >= 50 ? Math.round(g / 5) * 5 : Math.max(1, Math.r
 export function amount(f, g) {
   const u = f.unit; if (!u) return grams(g);
   if (u.spoon === "ml") { const ml = g / u.g; return `${ml >= 50 ? Math.round(ml / 10) * 10 : Math.max(5, Math.round(ml / 5) * 5)} ml`; }
-  if (u.spoon) { const tsp = (g / u.g) * (u.spoon === "tbsp" ? 3 : 1); return tsp > 18 ? grams(g) : tsp < 0.2 ? "a pinch" : tsp < 2.6 ? `${count(tsp)} tsp` : `${count(Math.round((tsp / 3) * 2) / 2)} tbsp`; }
+  if (u.spoon) { const tsp = (g / u.g) * (u.spoon === "tbsp" ? 3 : 1); return tsp > 18 ? grams(g) : tsp < 0.2 ? "a pinch" : tsp < 2.6 ? `${count(tsp < 1 ? tsp : Math.round(tsp * 2) / 2)} tsp` : `${count(Math.round((tsp / 3) * 2) / 2)} tbsp`; }
   const n = g / u.g, half = Math.max(0.5, Math.round(n * 2) / 2); if (n < 0.3 || (u.g >= 5 && Math.abs(half - n) / n > 0.17)) return grams(g);
   if (u.one === "tin") { const size = f.packs.find((p) => p.g === u.g)?.label || "tin"; return half === 1 ? `1 × ${size}` : half < 1 ? `½ × ${size}` : `${count(half)} × ${size}s`; }
   const many = u.g < 5 ? Math.max(1, Math.round(n)) : half; return `${u.g < 5 ? many : count(many)} ${many > 1 ? u.many : u.one}`;
