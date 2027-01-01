@@ -55,7 +55,7 @@ export function rulesFor(p) {
     powders: !has("kidney"),
     bodyRatings: !(young || has("foodHistory") || has("pregnant") || has("breastfeeding")),      // body-fat, ratios, build rating and the "potential" figure
     hideNumbers: !!p.hideNumbers || has("foodHistory"),
-    scanner: !has("pregnant"),
+    scanner: !(has("pregnant") || has("foodHistory")),                     // a camera on your body isn't kind to everyone. The movement tests cover the same ground
     askAboutSupplements: has("medicines"),
     notes,
   };

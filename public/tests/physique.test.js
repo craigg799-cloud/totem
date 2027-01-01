@@ -1,7 +1,7 @@
 // "Your body, your potential": who can see it, where the slider can and can't go, and whether the figure really matches the numbers.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { realFigure } from "./helpers.js";
 import { PEOPLE } from "./people.js";
 import { makeGoal } from "../js/engine/goal.js";
 import { addDays } from "../js/dates.js";
@@ -56,9 +56,7 @@ test("the outline is where they started, once two weeks have passed and somethin
 
 // The real shapes, off the disk, with the pictures left out. Everything below is measured on the figure itself.
 async function realKit() {
-  globalThis.Image ||= class { decode() {} width = 1024; height = 4096; }; globalThis.document ||= { createElement: () => ({ getContext: () => ({ drawImage() {}, getImageData: () => ({ data: new Uint8Array(1024 * 4096 * 4) }) }) }) };
-  globalThis.fetch = async (f) => { const name = f.replace("body/", ""), dir = name.startsWith("shape") ? "../body/" : "../../body/", b = await readFile(new URL(dir + name, import.meta.url)); return { ok: true, json: async () => JSON.parse(b), arrayBuffer: async () => b.buffer.slice(b.byteOffset, b.byteOffset + b.length) }; };
-  const mod = await import("../../js/figure3d.js"), body = await import("../js/body.js"); mod.Body3D.base = await mod.loadBody(await mod.fetchBody("body/")); return { body, K: await body.loadShapes(mod) };
+  const mod = await realFigure(), body = await import("../js/body.js"); return { body, K: await body.loadShapes(mod) };
 }
 test("the figure weighs and measures what they do, now and at every stop", async () => {
   const { body, K } = await realKit(), people = [...GROWN, person({ who: "no tape", waist: undefined, neck: undefined }), person({ who: "very heavy", weight: 150, waist: 140, neck: 47 }), person({ who: "tall and light", height: 196, weight: 68, waist: 76, neck: 36 }), person({ who: "small woman", sex: "female", height: 150, weight: 46, waist: 62, neck: 29, hips: 84 }), person({ who: "big woman", sex: "female", height: 168, weight: 125, waist: 124, neck: 41, hips: 138 })];

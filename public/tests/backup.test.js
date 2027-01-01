@@ -5,6 +5,7 @@ import { all, openLog, put } from "../js/log.js";
 import { getProfile, saveProfile } from "../js/profile.js";
 import { backupName, daysSinceBackup, makeBackup, noteBackup, readBackup, restoreBackup, undoInfo, undoRestore } from "../js/backup.js";
 import { newAddress } from "../js/address.js";
+import { SETTINGS } from "../js/settings.js";
 
 const session = (on, sets = 3) => ({ id: on, version: 1, source: { kind: "user" }, on, programmeId: "foundations", sessionKey: "a", sets: Array.from({ length: sets }, () => ({ exerciseId: "goblet-squat", kind: "work", kg: 14, reps: 8 })) });
 const fill = async () => { const m = phone(); await openLog(); saveProfile({ heightCm: 165, sex: "female" }); for (const d of ["2027-01-04", "2027-01-06", "2027-01-08"]) put("sessions", session(d)); return m; };
@@ -55,4 +56,11 @@ test("people on an old address are told, and nobody else is", () => {
   const home = "https://totem-app.pages.dev/";
   assert.equal(newAddress("https://totem-app.pages.dev", home), null); assert.equal(newAddress("http://localhost:8770", home), null); assert.equal(newAddress("https://a1b2c3.totem-app.pages.dev", home), null);
   assert.equal(newAddress("https://old-place.netlify.app", home), home); assert.equal(newAddress("https://anything.example", ""), null);
+  // typed without the slash at the end, and on Netlify, which names its test copies differently
+  const netlify = "https://totem-app.netlify.app";
+  assert.equal(newAddress("https://totem-app.netlify.app", netlify), null); assert.equal(newAddress("https://deploy-preview-7--totem-app.netlify.app", netlify), null); assert.equal(newAddress("https://old-place.pages.dev", netlify), netlify + "/"); assert.equal(newAddress("https://not-totem-app.netlify.app", netlify), netlify + "/");
+});
+
+test("the address in the settings is the one the app expects to be at", () => {
+  assert.match(SETTINGS.address, /^https:\/\/[a-z0-9.-]+\/?$/); assert.equal(newAddress(new URL(SETTINGS.address).origin), null);
 });

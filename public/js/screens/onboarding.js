@@ -1,6 +1,7 @@
 // The question screens. One idea each, one gold button, and Skip on every one.
 import { $, closeSheet, esc, icon, on, onChange, sheet } from "../ui.js";
 import { SETTINGS } from "../settings.js";
+import { NOTICE, TEST } from "../stage.js";
 import { getGoal, getProfile } from "../profile.js";
 import { ageFrom, addDays, DAY_NAMES, today } from "../dates.js";
 import { after, before, finish, latestBody, ownPick, perWeek, QUESTIONS, SAVE, setStep, stepNow, STEPS, replan, workOut } from "../onboarding.js";
@@ -168,7 +169,7 @@ export const onFinish = (fn) => { finished = fn; };
 function welcome() {
   return `<section class="welcome"><p class="wordmark">${esc(SETTINGS.name)}</p>${figure("hero", "Two bronze statues, a man and a woman, flexing")}
     <div class="welcome-in"><h1>Earn it.</h1><p>${esc(SETTINGS.name)} builds your training, food and recovery around you. Real muscle, lifted clean. No drugs, no ego. It takes about two minutes, and everything stays on this phone.</p>
-    <button class="btn gold wide" data-act="ask-next">Build my plan</button><div class="pair"><button class="btn plain" data-act="ask-skip-all">Skip, let me look around</button><button class="btn plain" data-act="restore-pick">I have a ${esc(SETTINGS.name)} backup</button></div></div></section>`;
+    <button class="btn gold wide" data-act="ask-next">Build my plan</button><div class="pair"><button class="btn plain" data-act="ask-skip-all">Skip, let me look around</button><button class="btn plain" data-act="restore-pick">I have a ${esc(SETTINGS.name)} backup</button></div>${TEST ? `<p class="small">${NOTICE}</p>` : ""}</div></section>`;
 }
 
 export function showStep(step = stepNow(), { push = false } = {}) {

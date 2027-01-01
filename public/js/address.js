@@ -5,5 +5,6 @@ export function newAddress(here = globalThis.location?.origin, address = SETTING
   if (!address || !here || /^http:\/\/(localhost|127\.0\.0\.1)(:|$)/.test(here)) return null;
   const home = new URL(address);
   if (here === home.origin) return null;
-  return new URL(here).hostname.endsWith("." + home.hostname) ? null : address;      // a host's test copies, like abc123.site.pages.dev
+  const host = new URL(here).hostname;
+  return [".", "--"].some((x) => host.endsWith(x + home.hostname)) ? null : home.href;     // a host's test copies, like abc123.site.pages.dev or deploy-preview-7--site.netlify.app
 }

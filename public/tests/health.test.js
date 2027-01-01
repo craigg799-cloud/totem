@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { nameOrBlank } from "./helpers.js";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -38,5 +39,5 @@ const DRUG = "(medicines?|medication|meds|tablets?|pills?|prescriptions?|insulin
 test("nothing in the app ever suggests changing a medicine", () => {
   const bad = (line) => (CUT.test(line) || SWAP.test(line)) && !FINE.test(line); for (const s of ["You could stop taking your tablets", "Magnesium instead of your medicine", "You may no longer need your medication", "Cut your statins"]) assert.ok(bad(s), `the check would catch: ${s}`);
   for (const f of files(JS)) for (const line of fs.readFileSync(f, "utf8").split(/[.!?"`\n]/)) assert.ok(!bad(line), `${path.basename(f)}: ${line.trim().slice(0, 160)}`);
-  assert.match(W.MEDICINE, /Keep taking it just as you've been told/); assert.match(W.MEDICINE, /Any change is their decision/); assert.equal(W.SOURCE.checkedBy, ""); const words = JSON.stringify(W); assert.ok(!/hypertens|arrhythm|diagnos(e|is) you|you have high blood pressure|cure|heal\b|detox/i.test(words));
+  assert.match(W.MEDICINE, /Keep taking it just as you've been told/); assert.match(W.MEDICINE, /Any change is their decision/); assert.ok(nameOrBlank(W.SOURCE)); const words = JSON.stringify(W); assert.ok(!/hypertens|arrhythm|diagnos(e|is) you|you have high blood pressure|cure|heal\b|detox/i.test(words));
 });

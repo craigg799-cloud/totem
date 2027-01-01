@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { nameOrBlank } from "./helpers.js";
 import { existsSync, readFileSync } from "node:fs";
 import { FOODS, AISLES, allergensIn, allergyHit, allowed, amount, beside, dietOk, food, macrosOf, mixOk, neverHit, otherHit, unknownTerms } from "../js/engine/foods.js";
 import { SAFETY } from "../js/safety.js";
@@ -8,7 +9,7 @@ import { TABLE, SOURCE } from "../js/data/foods.js";
 const ids = (fn) => FOODS.filter(fn).map((f) => f.id), near = (x, lo, hi, what) => assert.ok(x >= lo && x <= hi, `${what}: ${x} isn't between ${lo} and ${hi}`);
 
 test("every food has numbers, a source, and allergens that somebody thought about", () => {
-  assert.equal(new Set(FOODS.map((f) => f.id)).size, FOODS.length); assert.equal(SOURCE.checkedBy, "", "put a real name here only once the labels have been read");
+  assert.equal(new Set(FOODS.map((f) => f.id)).size, FOODS.length); assert.ok(nameOrBlank(SOURCE), "put a real name here only once the labels have been read");
   for (const f of FOODS) {
     assert.match(f.code, /^(us:\d+|[A-Z][A-Z0-9_]+)(-salt)?$/, f.id); assert.ok(AISLES.includes(f.aisle) && f.group, f.id); assert.ok([1, 2, 3].includes(f.cost), f.id);
     for (const k of ["kcal", "protein", "carbs", "fat", "fibre", "salt"]) assert.ok(Number.isFinite(f.per100[k]) && f.per100[k] >= 0, `${f.id} ${k}`);
@@ -79,5 +80,5 @@ test("over three hundred foods, and words that don't catch the wrong ones", () =
 });
 
 test("every food on a health list is a real one, and every list says where it came from", () => {
-  const { source, checkedOn, reviewer, checkedBy, ...lists } = SAFETY.careFoods; assert.ok(source && checkedOn && reviewer === "dietitian" && checkedBy === ""); for (const [flag, list] of Object.entries(lists)) for (const id of list) assert.ok(food(id), `${flag}: ${id}`);
+  const { source, checkedOn, reviewer, checkedBy, ...lists } = SAFETY.careFoods; assert.ok(source && reviewer === "dietitian" && nameOrBlank({ checkedBy, checkedOn })); for (const [flag, list] of Object.entries(lists)) for (const id of list) assert.ok(food(id), `${flag}: ${id}`);
 });

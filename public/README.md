@@ -30,7 +30,11 @@ Phones keep saved data per address, so people on the old one have to bring their
 
 ## Before launch
 
-`python3 tools/build_public.py --launch` refuses to build while any health content has an empty `checkedBy`. Put the dietitian's or the coach's name there once they've read it.
+`python3 tools/build_public.py --launch` lists everything that's left to do and stops until there's nothing on the list. Most of it is getting the health content read. Until that's done, the first screen and Settings say it's a test version, and that goes by itself once the last name is in. To get the names:
+
+1. `node tools/review_pages.mjs ~/Desktop/for-review` makes pages to print or save as PDFs: one each for the dietitian or pharmacist, the physio or coach, and the GP, nurse or pharmacist. There's also a list of allergens to check against labels, the recipes to cook, and a page for testers. They're made from the app's own files, so they always match it.
+2. Make the changes they ask for, and run the tests.
+3. `python3 tools/sign_off.py coach "Their Name, registration number"` puts their name and the date in. With nothing after it, it lists what's still waiting.
 
 ## Rules
 
@@ -41,7 +45,8 @@ Phones keep saved data per address, so people on the old one have to bring their
 
 ## What's where
 
-- `js/settings.js`: address, name, Plus switches
+- `js/settings.js`: address, name, Plus switches. `js/stage.js`: whether it still calls itself a test version, which the build decides
+- `privacy.html`: the privacy page, which has no code on it. Its words have to match the ones in `js/screens/settings.js`, and a test checks. Have someone who knows data protection read it before the app stores see it
 - `js/profile.js`: the profile and goal. `js/schemas.js` says what a record must look like, `js/schema.js` checks it
 - `js/log.js`: sessions, weigh-ins, taps and check-ins, in IndexedDB. Each save goes through a small queue first, so a crash can't lose it. If a phone is slow to open the database, the app starts anyway and the log arrives when it does
 - `js/engine/`: the engine, in small files with no screens in them. `person.js` puts what's saved into one "person", `numbers.js` does body-fat, category and food targets, `goal.js` decides how to eat and holds every safety stop, `strength.js` has the strength lines
@@ -67,7 +72,10 @@ Phones keep saved data per address, so people on the old one have to bring their
 - `js/data/supplements.js`: sixty supplements with an honest verdict on each. `js/engine/supplements.js` says who can't have what and when in the day each one goes. `js/screens/supps.js` has the list on Eat and the ticks on Today
 - `js/data/foods.js`: every food, with numbers per 100 g. `tools/make_foods.py` writes it from `tools/foods.txt`, where the names, allergens and packs are typed, and two official food tables, where every number comes from. Nobody types a calorie. `js/engine/foods.js` says who can eat what and writes amounts the way a cook would
 - `js/data/recipes/`: the recipes, as plain text. The top of `js/engine/recipes.js` says how to write one. That file adds each one up from its ingredients, makes the lean and building plates, and says who can eat it. The build stops if anyone types a calorie into a recipe. `js/screens/recipes.js` has the list and the page for each
-- `js/engine/scan.js`: the scanner's sums. Body points in, a few numbers out, and nothing at all when three takes don't agree. `js/screens/scans.js` shows saved scans on Progress. The camera part and its body-tracking model aren't in the app yet, so for now there's nothing to show
+- `js/engine/scan.js`: the scanner's sums. Body points in, a few numbers out, and nothing at all when three takes don't agree. `js/engine/scanflow.js` runs a scan step by step: what to ask for, when a take is good and when it's over. `js/screens/scans.js` shows saved scans on Progress. `js/screens/scan.js` is the live scan: notice, download, level bubble, camera, voice, results. Nothing is kept until they say so, and then it's only numbers
+- `js/screens/scantest.js`: the scanner's own test, for ten people on five phones. It's in the testers' menu. `js/engine/scantest.js` decides whether each line held steady. One that doesn't goes in `hideLines` in `js/settings.js`
+- `js/scan/camera.js`: the only file that may touch the camera. `js/scan/level.js` reads how far the phone leans, and `js/scan/engine.js` runs Google's model. `tests/privacy.test.js` fails if anything else uses the camera, or if anything anywhere could save, copy or send a picture
+- `scan/`: the posture scan's engine, Google's MediaPipe Pose Landmarker, with a README of its own. `js/scan/files.js` downloads it the first time it's wanted (about 16 MB) and keeps it apart, so a new version of the app never fetches it twice. **Google's model isn't in the repo yet.** Run `python3 tools/get_scan_model.py` once and commit what it adds, then run `tests/browser/scanengine.cjs`, which starts the real thing. Until then the build leaves the scan out and everything else works
 - `js/screens/health.js`: Health wins, on Progress and in Settings only. `js/engine/health.js` has the sums and the page of facts for a GP, `js/data/health-words.js` every word, and the lines are in `js/safety.js`. Nothing that plans a workout can reach them, and no text in the app may suggest changing a medicine: tests hold both
 - `js/screens/past.js`: past check-ins on Progress
 - `js/engine/times.js` and `js/screens/times.js`: Today's times on Eat, a day laid out round when someone's up, trains and sleeps
@@ -78,7 +86,7 @@ Phones keep saved data per address, so people on the old one have to bring their
 - `js/engine/meals.js`: plans a week of meals, sizes the plates to someone's numbers and finds swaps. `js/meals.js` keeps the plan, changes it the moment an allergy is added, and plans ahead after a check-in. `js/screens/meals.js` has the week on Eat and "Next to eat" on Today. It's part of Plus (`recipes`)
 - `js/screens/feedback.js`: writes a feedback message out in full for the person to share or copy. Put an address in `contact` in `js/settings.js` to add an email button. The app itself never sends anything
 - `js/rest.js`: rest times someone has changed, kept for each exercise. `js/data/lines.js`: the sixty daily lines
-- `js/figure.js`: draws the bronze figure. `js/units.js`: pounds, feet and inches, on screen only
+- `js/figure.js`: draws the bronze figure. `js/top.js` gives the woman her sports top, by swapping a few lines of the shared figure's drawing code as it loads. `js/units.js`: pounds, feet and inches, on screen only
 - `js/screens/potential.js`: "Your body, your potential" on Progress. `js/engine/physique.js` works out the body at each stop on the slider, and `js/body.js` reshapes the figure to match, from the blends in `body/`. `tools/make_shapes.py` made those from MakeHuman's CC0 body targets. The build doesn't run it. `js/data/figure-words.js` has every word of encouragement round it, and `js/engine/proof.js` finds what someone's already done
 - `js/backup.js`: the backup file, and a restore that can be undone. `js/screens/backup.js` has its sheets
 - `js/wipe.js`: "Delete everything". The privacy note is in `js/screens/settings.js`, and `tests/privacy.test.js` holds the code to it
@@ -87,4 +95,4 @@ Phones keep saved data per address, so people on the old one have to bring their
 - `js/ui.js`: sheets, toasts, taps and icons for every screen. `part()` runs one part of a page, so if it ever breaks the rest still shows
 - `js/dates.js`, `js/keys.js`, `js/plus.js`: small helpers
 - `sw.js`: offline use. The build fills in the file list and version
-- `tests/`: run with Node, no browser needed. `tests/browser/` needs Chrome and Playwright: each file says how to run it at the top of `kit.cjs`
+- `tests/`: run with Node, no browser needed. `tests/browser/` needs Chrome and Playwright: each file says how to run it at the top of `kit.cjs`. `tests/browser/webkit.cjs` runs the same checks in WebKit, the engine iPhones use, on Ubuntu or Debian with nothing but two packages: `WEBKIT=1 node public/tests/browser/start.cjs`. Run both before a release. Neither is a real phone
