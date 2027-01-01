@@ -65,3 +65,10 @@ export function scanScore(scan) { const l = Object.entries(scan?.measures || {})
 export function postureScore(scan, tests) { const a = scanScore(scan), b = tests.length >= 4 ? (100 * tests.reduce((x, y) => x + y, 0)) / (3 * tests.length) : null; return a == null ? (b == null ? null : Math.round(b)) : b == null ? a : Math.round((a + b) / 2); }
 // A change is only a change when it's bigger than twice the wobble between their own takes, and three degrees or more.
 export function moved(id, was, now) { if (!was || !now) return null; const least = MEASURES[id].unit === "gap" ? 0.1 : LIMITS.change, by = now.value - was.value, size = (v) => (MEASURES[id].unit === "gap" ? Math.min(v, 1) : Math.abs(v)); if (Math.abs(by) < Math.max(least, 2 * Math.max(was.spread, now.spread))) return "same"; const better = MEASURES[id].unit === "gap" ? size(now.value) > size(was.value) : size(now.value) < size(was.value); return better ? "closer" : "further"; }
+// When the next one's due, and moves that may help with whatever's furthest off. Never more than three, and only ones they can do with their kit and their joints.
+export const EVERY = 28;
+const HELP = { shoulderTiltDeg: ["suitcase-carry", "one-arm-row"], hipTiltDeg: ["side-plank", "split-squat", "single-leg-rdl"], headForwardDeg: ["chest-supported-row", "prone-y-raise", "wall-angels"], shouldersForwardPct: ["face-pull", "band-pull-apart", "wall-angels", "prone-y-raise"], kneeGapRatio: ["goblet-squat", "banded-side-walk", "step-up", "copenhagen-plank"] };
+export function mayHelp(scan, canUse) {
+  const off = Object.entries(scan?.measures || {}).filter(([id, r]) => MEASURES[id] && band(id, r.value) !== "line").sort(([a, x], [b, y]) => POINTS[band(a, x.value)] - POINTS[band(b, y.value)]), out = []; const add = (id, n) => { const ex = HELP[id].filter((e) => canUse(e) && !out.some((o) => o.id === e))[n]; if (ex && out.length < 3) out.push({ id: ex, for: id }); };
+  for (const [id] of off) add(id, 0); for (const [id] of off) add(id, 0); return out;
+}

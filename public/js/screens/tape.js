@@ -30,7 +30,7 @@ const NAMES = { size: "Size", proportion: "Shape", symmetry: "Left and right", p
 const WIN = { size: "Size is your quickest win. Steady lifting and enough food do it.", proportion: "Your lats and side delts are the quickest win for your shape.", symmetry: "Starting one-sided sets with the smaller side is your quickest win.", posture: "Your movement drills are the quickest win.", waist: "Walking and steady lifting are your quickest win.", strength: "One more strong pattern is your quickest win." };
 function asOf(s, day) {
   const list = all("measurements").filter((m) => m.on <= day), tape = Object.assign({}, ...list.map((m) => m.tapeCm || {})), weighed = list.filter((m) => m.weightKg), week = weighed.filter((m) => m.on > addDays(weighed.at(-1).on, -7));
-  return rating({ person: { ...s.person, waist: tape.waist, neck: tape.neck, hips: tape.hips, ...(week.length ? { weight: week.reduce((n, m) => n + m.weightKg, 0) / week.length } : {}) }, tape, moves: latest(all("postureTests").filter((m) => m.on <= day)), strength: rank(s, s.sessions.filter((x) => x.on <= day)).score });
+  return rating({ person: { ...s.person, waist: tape.waist, neck: tape.neck, hips: tape.hips, ...(week.length ? { weight: week.reduce((n, m) => n + m.weightKg, 0) / week.length } : {}) }, tape, moves: latest(all("postureTests").filter((m) => m.on <= day)), scan: all("scans").filter((m) => m.on <= day).at(-1) || null, strength: rank(s, s.sessions.filter((x) => x.on <= day)).score });
 }
 export function ratingCard(s) {
   if (!SETTINGS.rating) return ""; const r = asOf(s, s.day); if (!r) return ""; if (r.missing.length) return `<section class="card"><p class="kicker">Your build</p><p>To see it, add ${esc(join(r.missing))}.</p></section>`;

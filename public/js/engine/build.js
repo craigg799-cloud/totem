@@ -3,6 +3,7 @@
 import { numbers } from "./numbers.js";
 import { rulesFor } from "./goal.js";
 import { gap } from "./tape.js";
+import { postureScore } from "./scan.js";
 export const SOURCE = { kind: "content", ref: "TOTEM house lines", checkedOn: "2027-01-01", reviewer: "physio or coach", checkedBy: "" };
 
 const MARKS = [50, 70, 85], clamp = (n) => Math.max(0, Math.min(100, n));
@@ -16,12 +17,12 @@ export const WEIGHTS = {
 export const nameFor = (score) => (score >= 85 ? "Elite" : score >= 70 ? "Advanced" : score >= 50 ? "Intermediate" : "Beginner");
 const NEEDS = { size: "your body-fat, from the tape", proportion: "your shoulders and waist", symmetry: "both arms and both thighs", posture: "the movement checks", waist: "your waist and height", strength: "a few sessions" };
 
-// Each part out of 100, or null when something hasn't been measured. moves: the newest score for each movement test. strength: 0 to 300, from levels.js.
-export function parts({ person: p, tape: t = {}, moves = {}, strength = null }) {
+// Each part out of 100, or null when something hasn't been measured. moves: the newest score for each movement test. scan: the newest scan, if there is one. strength: 0 to 300, from levels.js.
+export function parts({ person: p, tape: t = {}, moves = {}, scan = null, strength = null }) {
   const n = p.weight && p.height ? numbers(p) : {}, tests = Object.values(moves).map((m) => m.score), two = [["armL", "armR"], ["thighL", "thighR"]].map(([l, r]) => (t[l] && t[r] ? gap(t[l], t[r]).pct : null));
   return {
     size: n.ffmi && p.sex ? along(n.ffmi, LINES.size[p.sex]) : null, proportion: t.shoulders && t.waist ? along(t.shoulders / t.waist, LINES.proportion) : null, symmetry: two.every((x) => x != null) ? along((two[0] + two[1]) / 2, LINES.symmetry) : null,
-    posture: tests.length >= 4 ? (tests.reduce((a, b) => a + b, 0) / (3 * tests.length)) * 100 : null, waist: t.waist && p.height ? along(t.waist / p.height, LINES.waist) : null, strength: strength == null ? null : along(strength, LINES.strength),
+    posture: postureScore(scan, tests), waist: t.waist && p.height ? along(t.waist / p.height, LINES.waist) : null, strength: strength == null ? null : along(strength, LINES.strength),
   };
 }
 export const mixed = (scores, goal) => Math.round(Object.entries(WEIGHTS[goal] || WEIGHTS.health).reduce((n, [k, w]) => n + w * scores[k], 0));
