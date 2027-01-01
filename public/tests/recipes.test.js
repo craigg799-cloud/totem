@@ -62,3 +62,9 @@ test("ideas suit the hour, change by the day and sit still while you look", () =
   let thai = 0; for (let i = 10; i < 30; i++) thai += pick(`2027-01-${i}`, { cuisines: ["thai"] }).includes("thai-turkey-rice"); assert.ok(thai >= 14, `${thai} of 20 days`);
   assert.ok(RECIPES.every((r) => [1, 2, 3].includes(cost(r)))); assert.equal(cost(recipe("salmon-noodles")), 3); assert.equal(cost(recipe("lentil-soup")), 1);
 });
+
+test("two hundred recipes, and nobody runs out whatever they can't eat", () => {
+  assert.equal(RECIPES.length, 200); assert.equal(RECIPES.filter((r) => r.tier === "plus").length, 175); assert.ok(RECIPES.filter((r) => r.minutes <= 10).length >= 50, "plenty for a rushed day");
+  const left = (me) => { const ok = RECIPES.filter((r) => suits(r, me)), n = (...m) => ok.filter((r) => m.some((x) => r.meals.includes(x))).length; return [n("breakfast"), n("lunch", "dinner"), n("snack")]; }, enough = (me, [b, m, s]) => { const got = left(me); assert.ok(got[0] >= b && got[1] >= m && got[2] >= s, `${JSON.stringify(me)}: ${got.join(" / ")}`); };
+  for (const d of ["", ...DIETS]) for (const a of ["", ...ALLERGENS]) enough({ diets: d ? [d] : [], allergens: a ? [a] : [] }, [4, 8, 4]); enough({ diets: ["vegetarian"] }, [20, 40, 15]); enough({ diets: ["vegan"] }, [8, 25, 8]); for (const f of ["pregnant", "breastfeeding", "medicines", "kidney", "young"]) enough({ flags: [f] }, [30, 120, 20]);
+});
