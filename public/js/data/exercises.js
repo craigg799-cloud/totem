@@ -278,5 +278,21 @@ skill("mobility", "full-bridge", "Full bridge", "glutes upper_back; quads tricep
 skill("mobility", "long-bridge", "Full bridge, straight arms", "upper_back glutes; quads triceps front_delts", "", 5, "time", { rest: "assist", range: "builds", flags: "wrist shoulder lower_back neck", easier: "full-bridge" },
   ["Push up into your full bridge.", "Straighten your arms and walk your feet out a little.", "Feel it across your chest and shoulders, never as a pinch in your back."], "Chest and shoulders wide open.");
 
+// ---- the big barbell lifts
+add("squat", "front-squat", "Front squat", "quads; glutes upper_back abs adductors", "barbell rack", 3, "load", { step: 2.5, start: ["squat", .8], rest: "heavy", range: "builds", needs: "squat ankle", flags: "knee ankle wrist", home: "goblet-squat", easier: "goblet-squat" },
+  ["Bar across the front of your shoulders, elbows up.", "Sit straight down between your knees, chest tall.", "Drive up and keep your elbows pointing forward."], "The front of your thighs, and your upper back holding you tall.");
+add("squat", "pause-squat", "Pause squat", "quads glutes; adductors hamstrings lower_back abs", "barbell rack", 3, "load", { step: 2.5, start: ["squat", .85], rest: "heavy", range: "builds", needs: "squat ankle", flags: "knee lower_back hip ankle", home: "goblet-squat", easier: "barbell-squat goblet-squat" },
+  ["Set up and lower just like your barbell squat.", "Wait at the bottom for a slow count of two. Stay tight.", "Drive straight up, with no bounce."], "Thighs and glutes, pushing from a standstill.");
+add("hinge", "sumo-deadlift", "Sumo deadlift", "glutes quads adductors; hamstrings lower_back upper_back forearms", "barbell plates", 3, "load", { step: 2.5, start: ["hinge", 1], rest: "heavy", flags: "lower_back hip", home: "db-rdl single-leg-rdl", easier: "trap-bar-deadlift romanian-deadlift" },
+  ["Feet wide, toes out, hands inside your knees.", "Chest up, knees out over your toes, brace.", "Push the floor apart and stand tall. Lower with control."], "Inner thighs and glutes, with your back more upright.");
+add("hinge", "trap-bar-deadlift", "Trap-bar deadlift", "glutes quads; hamstrings lower_back traps forearms", "trap_bar plates", 2, "load", { step: 2.5, start: ["hinge", 1.05], rest: "heavy", flags: "lower_back", home: "db-rdl split-squat", easier: "db-rdl", harder: "deadlift" },
+  ["Stand in the middle of the bar, hands level with your ankles.", "Hips down, chest up, arms long, brace.", "Push the floor away and stand tall."], "Legs and glutes sharing the work, back held flat.");
+add("push", "close-grip-bench", "Close-grip bench press", "triceps chest; front_delts", "barbell bench rack", 2, "load", { step: 2.5, start: ["push", .85], rest: "compound", flags: "shoulder wrist elbow", home: "diamond-push-up db-floor-press", easier: "db-bench rope-pushdown" },
+  ["Hands just inside shoulder width, wrists straight.", "Lower to the bottom of your chest, elbows close to you.", "Press up until your arms are straight."], "The back of your arms, with your chest helping.");
+add("overhead", "push-press", "Push press", "front_delts side_delts; triceps traps quads glutes", "barbell rack", 3, "load", { step: 2.5, start: ["overhead", 1.2], rest: "heavy", needs: "shoulder", flags: "shoulder neck wrist knee", home: "overhead-press pike-push-up", easier: "barbell-press overhead-press" },
+  ["Bar on your upper chest, heels down, brace.", "Dip your knees a few inches, then drive up hard.", "Finish the press overhead. Bring it back down softly."], "Legs starting it, shoulders finishing it.");
+add("pull", "dead-stop-row", "Dead-stop barbell row", "upper_back lats; rear_delts biceps lower_back hamstrings forearms", "barbell plates", 3, "load", { step: 2.5, start: ["pull", .9], rest: "heavy", needs: "hip_hinge", flags: "lower_back", home: "one-arm-row db-row", easier: "barbell-row chest-supported-row" },
+  ["Back level and flat, bar on the floor under your chest.", "Pull it fast to your lower chest. Your back stays still.", "Put it right back on the floor. Every rep starts from rest."], "The middle of your back, pulling from nothing.");
+
 const byId = new Map(EXERCISES.map((e) => [e.id, e]));
 export const exercise = (id) => byId.get(id) || null;
