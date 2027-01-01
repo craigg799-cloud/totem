@@ -3,6 +3,9 @@ export const $ = (q, el = document) => el.querySelector(q);
 export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 export const plural = (n, one, many = one + "s") => `${n.toLocaleString("en-GB")} ${n === 1 ? one : many}`;
 
+// Runs one part of a page. If it ever fails, the rest of the page still shows, and the error goes where the feedback page can find it.
+export const part = (fn, ...a) => { try { return fn(...a) ?? ""; } catch (e) { setTimeout(() => { throw e; }); return ""; } };
+
 const acts = {}, changes = {};
 export const on = (map) => Object.assign(acts, map);                 // taps:    data-act="name"
 export const onChange = (map) => Object.assign(changes, map);        // fields:  data-on="name"

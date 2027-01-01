@@ -1,12 +1,13 @@
 // Starts the public app and moves between screens. Each job adds its screens here.
-import { $, addIcons, closeSheet, icon, on, toast } from "./ui.js";
+import { $, addIcons, closeSheet, icon, on, part, plural, toast } from "./ui.js";
+import { shortDay } from "./dates.js";
 import { read, write } from "./keys.js";
 import { catchingUp, openLog, onOtherCopy } from "./log.js";
 import { SETTINGS } from "./settings.js";
 import { isDone } from "./onboarding.js";
 import { afterRestore } from "./screens/backup.js";
 import { onFinish, showStep } from "./screens/onboarding.js";
-import { active, onLeave, open, reloadActive } from "./screens/session.js";
+import { active, onLeave, open, reloadActive, tidyUp } from "./screens/session.js";
 import { onDone } from "./screens/checkin.js";
 import * as today from "./screens/today.js";
 import * as train from "./screens/train.js";
@@ -26,13 +27,17 @@ const SCREENS = { ...Object.fromEntries(TABS.map(([id, , screen]) => [id, screen
 const known = (t) => (SCREENS[t] ? t : OLD[t]);
 let tab = known(new URLSearchParams(location.search).get("tab")) || known(read("tab")) || "today";
 
+// If a page ever breaks, the tabs, the log and the backup still work.
+const broke = () => `<h1>This page broke</h1><p class="lead">Your log is safe, and the other tabs still work.</p><p class="quiet">Closing the app and opening it again often sorts it out. If it keeps happening, tell us.</p><button class="btn gold wide" data-act="backup">Save a backup</button><button class="btn wide" data-act="feedback">Tell us what happened</button>`;
+const kept = (x, why) => x && setTimeout(() => toast(`${why} ${x.name}, ${shortDay(x.on)}, ${plural(x.sets, "set")}.`), 500);
 function show() {
   if (!isDone()) return showStep();
+  kept(part(tidyUp), "Saved for you:");
   const s = SCREENS[tab], dock = ["today", "train"].includes(tab) || active(); document.body.className = `is-home on-${tab}`;
   const top = $("#top"); top.hidden = false; $("#base").hidden = false;
   top.innerHTML = tab === "settings" ? `<button class="icon-btn" data-act="go-back" aria-label="Back">${icon("back")}</button><span class="wordmark grow">${SETTINGS.name}</span>` : `<span class="wordmark grow">${SETTINGS.name}</span><span class="offline" id="offline"${navigator.onLine ? " hidden" : ""}>Offline</span><button class="icon-btn" data-act="go" data-tab="settings" aria-label="Settings">${icon("gear")}</button>`;
-  const row = dock ? today.dock() : ""; document.body.classList.toggle("no-dock", !row); $("#main").innerHTML = s.html(); $("#dock").hidden = !row; $("#dock").innerHTML = row;
-  $("#tabs").innerHTML = TABS.map(([id, name]) => `<button data-act="go" data-tab="${id}"${id === tab ? ' aria-current="page"' : ""}>${icon(id, 22)}<span>${name}</span></button>`).join(""); s.draw?.();
+  const row = dock ? part(today.dock) : ""; document.body.classList.toggle("no-dock", !row); $("#main").innerHTML = part(s.html) || broke(); $("#dock").hidden = !row; $("#dock").innerHTML = row;
+  $("#tabs").innerHTML = TABS.map(([id, name]) => `<button data-act="go" data-tab="${id}"${id === tab ? ' aria-current="page"' : ""}>${icon(id, 22)}<span>${name}</span></button>`).join(""); if (s.draw) part(s.draw);
 }
 const fresh = () => { show(); scrollTo(0, 0); };
 // Today is home. The phone's back button goes there from any other tab, and out of the app from Today.
@@ -46,7 +51,11 @@ if (where === "queue") setTimeout(() => toast(catchingUp() ? "Still opening your
 for (const s of Object.values(SCREENS)) s.onRefresh?.(show);
 afterRestore(() => { reloadActive(); settings.applyLook(); fresh(); }); onFinish(() => go("today")); onLeave(() => go("today")); onDone(() => go("today")); onOtherCopy(() => document.body.classList.contains("is-home") && show());
 if (location.search) { history.replaceState({ tab }, "", location.pathname); if (tab !== "settings" && isDone()) write("tab", tab); }
-if (isDone() && active()) open(); else show();
+function start() {
+  if (isDone() && active()) try { return open(); } catch (e) { setTimeout(() => { throw e; }); closeSheet(); kept(part(tidyUp, true), "That session wouldn't open again, so it's saved as it was:"); }
+  show();
+}
+start();
 
 // a new day, or back from another app: show what's true now
 document.addEventListener("visibilitychange", () => { if (!document.hidden && document.body.classList.contains("is-home")) show(); });

@@ -28,10 +28,11 @@ import { mobility } from "../data/mobility.js";
 import { dose, feelWord, load, secs, setLine } from "./words.js";
 addIcons({ flag: '<path d="M6 21V4M6 5h11l-2.500 4L17 13H6"/>' });
 
-let A = readJSON("active") || null, goHome = () => {}, mover = null, drawn = "", held = null;
+const sound = (a) => (Array.isArray(a?.items) && a.items.length && a.startedAt ? a : null);
+let A = sound(readJSON("active")), goHome = () => {}, mover = null, drawn = "", held = null;
 const save = () => (A ? writeJSON("active", A) : remove("active")), item = () => A.items[A.at], exOf = (it) => exercise(it.id);
 export const active = () => (A && Date.now() - A.startedAt < 20 * 36e5 && A.items.every((i) => exercise(i.id)) ? A : null);
-export const reloadActive = () => { A = readJSON("active") || null; };
+export const reloadActive = () => { A = sound(readJSON("active")); };
 export const onLeave = (fn) => { goHome = fn; };
 
 const where = () => ({ programmeId: A.programmeId, key: A.key, day: A.day });
@@ -42,6 +43,7 @@ const resting = (it) => ({ id: it.id, total: it.rest, end: Date.now() + it.rest 
 const asks = (it) => isCompound(exOf(it)) || !!it.skill;                       // the big lifts and the skill steps get "Was it clean?"
 const total = (it) => it.sets + (it.back?.sets || 0) + (it.shot ? 1 : 0), backing = (it) => !!it.back && it.log.length >= it.sets && it.log.length < it.sets + it.back.sets;      // shot: one go at a best, after the planned sets
 export function begin(today) {
+  tidyUp();
   A = { key: today.key, name: today.name, programmeId: today.programmeId, express: !!today.express, deload: !!today.deload, rough: !!today.rough, back: !!today.back, readiness: now().ready?.score ?? null, day: now().day, startedAt: Date.now(), at: 0, items: [], rest: null }; A.items = today.items.map(asItem);
   rampsFor(today.items, now().person, A.express).forEach((w, i) => { if (w.length) A.items[i].warm = w; }); A.loosen = A.express ? [] : loosen(today.items[0]?.ex, now().person).map((e) => e.id); if (A.loosen.length) A.items[0].warm ||= [];
   held = null; save(); open();
@@ -162,12 +164,18 @@ function askEnd() {
 }
 function leave() { A = null; save(); held = null; stayAwake(false); closeSheet(); }
 
+// What goes in the log: everything that was done, and how it went.
+const recordOf = (done, minutes) => ({ id: `${A.day}-${A.startedAt.toString(36)}`, version: 1, source: { kind: "user" }, on: A.day, programmeId: A.programmeId, sessionKey: A.key, title: A.name, minutes: Math.min(Math.max(1, Math.round(minutes)), 600), express: A.express, ...(A.deload ? { deload: true } : {}), ...(A.rough ? { roughDay: true } : {}), ...(A.readiness != null ? { readiness: A.readiness } : {}), startedAt: A.startedAt,
+  sets: done.flatMap((x) => x.log.map((s) => (s.clean == null ? s : { ...s, fullRange: s.clean }))) });
 // Saves the session and says what it changed.
 function finish() {
-  const done = A.items.filter((x) => x.log.length), on = A.day, name = A.name, minutes = Math.max(1, Math.round((Date.now() - A.startedAt) / 60000)), first = !all("sessions").length; if (!done.length) { leave(); return goHome(); }
-  const record = { id: `${on}-${A.startedAt.toString(36)}`, version: 1, source: { kind: "user" }, on, programmeId: A.programmeId, sessionKey: A.key, title: name, minutes: Math.min(minutes, 600), express: A.express, ...(A.deload ? { deload: true } : {}), ...(A.rough ? { roughDay: true } : {}), ...(A.readiness != null ? { readiness: A.readiness } : {}), startedAt: A.startedAt,
-    sets: done.flatMap((x) => x.log.map((s) => (s.clean == null ? s : { ...s, fullRange: s.clean }))) };
-  const before = all("sessions"), r = put("sessions", record); if (!r.ok) return toast(r.problems[0].message); leave(); keepForGood(); summary(record, first, done, newBests(record, before));
+  const done = A.items.filter((x) => x.log.length), first = !all("sessions").length; if (!done.length) { leave(); return goHome(); }
+  const record = recordOf(done, (Date.now() - A.startedAt) / 60000), before = all("sessions"), r = put("sessions", record); if (!r.ok) return toast(r.problems[0].message); leave(); keepForGood(); summary(record, first, done, newBests(record, before));
+}
+// A session nobody finished. After twenty hours it can't be carried on, so whatever was logged is saved to the day it was done. now: save it straight away, whatever its age.
+export function tidyUp(now = false) {
+  if (!A || (active() && !now)) return null; const done = A.items.filter((x) => x.log?.length && exercise(x.id)), last = Math.max(A.startedAt, ...done.flatMap((x) => x.log.map((s) => s.at || 0)));
+  if (done.length && !put("sessions", recordOf(done, (last - A.startedAt) / 60000)).ok) return null; const out = done.length ? { name: A.name, on: A.day, sets: done.reduce((n, x) => n + x.log.length, 0) } : null; A = null; save(); held = null; return out;
 }
 // "16 kg × 8", "12 reps", "45 s"
 export const bestLine = (b, ex, u) => esc(setLine({ kg: b.kg, reps: b.reps, seconds: b.seconds }, ex, u));

@@ -82,7 +82,7 @@ Phones keep saved data per address, so people on the old one have to bring their
 - `js/wipe.js`: "Delete everything". The privacy note is in `js/screens/settings.js`, and `tests/privacy.test.js` holds the code to it
 - `js/screens/testers.js`: the hidden menu that turns Plus features on for one phone. Five taps on the version, at the bottom of Settings, open it
 - `js/address.js`: spots someone still on an old address, so the app can show them how to bring their log across
-- `js/ui.js`: sheets, toasts, taps and icons for every screen
+- `js/ui.js`: sheets, toasts, taps and icons for every screen. `part()` runs one part of a page, so if it ever breaks the rest still shows
 - `js/dates.js`, `js/keys.js`, `js/plus.js`: small helpers
 - `sw.js`: offline use. The build fills in the file list and version
 - `tests/`: run with Node, no browser needed. `tests/browser/` needs Chrome and Playwright: each file says how to run it at the top of `kit.cjs`

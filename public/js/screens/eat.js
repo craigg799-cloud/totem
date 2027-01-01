@@ -1,5 +1,5 @@
 // Eat: what to aim for, and why, with a food log and recipes to get there.
-import { closeSheet, esc, on, sheet } from "../ui.js";
+import { closeSheet, esc, on, part, sheet } from "../ui.js";
 import { eater, now } from "../state.js";
 import { makeGoal } from "../engine/goal.js";
 import { whyThisNumber } from "../engine/why.js";
@@ -18,14 +18,14 @@ export function html() {
   return `<h1>Eat</h1>
     ${show ? `<section class="card"><p class="kicker">${MODE[s.goal.mode]}</p><p class="big">${n0(t.kcal)} <small>kcal a day</small></p><div class="macros">${[a.show.protein && ["Protein", t.protein], ["Carbs", t.carbs], ["Fat", t.fat]].filter(Boolean).map(([k, v]) => `<div><b>${v} g</b><span>${k}</span></div>`).join("")}</div><p class="quiet">Hit the protein and land near the calories. Close is good enough.</p><button class="text-btn left" data-act="eat-why">Why this number?</button></section>`
       : `<section class="card"><p class="kicker">${a.rules.hideNumbers ? "Numbers are hidden" : MODE[a.mode]}</p><p>${a.rules.hideNumbers ? "Your plate does the work instead. You can show numbers again in Settings." : s.person.weight ? "No calorie targets for now. Your plate does the work instead." : "Add your age, height and weight in Settings and we'll work out what to aim for. Until then, your plate does the work."}</p></section>`}
-    ${weekSection(s)}
-    ${diarySection(s)}
-    ${timesSection(s)}
-    ${recipesSection(s)}
+    ${part(weekSection, s)}
+    ${part(diarySection, s)}
+    ${part(timesSection, s)}
+    ${part(recipesSection, s)}
     <section><h2>Every meal</h2>${plate}</section>
     ${a.rules.notes.map((n) => `<p class="note">${esc(n)}</p>`).join("")}
     ${s.goal && a.choices.length > 1 ? `<div class="pair"><button class="btn" data-act="eat-change">Eat a different way</button><button class="btn plain" data-act="eat-again">Work it out again</button></div>` : ""}
-    ${suppsSection(s)}
+    ${part(suppsSection, s)}
     <section><h2>Kitchen guide</h2>${guideFor(cook(s)).map((k) => `<details class="more"><summary>${k.title}</summary><ul class="dotted">${k.lines.map((l) => `<li>${l}</li>`).join("")}</ul></details>`).join("")}</section>`;
 }
 const cook = (s) => { const e = eater(s); return { ...e, flags: [...e.flags, ...(s.profile.week.pattern === "shifts" ? ["shifts"] : [])] }; };
