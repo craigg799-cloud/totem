@@ -77,7 +77,7 @@ Phones keep saved data per address, so people on the old one have to bring their
 - `js/screens/feedback.js`: writes a feedback message out in full for the person to share or copy. Put an address in `contact` in `js/settings.js` to add an email button. The app itself never sends anything
 - `js/rest.js`: rest times someone has changed, kept for each exercise. `js/data/lines.js`: the sixty daily lines
 - `js/figure.js`: draws the bronze figure. `js/units.js`: pounds, feet and inches, on screen only
-- `js/screens/potential.js`: "Your body, your potential" on Progress. `js/engine/physique.js` works out the body at each stop on the slider, and `js/body.js` reshapes the figure to match, from the blends in `body/`. `tools/make_shapes.py` made those from MakeHuman's CC0 body targets. The build doesn't run it
+- `js/screens/potential.js`: "Your body, your potential" on Progress. `js/engine/physique.js` works out the body at each stop on the slider, and `js/body.js` reshapes the figure to match, from the blends in `body/`. `tools/make_shapes.py` made those from MakeHuman's CC0 body targets. The build doesn't run it. `js/data/figure-words.js` has every word of encouragement round it, and `js/engine/proof.js` finds what someone's already done
 - `js/backup.js`: the backup file, and a restore that can be undone. `js/screens/backup.js` has its sheets
 - `js/wipe.js`: "Delete everything". The privacy note is in `js/screens/settings.js`, and `tests/privacy.test.js` holds the code to it
 - `js/screens/testers.js`: the hidden menu that turns Plus features on for one phone. Five taps on the version, at the bottom of Settings, open it

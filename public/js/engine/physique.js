@@ -11,6 +11,7 @@ export const LIMIT = { male: 25, female: 21.5 };                               /
 export const FLOOR = { male: 10, female: 20 }, LEAN = { male: 14, female: 24 };        // body-fat: nobody is drawn on the way to less than the first, and leaning stops at the second
 const full = (p) => BANDS[p.sex].lean[ageBand(p.age)] + 1;                     // where building pauses for a lean spell, as the plan itself would
 const YEAR = { male: { Beginner: 7, Intermediate: 3.5, Advanced: 2, Elite: 1 }, female: { Beginner: 3.5, Intermediate: 2, Advanced: 1, Elite: 0.55 } };      // kilos of muscle in a good year, the middle of the ranges in the blueprint
+export const SLOWLY = 0.7;                                                     // for people who find muscle hard to build: the low end of those ranges
 const SPEED = { surplus: 1, recomp: 0.7, hold: 0.6, deficit: 0.45 }, KEPT = 0.85;         // how much of that each way of eating allows, and a life that isn't perfect
 const pace = (w) => Math.max(0.5, 0.9 - 0.008 * w);                              // everyone's weight loss slows as the months go by
 
@@ -28,12 +29,12 @@ export function bodyNow(p) { const n = numbers(p), fat = Math.max(least[p.sex], 
 function week(b, s, p, w) {
   const size = ["big", "shape"].includes(p.goal), top = Math.max(LIMIT[p.sex], s.from + 0.4), room = Math.max(0, Math.min(1, (top - b.ffmi) / Math.max(0.5, top - s.from)));
   if (s.mode === "deficit" && b.fatPct <= LEAN[p.sex]) s.mode = size ? "surplus" : "hold"; if (s.mode === "surplus" && b.fatPct >= full(p)) s.mode = "deficit"; if (["recomp", "hold"].includes(s.mode) && size && b.fatPct <= LEAN[p.sex]) s.mode = "surplus";
-  const age = p.age > 40 ? Math.max(0.6, 1 - 0.01 * (p.age - 40)) : 1, lean = b.lean + (YEAR[p.sex][p.level] / 52) * SPEED[s.mode] * KEPT * room * age, lightest = lean / (1 - Math.max(FLOOR[p.sex], Math.min(LEAN[p.sex], s.leanest)) / 100);
+  const age = p.age > 40 ? Math.max(0.6, 1 - 0.01 * (p.age - 40)) : 1, lean = b.lean + (YEAR[p.sex][p.level] / 52) * SPEED[s.mode] * KEPT * room * age * (s.slow ? SLOWLY : 1), lightest = lean / (1 - Math.max(FLOOR[p.sex], Math.min(LEAN[p.sex], s.leanest)) / 100);
   return make(Math.max(s.mode === "deficit" ? b.kg * (1 - (s.loss / 100) * pace(w)) : s.mode === "surplus" ? b.kg * (1 + (s.gain / 100) * KEPT) : b.kg, lightest), lean, p);        // never leaner than a healthy line, or than they already are
 }
 // Where each stop on the slider stands. mode and rate come from their own plan: % of bodyweight a week.
-export function path(p, { mode = "hold", rate = 0 } = {}) {
-  const now = bodyNow(p), s = { mode: mode === "noNumbers" ? "hold" : mode, loss: mode === "deficit" ? rate : 0.5, gain: mode === "surplus" ? rate : GAIN[p.level], from: now.ffmi, leanest: now.fatPct }, out = []; let b = now, w = 0;
+export function path(p, { mode = "hold", rate = 0, slow = false } = {}) {
+  const now = bodyNow(p), s = { mode: mode === "noNumbers" ? "hold" : mode, loss: mode === "deficit" ? rate : 0.5, gain: mode === "surplus" ? rate : GAIN[p.level], from: now.ffmi, leanest: now.fatPct, slow }, out = []; let b = now, w = 0;
   for (const stop of STOPS) { if (stop.weeks == null) break; for (; w < stop.weeks; w++) b = week(b, s, p, w); out.push({ ...stop, ...b }); }
   const lean = Math.max(b.lean, leanAt(LIMIT[p.sex], p) * (p.age > 50 ? 0.97 : 1)), fat = Math.max(FLOOR[p.sex], Math.min(LEAN[p.sex], now.fatPct)); out.push({ ...STOPS.at(-1), ...make(lean / (1 - fat / 100), lean, p) }); return out;
 }

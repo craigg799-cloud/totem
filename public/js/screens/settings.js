@@ -16,7 +16,7 @@ import { supportSheet } from "./support.js";
 import { canSee } from "./plus.js";
 import { appVersion } from "./feedback.js";
 import { onTesters } from "./testers.js";
-import { allowed, setShown, shown } from "./potential.js";
+import { allowed, setShown, shown, ghost, setGhost } from "./potential.js";
 import { now } from "../state.js";
 
 export const look = () => read("look") || "auto";
@@ -53,7 +53,7 @@ export function html() {
       ${p.training.kit === "gym" ? "" : row("set-kit", "Extra kit", p.training.equipment.length ? join(p.training.equipment.map(kitName)) : "Bench, bands, rings and so on")}</section>
     <section><h2>How it looks</h2><div class="chips" role="group" aria-label="Look">${[["auto", "Same as my phone"], ["light", "Light"], ["dark", "Dark"]].map(([v, n]) => `<button class="mini${l === v ? " on" : ""}" aria-pressed="${l === v}" data-act="set-look" data-v="${v}">${n}</button>`).join("")}</div>
       <label class="switch"><span><b>Hide weight and calories</b><small>Show habits and strength instead</small></span><input type="checkbox" role="switch" data-on="set-hide"${p.privacy.hideNumbers ? " checked" : ""}></label>
-      ${allowed(now()) ? `<label class="switch"><span><b>Your body, your potential</b><small>The bronze figure in your shape, on Progress</small></span><input type="checkbox" role="switch" data-on="set-figure"${shown() ? " checked" : ""}></label>` : ""}</section>
+      ${allowed(now()) ? `<label class="switch"><span><b>Your body, your potential</b><small>The bronze figure in your shape, on Progress</small></span><input type="checkbox" role="switch" data-on="set-figure"${shown() ? " checked" : ""}></label>${shown() ? `<label class="switch"><span><b>Ghost outline</b><small>A thin line round where you were before</small></span><input type="checkbox" role="switch" data-on="set-ghost"${ghost() ? " checked" : ""}></label>` : ""}` : ""}</section>
     <section><h2>Logging a set</h2><p class="quiet">After each set, tell us how it went.</p><div class="chips" role="group" aria-label="How you log a set">${[["", "Three buttons"], ["rir", "Reps left"], ["rpe", "RPE"]].map(([v, n]) => `<button class="mini${(read("effort") || "") === v ? " on" : ""}" aria-pressed="${(read("effort") || "") === v}" data-act="set-effort" data-v="${v}">${n}</button>`).join("")}</div></section>
     <section><h2>Your data</h2><p class="quiet">It's all on this phone and nowhere else. ${days()}.</p><div class="pair"><button class="btn" data-act="backup">Save a backup</button><button class="btn plain" data-act="restore-pick">Restore one</button></div><div id="undo-row"></div>${row("set-privacy", "Privacy", "What's kept, and what never is")}${row("set-wipe", "Delete everything", "Wipes this app's data from this phone")}</section>
     <section><h2>About</h2><p>${esc(SETTINGS.name)} gives general fitness and food guidance for healthy people. It isn't medical advice and can't diagnose anything. Stop if something hurts. If you have a health condition, are pregnant, or haven't exercised in a long time, talk to your GP first.</p>${row("set-support", "Help and support", "If food, weight or exercise is getting hard")}${row("set-sources", "Where our numbers come from", "Food tables, health sources and the figure")}${row("feedback", "Send feedback", "An idea, or something that broke")}${canSee() ? row("plus-open", `See ${SETTINGS.name} Plus`, "Not open yet") : ""}<button class="version" data-act="set-version" id="app-version">Version</button></section>`;
@@ -68,4 +68,4 @@ on({
   "set-wipe-go": async (d, b) => { if (!b.dataset.sure) { b.dataset.sure = "1"; b.textContent = "Tap again to delete it for good"; return; } b.disabled = true; b.textContent = "Deleting"; await deleteEverything(); location.replace(location.pathname); },
   "set-kit-save": () => { saveProfile({ training: { equipment: [...document.querySelectorAll(".sheet [name=kit]:checked")].map((x) => x.value) } }); closeSheet(); replan(ownPick()); refresh(); },
 });
-onChange({ "set-hide": (f, kind) => { if (kind === "change") { saveProfile({ privacy: { hideNumbers: f.checked } }); replan(ownPick()); refresh(); } }, "set-figure": (f, kind) => { if (kind === "change") setShown(f.checked); } });
+onChange({ "set-hide": (f, kind) => { if (kind === "change") { saveProfile({ privacy: { hideNumbers: f.checked } }); replan(ownPick()); refresh(); } }, "set-ghost": (f, kind) => { if (kind === "change") setGhost(f.checked); }, "set-figure": (f, kind) => { if (kind === "change") { setShown(f.checked); refresh(); } } });
