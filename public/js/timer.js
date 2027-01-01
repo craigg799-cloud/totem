@@ -9,6 +9,11 @@ export const buzz = (pattern = [300, 120, 300]) => { try { navigator.vibrate?.(p
 export async function stayAwake(on) {
   try { if (on && !lock && navigator.wakeLock && !document.hidden) { lock = await navigator.wakeLock.request("screen"); lock.addEventListener("release", () => { lock = null; }); } else if (!on && lock) { const l = lock; lock = null; await l.release(); } } catch (e) {}
 }
+// Reading out loud uses only voices that live on the phone, so nothing is sent anywhere. No such voice means no switch for it.
+const voice = () => { try { const v = speechSynthesis.getVoices().filter((x) => x.localService && /^en/.test(x.lang)); return v.find((x) => x.lang.replace("_", "-") === "en-GB") || v[0] || null; } catch (e) { return null; } };
+voice();                                                                                // phones load their voices the first time they're asked
+export const canSpeak = () => !!voice();
+export function speak(text) { try { speechSynthesis.cancel(); const v = text && voice(); if (!v) return; const u = new SpeechSynthesisUtterance(text); u.voice = v; u.lang = v.lang; u.rate = 0.95; speechSynthesis.speak(u); } catch (e) {} }
 export const clock = (sec) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, "0")}`;
 export const left = (end) => Math.max(0, Math.ceil((end - Date.now()) / 1000));
 

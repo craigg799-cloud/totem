@@ -18,12 +18,14 @@ import { onTaps, readyCard, stopCard } from "./ready.js";
 import { onWins, weekLine, winsCard } from "./wins.js";
 import { dose, join, load } from "./words.js";
 import { lineFor } from "../data/lines.js";
+import { mobility } from "../data/mobility.js";
+import { restDayPick } from "../engine/mobility.js";
 import { bedLines, nightsCard, onSleep } from "./sleep.js";
 
 addIcons({ swap: '<path d="M4 8h13l-3-3M20 16H7l3 3"/>' });
 let minutes = null, install = null, shown = "";
 addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); install = e; });
-const REST = [["A walk", "Twenty minutes, any pace. It helps your legs more than sitting does."], ["Loosen up", "Ten slow cat-cows, ten wall angels and a doorway stretch. Five minutes."], ["An early night", "Muscle gets built while you sleep. Give it half an hour more than usual."]];
+const REST = [["A walk", "Twenty minutes, any pace. It helps your legs more than sitting does."], ["Loosen up", "Put the phone on the floor and follow along.", "mob"], ["An early night", "Muscle gets built while you sleep. Give it half an hour more than usual."]];
 
 // The session on offer right now, short or full.
 // A very rough day starts from the 20-minute version, and the full one is a tap away.
@@ -57,7 +59,7 @@ export function html() {
   if (s.ready?.stop && !A) return `${hero("Not today", "Get checked first. Training can wait.", "Your figure, at rest")}${stopCard()}${week}`;
   if (A) body = `${hero(A.name, "Still open. Pick up where you left off.", `${A.name}, in progress`)}<section class="card"><p><b>${plural(A.items.reduce((n, x) => n + x.log.length, 0), "set")} done</b>, ${plural(A.items.filter((x) => x.log.length < x.sets + (x.back?.sets || 0)).length, "move")} to go.</p></section>`;
   else if (d.kind === "done") { const last = d.sessions.at(-1); body = `${hero("Done for today", `${esc(last.title || "Session")}, ${plural(last.sets.length, "set")}.`, "Your figure, with today's muscles lit")}<section class="card"><h3>Next up</h3><p>${esc(t.name)}. ${s.person.level === "Beginner" ? "Give yourself a day off first." : "It'll be here when you're ready."}</p></section>`; }
-  else if (d.kind !== "train") { const [what, how] = REST[+s.day.slice(8) % REST.length]; body = `${hero(...AWAY[d.why], "Your figure, at rest")}${d.why === "ill" ? "" : `<section class="card"><p class="kicker">One thing for today</p><h3>${what}</h3><p>${how}</p></section>`}<section class="card"><h3>Next up: ${esc(t.name)}</h3>${lifts(t, u)}</section>`; }
+  else if (d.kind !== "train") { const [what, how, act] = REST[+s.day.slice(8) % REST.length], loose = act && mobility(restDayPick(s.day)); body = `${hero(...AWAY[d.why], "Your figure, at rest")}${d.why === "ill" ? "" : `<section class="card"><p class="kicker">One thing for today</p><h3>${what}</h3><p>${how}</p>${loose ? `<button class="btn wide" data-act="mob" data-id="${loose.id}">${esc(loose.name)}, ${loose.minutes} minutes</button>` : ""}</section>`}<section class="card"><h3>Next up: ${esc(t.name)}</h3>${lifts(t, u)}</section>`; }
   else body = `${hero(t.name, `${t.items.length} moves, about ${t.minutes} minutes`, `Today's muscles: ${join([...new Set(t.items.flatMap((i) => i.ex.muscles.main))].map((m) => m.replace("_", " ")))}`)}
     ${backCard(t, s)}${easyCard(t)}${readyCard(s, t.deload)}${times(chosen(s))}${chosen(s) ? `<p><b>A short one counts the same.</b> ${d.short === "night" && minutes == null ? "After a night shift, twenty minutes is plenty." : "The biggest moves first, and the rest will keep."}</p>` : ""}<section class="card">${lifts(t, u)}</section>
     ${d.first ? `<section class="first"><h2>Your log is empty. That's the point.</h2><p>${s.person.weight ? "First weights are light guesses." : "First weights are very light guesses, because we don't know your size yet."} Tell us if they're too light, spot on or too heavy, and we'll set the rest.</p></section>` : ""}`;
